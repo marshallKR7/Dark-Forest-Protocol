@@ -1,0 +1,8 @@
+#!/bin/sh
+# DARK FOREST PROTOCOL launcher.
+# python3 on PATH is a 3.8 pyenv shim, so the interpreter is pinned explicitly.
+cd "$(dirname "$0")" || exit 1
+PY=/opt/homebrew/bin/python3.13
+[ -x "$PY" ] || PY=$(command -v python3.13 || command -v python3)
+[ -f build/harness.jar ] || "$PY" tools/build_harness.py || exit 1
+exec "$PY" server/app.py "$@"

@@ -238,51 +238,51 @@ def _test_method(spec, test, i, spills=None):
 
     if kind == "design":
         cls = spec["design_class"]
-        body.append("            List<Object> outs = new ArrayList<>();")
-        body.append("            Object obj = null;")
-        body.append("            long t = System.nanoTime();")
+        body.append("            List<Object> __dfOuts = new ArrayList<>();")
+        body.append("            Object __dfObj = null;")
+        body.append("            long __dfT = System.nanoTime();")
         for op, args in zip(test["ops"], test["args"]):
             argl = "new Object[]{" + ", ".join(boxed(a) for a in args) + "}"
             if op == cls:
-                body.append(f"            obj = OpsRunner.construct({cls}.class, {argl});")
-                body.append("            outs.add(null);")
+                body.append(f"            __dfObj = OpsRunner.construct({cls}.class, {argl});")
+                body.append("            __dfOuts.add(null);")
             else:
-                body.append(f'            outs.add(OpsRunner.call(obj, "{op}", {argl}));')
-        body.append("            double ms = (System.nanoTime() - t) / 1e6;")
-        body.append(_emit(i, "outs", "ms", spec))
+                body.append(f'            __dfOuts.add(OpsRunner.call(__dfObj, "{op}", {argl}));')
+        body.append("            double __dfMs = (System.nanoTime() - __dfT) / 1e6;")
+        body.append(_emit(i, "__dfOuts", "__dfMs", spec))
 
     elif kind == "roundtrip":
         decls, order = _args_block(spec, test, spills=spills, tid=i)
         cls = spec.get("design_class", "Solution")
         body.append(decls)
-        body.append(f"            {cls} sol = new {cls}();")
-        body.append("            long t = System.nanoTime();")
+        body.append(f"            {cls} __dfSol = new {cls}();")
+        body.append("            long __dfT = System.nanoTime();")
         prev = order[0]
         for step, method in enumerate(spec["chain"]):
-            body.append(f"            var v{step} = sol.{method}({prev});")
-            prev = f"v{step}"
-        body.append("            double ms = (System.nanoTime() - t) / 1e6;")
-        body.append(_emit(i, prev, "ms", spec))
+            body.append(f"            var __dfV{step} = __dfSol.{method}({prev});")
+            prev = f"__dfV{step}"
+        body.append("            double __dfMs = (System.nanoTime() - __dfT) / 1e6;")
+        body.append(_emit(i, prev, "__dfMs", spec))
 
     else:
         decls, order = _args_block(spec, test, spills=spills, tid=i)
         call = ", ".join(order)
         body.append(decls)
-        body.append("            Solution sol = new Solution();")
-        body.append("            long t = System.nanoTime();")
+        body.append("            Solution __dfSol = new Solution();")
+        body.append("            long __dfT = System.nanoTime();")
         if kind == "inplace":
-            body.append(f"            sol.{entry}({call});")
+            body.append(f"            __dfSol.{entry}({call});")
             target = order[spec.get("inplace_arg", 0)]
-            body.append("            double ms = (System.nanoTime() - t) / 1e6;")
-            body.append(_emit(i, target, "ms", spec))
+            body.append("            double __dfMs = (System.nanoTime() - __dfT) / 1e6;")
+            body.append(_emit(i, target, "__dfMs", spec))
         else:
-            body.append(f"            var r = sol.{entry}({call});")
+            body.append(f"            var __dfR = __dfSol.{entry}({call});")
             probe = spec.get("alias_probe")
             if probe:
                 cls = {"graph": "GraphNode", "random_list": "RandomNode"}[probe]
                 body.append(f"            {cls}.poison({order[spec.get('alias_probe_arg', 0)]});")
-            body.append("            double ms = (System.nanoTime() - t) / 1e6;")
-            body.append(_emit(i, "r", "ms", spec))
+            body.append("            double __dfMs = (System.nanoTime() - __dfT) / 1e6;")
+            body.append(_emit(i, "__dfR", "__dfMs", spec))
 
     body += [
         "        } catch (Throwable e) {",

@@ -1,0 +1,347 @@
+/* Frame generators — each simulates the reference algorithm and records what it
+   was thinking at every step. Pure data out; the engine draws it. */
+
+const VIZ_PATTERNS = (() => {
+
+  const cell = (text, state) => ({ text, state });
+  const row = (items, caption) => ({ items, caption });
+
+  /* ---------------------------------------------- hash set membership scan
+     Contains Duplicate, Longest Consecutive Sequence */
+  function hashSetScan({ nums }) {
+    const a = nums.slice(0, 18);
+    const seen = new Set();
+    const frames = [];
+
+    frames.push({
+      row: row(a.map(v => cell(v, 'idle')), 'log'),
+      side: { title: 'seen', entries: [] },
+      note: 'Walk the array once. Before inserting a value, ask whether the set already has it.',
+    });
+
+    for (let i = 0; i < a.length; i++) {
+      const dup = seen.has(a[i]);
+      frames.push({
+        row: row(a.map((v, j) => cell(v, j === i ? (dup ? 'miss' : 'active')
+                                      : j < i ? 'done' : 'idle')), 'log'),
+        pointers: [{ i, label: 'i' }],
+        side: { title: 'seen', entries: [...seen].map(k => ({ k, tone: k === a[i] ? 'miss' : 'idle' })) },
+        banner: dup ? { text: `${a[i]} is already in the set — duplicate found`, tone: 'miss' } : null,
+        note: dup
+          ? `<b>${a[i]}</b> was seen before. Return <b>true</b> immediately — no need to read the rest.`
+          : `<b>${a[i]}</b> is new. Insert it and move on. Set lookups are O(1), so the whole scan is O(n).`,
+      });
+      if (dup) break;
+      seen.add(a[i]);
+    }
+    return frames;
+  }
+
+  /* --------------------------------------------------- complement lookup
+     Two Sum */
+  function hashMapComplement({ nums, target }) {
+    const a = nums.slice(0, 16);
+    const seen = new Map();
+    const frames = [];
+
+    frames.push({
+      row: row(a.map(v => cell(v, 'idle')), `nums · target = ${target}`),
+      side: { title: 'value → index', entries: [] },
+      note: `For each element you already know its partner: <b>${target} − nums[i]</b>. `
+          + 'The map answers "have I seen that partner" in O(1).',
+    });
+
+    for (let i = 0; i < a.length; i++) {
+      const want = target - a[i];
+      const found = seen.has(want);
+      frames.push({
+        row: row(a.map((v, j) => cell(v, j === i ? 'active'
+                                      : found && j === seen.get(want) ? 'hit'
+                                      : j < i ? 'done' : 'idle')), `nums · target = ${target}`),
+        pointers: found
+          ? [{ i, label: 'i' }, { i: seen.get(want), label: 'j', tone: 'cyan' }]
+          : [{ i, label: 'i' }],
+        side: {
+          title: 'value → index',
+          entries: [...seen].map(([k, v]) => ({ k, v, tone: k === want ? 'hit' : 'idle' })),
+        },
+        banner: found
+          ? { text: `${want} + ${a[i]} = ${target}  →  [${seen.get(want)}, ${i}]`, tone: 'hit' }
+          : { text: `looking for ${target} − ${a[i]} = ${want}`, tone: 'active' },
+        note: found
+          ? `Partner <b>${want}</b> is in the map at index <b>${seen.get(want)}</b>. Answer: `
+            + `<b>[${seen.get(want)}, ${i}]</b>.`
+          : `<b>${want}</b> is not in the map yet. Store <b>${a[i]} → ${i}</b> and continue. `
+            + 'Checking <i>before</i> inserting is what stops an element pairing with itself.',
+      });
+      if (found) break;
+      seen.set(a[i], i);
+    }
+    return frames;
+  }
+
+  /* ------------------------------------------------------- character tally
+     Valid Anagram */
+  function charCount({ s, t }) {
+    const A = s.slice(0, 14), B = t.slice(0, 14);
+    const count = {};
+    const frames = [];
+    const entries = () => Object.keys(count).sort()
+      .map(k => ({ k, v: count[k], tone: count[k] === 0 ? 'done' : count[k] > 0 ? 'active' : 'inwin' }));
+
+    frames.push({
+      row: row([...A].map(c => cell(c, 'idle')), 's'),
+      row2: row([...B].map(c => cell(c, 'idle')), 't'),
+      side: { title: 'tally', entries: [] },
+      note: 'Increment for every character of <b>s</b>, decrement for every character of '
+          + '<b>t</b>. If all counters land on zero, they are anagrams.',
+    });
+
+    for (let i = 0; i < Math.max(A.length, B.length); i++) {
+      if (i < A.length) count[A[i]] = (count[A[i]] || 0) + 1;
+      if (i < B.length) count[B[i]] = (count[B[i]] || 0) - 1;
+      frames.push({
+        row: row([...A].map((c, j) => cell(c, j === i ? 'active' : j < i ? 'done' : 'idle')), 's'),
+        row2: row([...B].map((c, j) => cell(c, j === i ? 'inwin' : j < i ? 'done' : 'idle')), 't'),
+        pointers: [{ i, label: '+' }],
+        pointers2: [{ i, label: '−', tone: 'cyan' }],
+        side: { title: 'tally', entries: entries() },
+        note: `+1 for <b>${A[i] ?? '·'}</b>, −1 for <b>${B[i] ?? '·'}</b>. `
+            + 'A fixed 26-slot array beats a hash map here — the alphabet is bounded.',
+      });
+    }
+
+    const ok = Object.values(count).every(v => v === 0);
+    frames.push({
+      row: row([...A].map(c => cell(c, 'done')), 's'),
+      row2: row([...B].map(c => cell(c, 'done')), 't'),
+      side: { title: 'tally', entries: entries() },
+      banner: { text: ok ? 'every counter is zero → anagram' : 'a counter is non-zero → not an anagram',
+                tone: ok ? 'hit' : 'miss' },
+      note: ok ? 'Same multiset of characters. Return <b>true</b>.'
+               : 'The tallies do not cancel. Return <b>false</b>.',
+    });
+    return frames;
+  }
+
+  /* -------------------------------------------------- prefix/suffix sweep
+     Product of Array Except Self */
+  function prefixSuffix({ nums }) {
+    const a = nums.slice(0, 12);
+    const n = a.length;
+    const out = new Array(n).fill(1);
+    const frames = [];
+
+    frames.push({
+      row: row(a.map(v => cell(v, 'idle')), 'nums'),
+      row2: row(out.map(v => cell(v, 'idle')), 'answer'),
+      note: 'The product of everything except i splits into two halves: everything left of '
+          + 'i, and everything right of i. Two sweeps, no division.',
+    });
+
+    let pre = 1;
+    for (let i = 0; i < n; i++) {
+      out[i] = pre;
+      frames.push({
+        row: row(a.map((v, j) => cell(v, j < i ? 'hit' : j === i ? 'active' : 'idle')), 'nums'),
+        row2: row(out.map((v, j) => cell(v, j === i ? 'active' : j < i ? 'done' : 'idle')), 'answer'),
+        pointers: [{ i, label: 'i' }],
+        banner: { text: `pass 1 → prefix product before index ${i} = ${pre}`, tone: 'active' },
+        note: `answer[${i}] = product of everything to the <b>left</b> = <b>${pre}</b>. `
+            + 'Nothing to the right has been folded in yet.',
+      });
+      pre *= a[i];
+    }
+
+    let suf = 1;
+    for (let i = n - 1; i >= 0; i--) {
+      out[i] *= suf;
+      frames.push({
+        row: row(a.map((v, j) => cell(v, j > i ? 'inwin' : j === i ? 'active' : 'done')), 'nums'),
+        row2: row(out.map((v, j) => cell(v, j === i ? 'hit' : j > i ? 'done' : 'idle')), 'answer'),
+        pointers: [{ i, label: 'i', tone: 'cyan' }],
+        banner: { text: `pass 2 → suffix product after index ${i} = ${suf}`, tone: 'inwin' },
+        note: `answer[${i}] × <b>${suf}</b> = <b>${out[i]}</b>. One running variable carries `
+            + 'the whole right-hand side, so space stays O(1) beyond the output.',
+      });
+      suf *= a[i];
+    }
+
+    frames.push({
+      row: row(a.map(v => cell(v, 'done')), 'nums'),
+      row2: row(out.map(v => cell(v, 'hit')), 'answer'),
+      banner: { text: 'two passes, no division, O(n) time', tone: 'hit' },
+      note: 'Every entry is the product of its left half times its right half.',
+    });
+    return frames;
+  }
+
+  /* ------------------------------------------------------- bucket by count
+     Top K Frequent Elements */
+  function bucketCount({ nums, k }) {
+    const a = nums.slice(0, 16);
+    const count = new Map();
+    const frames = [];
+
+    for (let i = 0; i < a.length; i++) {
+      count.set(a[i], (count.get(a[i]) || 0) + 1);
+      frames.push({
+        row: row(a.map((v, j) => cell(v, j === i ? 'active' : j < i ? 'done' : 'idle')), 'nums'),
+        pointers: [{ i, label: 'i' }],
+        side: { title: 'counts', entries: [...count].map(([kk, v]) => ({ k: kk, v,
+                 tone: kk === a[i] ? 'active' : 'idle' })) },
+        note: 'Step 1 — tally occurrences in a hash map. O(n).',
+      });
+    }
+
+    const maxC = Math.max(...count.values());
+    const buckets = Array.from({ length: maxC + 1 }, () => []);
+    for (const [v, c] of count) buckets[c].push(v);
+
+    frames.push({
+      row: row(buckets.map((b, c) => cell(b.length ? b.join(',') : '·',
+               b.length ? 'inwin' : 'idle')), 'buckets — index = occurrence count'),
+      side: { title: 'counts', entries: [...count].map(([kk, v]) => ({ k: kk, v })) },
+      banner: { text: 'step 2 — bucket by count, not by value', tone: 'inwin' },
+      note: 'A count can never exceed <b>n</b>, so buckets[c] can hold every value seen '
+          + 'exactly c times. That bound is what removes the comparison sort.',
+    });
+
+    const out = [];
+    for (let c = maxC; c >= 1 && out.length < k; c--) {
+      for (const v of buckets[c]) {
+        if (out.length === k) break;
+        out.push(v);
+        frames.push({
+          row: row(buckets.map((b, ci) => cell(b.length ? b.join(',') : '·',
+                   ci === c ? 'hit' : b.length ? 'inwin' : 'idle')),
+                   'buckets — walking down from the highest count'),
+          side: { title: `answer (k=${k})`, entries: out.map(x => ({ k: x, tone: 'hit' })) },
+          banner: { text: `count ${c} → take ${v}`, tone: 'hit' },
+          note: `Collected <b>${out.length}</b> of <b>${k}</b>. Walking buckets high-to-low `
+              + 'is O(n) total, beating the O(n log n) of sorting the tally.',
+        });
+      }
+    }
+    return frames;
+  }
+
+  /* ------------------------------------------------- converging pointers
+     Chapter 2 */
+  function twoPointer({ nums, s, target }) {
+    const a = s ? [...s] : (nums || []).slice(0, 18);
+    let lo = 0, hi = a.length - 1;
+    const frames = [];
+    const isNum = !s;
+
+    frames.push({
+      row: row(a.map(v => cell(v, 'idle')), s ? 's' : 'nums'),
+      pointers: [{ i: lo, label: 'L' }, { i: hi, label: 'R', tone: 'cyan' }],
+      note: 'Start at both ends and move inward. Each step eliminates a whole band of '
+          + 'candidates, which is why one pass is enough.',
+    });
+
+    let guard = 0;
+    while (lo < hi && guard++ < 40) {
+      const sum = isNum ? a[lo] + a[hi] : null;
+      const hit = isNum ? sum === target : a[lo] === a[hi];
+      frames.push({
+        row: row(a.map((v, j) => cell(v, j === lo || j === hi ? (hit ? 'hit' : 'active')
+                                      : j < lo || j > hi ? 'done' : 'idle')), s ? 's' : 'nums'),
+        pointers: [{ i: lo, label: 'L' }, { i: hi, label: 'R', tone: 'cyan' }],
+        banner: isNum
+          ? { text: `${a[lo]} + ${a[hi]} = ${sum}  ${sum === target ? '= ' : sum < target ? '< ' : '> '}${target}`,
+              tone: hit ? 'hit' : 'active' }
+          : { text: `'${a[lo]}' vs '${a[hi]}'`, tone: hit ? 'hit' : 'miss' },
+        note: isNum
+          ? (hit ? 'Sum matches the target — done.'
+                 : sum < target
+                   ? 'Sum is too small, and R already holds the largest remaining value. '
+                     + 'The only way up is to <b>advance L</b>.'
+                   : 'Sum is too large, and L already holds the smallest remaining value. '
+                     + 'The only way down is to <b>retreat R</b>.')
+          : (hit ? 'Characters match — move both inward.'
+                 : 'Mismatch — this is not a palindrome.'),
+      });
+      if (isNum) {
+        if (hit) break;
+        if (sum < target) lo++; else hi--;
+      } else {
+        if (!hit) break;
+        lo++; hi--;
+      }
+    }
+    return frames;
+  }
+
+  /* ------------------------------------------------------- sliding window
+     Chapter 3 */
+  function slidingWindow({ s, nums }) {
+    const a = s ? [...s] : (nums || []).slice(0, 20);
+    const frames = [];
+    const inWin = new Map();
+    let lo = 0, best = 0, bestAt = [0, -1];
+
+    frames.push({
+      row: row(a.map(v => cell(v, 'idle')), s ? 's' : 'nums'),
+      window: { lo: 0, hi: -1 },
+      side: { title: 'window contents', entries: [] },
+      note: 'Grow the window on the right. When it becomes invalid, shrink from the left — '
+          + 'never restart. Each index enters and leaves at most once, so it is O(n).',
+    });
+
+    for (let hi = 0; hi < a.length; hi++) {
+      inWin.set(a[hi], (inWin.get(a[hi]) || 0) + 1);
+      frames.push({
+        row: row(a.map((v, j) => cell(v, j === hi ? 'active'
+                                      : j >= lo && j < hi ? 'inwin' : 'done')), s ? 's' : 'nums'),
+        window: { lo, hi },
+        pointers: [{ i: lo, label: 'L' }, { i: hi, label: 'R', tone: 'cyan' }],
+        side: { title: 'window contents',
+                entries: [...inWin].filter(([, c]) => c > 0)
+                  .map(([k, c]) => ({ k, v: c, tone: c > 1 ? 'miss' : 'idle' })) },
+        banner: { text: `expand → window [${lo}, ${hi}], size ${hi - lo + 1}`, tone: 'inwin' },
+        note: `Added <b>${a[hi]}</b> on the right.`,
+      });
+
+      while ((inWin.get(a[hi]) || 0) > 1) {
+        inWin.set(a[lo], inWin.get(a[lo]) - 1);
+        lo++;
+        frames.push({
+          row: row(a.map((v, j) => cell(v, j === hi ? 'active'
+                                        : j >= lo && j < hi ? 'inwin' : 'done')), s ? 's' : 'nums'),
+          window: { lo, hi },
+          pointers: [{ i: lo, label: 'L' }, { i: hi, label: 'R', tone: 'cyan' }],
+          side: { title: 'window contents',
+                  entries: [...inWin].filter(([, c]) => c > 0).map(([k, c]) => ({ k, v: c })) },
+          banner: { text: `duplicate → shrink to [${lo}, ${hi}]`, tone: 'miss' },
+          note: 'The window broke its invariant, so <b>L</b> advances until it holds again. '
+              + 'L never moves backwards — that is the whole trick.',
+        });
+      }
+
+      if (hi - lo + 1 > best) { best = hi - lo + 1; bestAt = [lo, hi]; }
+    }
+
+    frames.push({
+      row: row(a.map((v, j) => cell(v, j >= bestAt[0] && j <= bestAt[1] ? 'hit' : 'done')),
+               s ? 's' : 'nums'),
+      window: { lo: bestAt[0], hi: bestAt[1] },
+      banner: { text: `best window = ${best}`, tone: 'hit' },
+      note: `Longest valid window: indices ${bestAt[0]}–${bestAt[1]}, length <b>${best}</b>.`,
+    });
+    return frames;
+  }
+
+  return {
+    'hash-set-scan': hashSetScan,
+    'hash-map-complement': hashMapComplement,
+    'char-count': charCount,
+    'prefix-suffix': prefixSuffix,
+    'bucket-count': bucketCount,
+    'two-pointer': twoPointer,
+    'sliding-window': slidingWindow,
+  };
+})();
+
+window.VIZ_PATTERNS = VIZ_PATTERNS;

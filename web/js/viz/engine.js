@@ -1,0 +1,230 @@
+/* Declarative canvas visualiser.
+   A pattern produces an array of frames; this renders one frame at a time and
+   owns play / pause / step / scrub. Frames are plain data, so patterns stay
+   readable and never touch the canvas. */
+
+const VizEngine = (() => {
+  const TONE = {
+    idle:   { fill: '#111725', stroke: '#2c3b52', text: '#8fa0b8' },
+    active: { fill: '#3d2a12', stroke: '#ff8c42', text: '#ffb37a' },
+    hit:    { fill: '#123222', stroke: '#49b87d', text: '#8ce0af' },
+    miss:   { fill: '#331612', stroke: '#e8503c', text: '#f0958a' },
+    inwin:  { fill: '#12262b', stroke: '#4ecdc4', text: '#9be6e0' },
+    done:   { fill: '#0d1118', stroke: '#1b2534', text: '#43506b' },
+    note:   { fill: '#1b1430', stroke: '#9b7fe8', text: '#c4b3f5' },
+  };
+  const MONO = '12px ui-monospace, "SF Mono", Menlo, monospace';
+  const MONO_SM = '10px ui-monospace, "SF Mono", Menlo, monospace';
+
+  let ctx, cv, frames = [], idx = 0, playing = false, timer = null, ui = {};
+
+  function mount(opts) {
+    cv = opts.canvas;
+    ctx = cv.getContext('2d');
+    frames = opts.frames || [];
+    ui = opts;
+    idx = 0;
+    playing = false;
+
+    ui.scrub.max = String(Math.max(0, frames.length - 1));
+    ui.scrub.value = '0';
+    ui.scrub.oninput = () => { stop(); idx = +ui.scrub.value; draw(); };
+    ui.playBtn.onclick = () => (playing ? stop() : play());
+    ui.stepBtn.onclick = () => { stop(); idx = (idx + 1) % frames.length; draw(); };
+
+    new ResizeObserver(() => draw()).observe(cv.parentElement);
+    draw();
+  }
+
+  function play() {
+    if (idx >= frames.length - 1) idx = 0;
+    playing = true;
+    ui.playBtn.textContent = '❙❙ Pause';
+    timer = setInterval(() => {
+      if (idx >= frames.length - 1) return stop();
+      idx++;
+      draw();
+    }, 620);
+  }
+
+  function stop() {
+    playing = false;
+    clearInterval(timer);
+    ui.playBtn.textContent = '▶ Play';
+  }
+
+  function draw() {
+    if (!frames.length) return;
+    idx = Math.max(0, Math.min(idx, frames.length - 1));
+    const f = frames[idx];
+
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const w = cv.parentElement.clientWidth;
+    const rows = 1 + (f.row2 ? 1 : 0);
+    const h = 120 + rows * 46 + (f.side ? 0 : 0);
+    cv.width = w * dpr;
+    cv.height = h * dpr;
+    cv.style.width = w + 'px';
+    cv.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const sideW = f.side ? Math.min(190, Math.max(130, w * 0.28)) : 0;
+    const mainW = w - sideW - (sideW ? 16 : 0);
+
+    let y = 20;
+    if (f.banner) { drawBanner(f.banner, 14, y, mainW - 28); y += 30; }
+
+    y = drawRow(f.row, 14, y, mainW - 28, f.pointers, f.window);
+    if (f.row2) y = drawRow(f.row2, 14, y + 10, mainW - 28, f.pointers2, null);
+
+    if (f.side) drawSide(f.side, mainW + 16, 20, sideW - 14, h - 34);
+
+    ui.note.innerHTML = f.note || '';
+    ui.count.textContent = `${idx + 1}/${frames.length}`;
+    ui.scrub.value = String(idx);
+  }
+
+  function drawBanner(b, x, y, w) {
+    const t = TONE[b.tone] || TONE.note;
+    ctx.fillStyle = t.fill;
+    ctx.strokeStyle = t.stroke;
+    rr(x, y, w, 22, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = t.text;
+    ctx.font = MONO;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(b.text, x + 10, y + 12);
+  }
+
+  /* Returns the y below the row it drew. */
+  function drawRow(row, x, y, w, pointers, win) {
+    if (!row) return y;
+    const items = row.items || [];
+    const n = Math.max(1, items.length);
+    const gap = 5;
+    const cw = Math.max(20, Math.min(56, (w - gap * (n - 1)) / n));
+    const ch = 34;
+
+    if (row.caption) {
+      ctx.fillStyle = '#43506b';
+      ctx.font = MONO_SM;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(row.caption.toUpperCase(), x, y);
+      y += 14;
+    }
+
+    // Window bracket sits behind the cells.
+    if (win && win.hi >= win.lo && items.length) {
+      const lo = Math.max(0, win.lo), hi = Math.min(items.length - 1, win.hi);
+      const bx = x + lo * (cw + gap) - 3;
+      const bw = (hi - lo + 1) * cw + (hi - lo) * gap + 6;
+      ctx.strokeStyle = TONE.inwin.stroke;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      rr(bx, y - 4, bw, ch + 8, 4);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    items.forEach((it, i) => {
+      const cx = x + i * (cw + gap);
+      const t = TONE[it.state] || TONE.idle;
+      ctx.fillStyle = t.fill;
+      ctx.strokeStyle = t.stroke;
+      ctx.lineWidth = it.state === 'active' ? 1.6 : 1;
+      rr(cx, y, cw, ch, 3);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = t.text;
+      ctx.font = MONO;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fit(String(it.text), cw - 6), cx + cw / 2, y + ch / 2 + 1);
+
+      ctx.fillStyle = '#2f3a4d';
+      ctx.font = MONO_SM;
+      ctx.textBaseline = 'top';
+      ctx.fillText(String(i), cx + cw / 2, y + ch + 4);
+    });
+
+    y += ch + 18;
+
+    (pointers || []).forEach(p => {
+      if (p.i == null || p.i < 0 || p.i >= items.length) return;
+      const cx = x + p.i * (cw + gap) + cw / 2;
+      const col = p.tone === 'cyan' ? '#4ecdc4' : p.tone === 'violet' ? '#9b7fe8' : '#ff8c42';
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(cx, y - 12);
+      ctx.lineTo(cx - 4, y - 5);
+      ctx.lineTo(cx + 4, y - 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.font = MONO_SM;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(p.label, cx, y - 3);
+    });
+
+    return y + ((pointers || []).length ? 14 : 0);
+  }
+
+  function drawSide(side, x, y, w, h) {
+    ctx.strokeStyle = '#1b2534';
+    ctx.lineWidth = 1;
+    rr(x, y, w, h, 3);
+    ctx.stroke();
+
+    ctx.fillStyle = '#43506b';
+    ctx.font = MONO_SM;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText((side.title || '').toUpperCase(), x + 9, y + 8);
+
+    let ry = y + 26;
+    const lh = 17;
+    for (const e of (side.entries || [])) {
+      if (ry + lh > y + h - 4) {
+        ctx.fillStyle = '#2f3a4d';
+        ctx.fillText('…', x + 9, ry);
+        break;
+      }
+      const t = TONE[e.tone] || TONE.idle;
+      ctx.fillStyle = t.text;
+      ctx.font = MONO;
+      const label = e.v == null ? String(e.k) : `${e.k} → ${e.v}`;
+      ctx.fillText(fit(label, w - 18), x + 9, ry);
+      ry += lh;
+    }
+    if (!(side.entries || []).length) {
+      ctx.fillStyle = '#2f3a4d';
+      ctx.font = MONO;
+      ctx.fillText('(empty)', x + 9, ry);
+    }
+  }
+
+  function fit(s, maxPx) {
+    ctx.font = MONO;
+    if (ctx.measureText(s).width <= maxPx) return s;
+    let out = s;
+    while (out.length > 1 && ctx.measureText(out + '…').width > maxPx) out = out.slice(0, -1);
+    return out + '…';
+  }
+
+  function rr(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  return { mount };
+})();

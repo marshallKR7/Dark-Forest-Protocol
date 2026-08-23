@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mission — Dark Forest Protocol</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/vendor/codemirror.css">
+  <link rel="stylesheet" href="/vendor/dracula.css">
+</head>
+<body>
+  <header class="topbar"><div class="topbar-in"></div></header>
+
+  <div class="mission-layout">
+    <div class="pane-left" id="pane-left">
+      <div class="loading">decrypting briefing…</div>
+    </div>
+
+    <div class="pane-right">
+      <div class="editor-bar">
+        <div class="langsel" id="langsel">
+          <button data-lang="java" class="on">Java</button>
+          <button data-lang="python">Python</button>
+        </div>
+        <span class="timer" id="timer">00:00</span>
+        <div class="spacer"></div>
+        <button class="btn sm ghost" id="btn-reset" title="Restore the starter code">Reset</button>
+        <button class="btn sm" id="btn-run">Run ⌘↵</button>
+        <button class="btn sm primary" id="btn-submit">Submit ⇧⌘↵</button>
+      </div>
+
+      <div id="editor-host"></div>
+
+      <div class="results" id="results" style="display:none">
+        <div class="results-hd" id="results-hd"></div>
+        <div class="results-body" id="results-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="overlay-host"></div>
+
+  <script src="/vendor/codemirror.min.js"></script>
+  <script src="/vendor/clike.min.js"></script>
+  <script src="/vendor/python.min.js"></script>
+  <script src="/vendor/closebrackets.min.js"></script>
+  <script src="/vendor/matchbrackets.min.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/viz/engine.js"></script>
+  <script src="/js/viz/patterns.js"></script>
+  <script src="/js/problem.js"></script>
+</body>
+</html>

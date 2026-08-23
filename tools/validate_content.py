@@ -1,0 +1,156 @@
+#!/usr/bin/env python3.13
+"""The content quality gate.
+
+For every authored problem this asserts:
+  1. the schema is complete;
+  2. the reference solution passes 100% of its own tests, in BOTH languages;
+  3. the deliberately-wrong Java fixture FAILS (a suite both a correct and a
+     broken solution pass is proving nothing);
+  4. Java and Python agree test-for-test, which catches a literal-codegen or
+     serialiser bug as distinct from a logic bug;
+  5. every visible example lines up with a real test case.
+
+Exit code is non-zero if anything fails, so this can gate a commit.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "server"))
+
+from judge import judge  # noqa: E402
+
+CONTENT = ROOT / "content"
+REF = ROOT / "reference"
+
+RED, GRN, YEL, DIM, OFF = "\033[31m", "\033[32m", "\033[33m", "\033[2m", "\033[0m"
+
+REQUIRED = ["story", "spec", "starters", "judge", "tests", "hints", "complexity"]
+MIN_HINTS = 3
+MIN_TESTS = 6
+
+
+def vector(result, n):
+    """Per-test pass/fail, so the two languages can be diffed exactly."""
+    if result.get("compile_error"):
+        return ["compile"] * n
+    by_i = {r["i"]: r for r in result.get("results", [])}
+    return [("pass" if by_i[i]["status"] == "pass" else by_i[i]["status"])
+            if i in by_i else "missing" for i in range(n)]
+
+
+def check(problem, errors, warnings):
+    pid = problem["id"]
+
+    missing = [f for f in REQUIRED if not problem.get(f)]
+    if missing:
+        errors.append(f"{pid}: missing {', '.join(missing)}")
+        return None
+
+    spec, tests = problem["judge"], problem["tests"]
+    n = len(tests)
+
+    if len(problem["hints"]) < MIN_HINTS:
+        errors.append(f"{pid}: {len(problem['hints'])} hints, need >= {MIN_HINTS}")
+    if n < MIN_TESTS:
+        errors.append(f"{pid}: {n} tests, need >= {MIN_TESTS}")
+    if not any(t.get("visible") for t in tests):
+        errors.append(f"{pid}: no visible tests")
+    for lang in ("java", "python"):
+        if not (problem["starters"] or {}).get(lang):
+            errors.append(f"{pid}: no {lang} starter")
+    for key in ("time", "space"):
+        if not (problem["complexity"] or {}).get(key):
+            errors.append(f"{pid}: complexity.{key} missing (needed for the declare bonus)")
+    if not (problem["story"] or {}).get("reward"):
+        errors.append(f"{pid}: story.reward missing (no lore fragment to unlock)")
+
+    n_visible = sum(1 for t in tests if t.get("visible"))
+    n_examples = len((problem["spec"] or {}).get("examples") or [])
+    if n_examples > n_visible:
+        warnings.append(f"{pid}: {n_examples} spec examples but only {n_visible} visible tests")
+
+    ref_java = REF / "java" / f"{pid}.java"
+    ref_py = REF / "py" / f"{pid}.py"
+    wrong_java = REF / "wrong" / "java" / f"{pid}.java"
+    for f in (ref_java, ref_py, wrong_java):
+        if not f.exists():
+            errors.append(f"{pid}: fixture missing -> {f.relative_to(ROOT)}")
+            return None
+
+    # (2) reference must pass everything, in both languages
+    rj = judge(spec, tests, ref_java.read_text(), lang="java")
+    rp = judge(spec, tests, ref_py.read_text(), lang="python")
+    vj, vp = vector(rj, n), vector(rp, n)
+
+    if not rj["ok"]:
+        errors.append(f"{pid}: JAVA reference failed {n - rj['passed']}/{n} "
+                      f"-> {rj.get('compile_error') or _first_bad(rj)}")
+    if not rp["ok"]:
+        errors.append(f"{pid}: PYTHON reference failed {n - rp['passed']}/{n} "
+                      f"-> {rp.get('compile_error') or _first_bad(rp)}")
+
+    # (4) the two languages must agree test-for-test
+    if vj != vp:
+        diff = [i for i in range(n) if vj[i] != vp[i]]
+        errors.append(f"{pid}: java/python DISAGREE on test(s) {diff} "
+                      f"(java={[vj[i] for i in diff]} python={[vp[i] for i in diff]})")
+
+    # (3) the wrong fixture must be caught
+    rw = judge(spec, tests, wrong_java.read_text(), lang="java")
+    if rw["ok"]:
+        errors.append(f"{pid}: WRONG fixture PASSED — this suite cannot tell correct from "
+                      f"broken. Note said: {problem.get('wrong_note', '(none)')}")
+
+    return {"pid": pid, "n": n, "java": rj, "python": rp, "wrong": rw}
+
+
+def _first_bad(result):
+    for r in result.get("results", []):
+        if r["status"] != "pass":
+            return (f"test {r['i']} {r['status']}: expected {r.get('expected')} "
+                    f"got {r.get('actual') or r.get('message')}")
+    return "?"
+
+
+def main():
+    only = sys.argv[1] if len(sys.argv) > 1 else None
+    errors, warnings, rows = [], [], []
+    total = authored = 0
+
+    for path in sorted(CONTENT.glob("ch*.json")):
+        data = json.loads(path.read_text())
+        if only and only not in path.name:
+            continue
+        for p in data["problems"]:
+            total += 1
+            if not p.get("authored"):
+                continue
+            authored += 1
+            r = check(p, errors, warnings)
+            if r:
+                rows.append(r)
+                mark = GRN + "ok " + OFF if (r["java"]["ok"] and r["python"]["ok"]
+                                             and not r["wrong"]["ok"]) else RED + "BAD" + OFF
+                print(f"  {mark} {r['pid']:34} tests={r['n']:2}  "
+                      f"java={r['java']['passed']}/{r['n']} "
+                      f"py={r['python']['passed']}/{r['n']}  "
+                      f"wrong={'caught' if not r['wrong']['ok'] else 'SLIPPED'}  "
+                      f"{DIM}{r['java'].get('elapsed_ms')}ms/{r['python'].get('elapsed_ms')}ms{OFF}")
+
+    print(f"\n{authored} authored of {total} problems checked")
+    for w in warnings:
+        print(f"{YEL}  warn {OFF}{w}")
+    if errors:
+        print(f"\n{RED}{len(errors)} FAILURE(S){OFF}")
+        for e in errors:
+            print(f"{RED}  ✗ {OFF}{e}")
+        sys.exit(1)
+    print(f"{GRN}all content valid{OFF}")
+
+
+if __name__ == "__main__":
+    main()
