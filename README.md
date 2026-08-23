@@ -60,6 +60,29 @@ input: hash-set scan, complement lookup, character tally, prefix/suffix sweep,
 bucket-by-count, converging pointers, sliding window. Free once you've solved the
 problem.
 
+**Earned tracks** — clearing a mission unlocks one curated track, chosen for that
+story beat. Buttons open it in the Spotify desktop app (`spotify:` URI) or on the
+web, or copy `Artist — Title`. The whole campaign is scored: 20 individually
+picked for the authored missions, plus a fallback per remaining chapter, and the
+archive lives at `/soundtrack`.
+
+These are **search links, not hardcoded track ids** — a stale id 404s, a search
+always lands you somewhere useful. Unearned picks are withheld by the API itself,
+not just hidden in the UI, so they can't be read out of devtools.
+
+**Ambient bed** — a speaker toggle in the top bar, or press **M**. It is
+synthesised in the browser rather than streamed: a low detuned fifth, a filtered
+pink-noise wind, and very slow filter sweeps. No audio files, so it works offline,
+never loops audibly, and carries no licensing question.
+
+Two presets: *Deep space* (drone only, nothing ever announces itself) and
+*Listening post* (adds a sparse sonar ping every 10–25s). Default volume sits at
+about **−30 dBFS** — measured, not guessed, via an offline render probe
+(`Ambient.renderProbe()` in the console reports RMS, peak and clipping).
+
+Browsers refuse to start audio without a user gesture. If it was on last session
+the toggle shows `◌` and starts on your first click — it never silently fails.
+
 ---
 
 ## Layout
@@ -87,6 +110,9 @@ tools/
   validate_content.py    the quality gate — see below
   author/chNN*.py        the authoring scripts; source of truth for content
 web/                     vanilla HTML/CSS/JS, CodeMirror vendored in web/vendor/
+  js/audio.js            procedural ambient bed (Web Audio, no assets)
+  js/soundtrack.js       the earned-track archive
+content/soundtrack.json  one track per mission + per-chapter fallbacks
 data/progress.db         your progress (gitignored)
 ```
 

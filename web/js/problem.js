@@ -109,6 +109,8 @@ function renderLeft() {
 
     <div id="viz-host"></div>
 
+    <div id="track-host">${P.track ? trackCard(P.track) : ''}</div>
+
     <div class="reveal-links">
       ${P.leetcode ? `<a href="${esc(P.leetcode)}" target="_blank" rel="noreferrer">↗ LeetCode</a>` : ''}
       ${P.neetcode ? `<a href="${esc(P.neetcode)}" target="_blank" rel="noreferrer">↗ NeetCode</a>` : ''}
@@ -369,7 +371,8 @@ async function doSubmit() {
       <div class="fragment">
         <div class="lbl">✦ Transmission fragment decoded</div>
         <p>${esc(r.reward)}</p>
-      </div>` : ''}`;
+      </div>` : ''}
+    ${r.track ? trackCard(r.track) : ''}`;
 
   showOverlay('', a.echo ? '↻ Echo cleared' : '✓ Mission cleared', body, [
     { label: 'Stay here', onClick: () => {} },
@@ -377,6 +380,47 @@ async function doSubmit() {
       onClick: () => r.cinematic ? cinematic(r.cinematic) : nextMission() },
   ]);
 }
+
+/* Spotify SEARCH links, not track ids: a stale id 404s, a search always lands.
+   The app URI opens the desktop client; the https link is the fallback. */
+function spotifyQuery(t) {
+  return encodeURIComponent(`${t.artist} ${t.title}`);
+}
+
+function trackCard(t) {
+  return `
+    <div class="track">
+      <div class="track-hd"><span>♪ Track unlocked</span></div>
+      <div class="track-body">
+        <div class="track-title">${esc(t.title)}</div>
+        <div class="track-artist">${esc(t.artist)}</div>
+        ${t.album ? `<div class="track-album">${esc(t.album)}</div>` : ''}
+        ${t.why ? `<p class="track-why">${esc(t.why)}</p>` : ''}
+        <div class="track-actions">
+          <button class="btn sm spotify" data-spotify-app="${spotifyQuery(t)}">
+            ▶ Open in Spotify</button>
+          <a class="btn sm ghost" target="_blank" rel="noreferrer"
+             href="https://open.spotify.com/search/${spotifyQuery(t)}">Search on the web</a>
+          <button class="btn sm ghost" data-copy="${esc(t.artist)} — ${esc(t.title)}">Copy</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* Delegated so it works inside any overlay, including ones built later. */
+document.addEventListener('click', (e) => {
+  const app = e.target.closest?.('[data-spotify-app]');
+  if (app) {
+    location.href = `spotify:search:${app.dataset.spotifyApp}`;
+    return;
+  }
+  const copy = e.target.closest?.('[data-copy]');
+  if (copy) {
+    navigator.clipboard?.writeText(copy.dataset.copy)
+      .then(() => toast('Copied to clipboard', 'good'))
+      .catch(() => toast('Could not copy', 'bad'));
+  }
+});
 
 function declareThen(next) {
   const chips = ['O(1)', 'O(log n)', 'O(n)', 'O(n log n)', 'O(n^2)', 'O(2^n)'];

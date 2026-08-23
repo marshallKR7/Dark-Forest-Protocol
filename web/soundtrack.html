@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Soundtrack — Dark Forest Protocol</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="has-starfield">
+  <canvas id="starfield"></canvas>
+  <header class="topbar"><div class="topbar-in"></div></header>
+
+  <main class="wrap">
+    <section class="hero" style="padding:48px 0 8px">
+      <h1 style="font-size:clamp(22px,3.4vw,32px)">Campaign <span>Soundtrack</span></h1>
+      <div class="sub" id="sub">loading…</div>
+      <p class="premise" style="max-width:640px">
+        One track per mission, unlocked when you clear it. Links open a Spotify search
+        rather than a fixed track id — a search always lands you somewhere useful.
+      </p>
+    </section>
+
+    <div id="body"><div class="loading">retrieving manifest…</div></div>
+
+    <nav class="footnav">
+      <a href="/">← Campaign map</a>
+      <a href="/stats">◈ Service record</a>
+    </nav>
+  </main>
+
+  <script src="/js/app.js"></script>
+  <script src="/js/audio.js"></script>
+  <script src="/js/soundtrack.js"></script>
+</body>
+</html>

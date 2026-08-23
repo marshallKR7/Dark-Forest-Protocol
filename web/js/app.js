@@ -115,6 +115,8 @@ function renderTopbar(state, active) {
     <div class="pill ${state.streak > 0 ? 'hot' : ''}">streak <b>${state.streak}d</b></div>
     <div class="pill">cleared <b>${state.totals.solved}</b>/${state.totals.authored}</div>
   `;
+  // renderTopbar rewrites innerHTML, so the ambient control has to be re-mounted.
+  if (window.Ambient) Ambient.mount(host);
   if (active) host.querySelectorAll('a').forEach(a => {
     if (a.getAttribute('href') === active) a.style.color = 'var(--amber)';
   });

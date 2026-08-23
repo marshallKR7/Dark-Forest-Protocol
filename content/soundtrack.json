@@ -1,0 +1,175 @@
+{
+  "_note": "Curated picks opened via Spotify SEARCH links, not hardcoded track ids - a wrong id would 404, a search always lands you somewhere useful. 'problems' keys win; 'chapters' is the fallback for anything not individually scored.",
+  "problems": {
+    "contains-duplicate": {
+      "artist": "Brian Eno",
+      "title": "An Ending (Ascent)",
+      "album": "Apollo: Atmospheres and Soundtracks",
+      "why": "The sound of realising something is out there. Nothing has happened yet, and everything already has."
+    },
+    "valid-anagram": {
+      "artist": "Max Richter",
+      "title": "On the Nature of Daylight",
+      "album": "The Blue Notebooks",
+      "why": "Two lines that turn out to be the same line, reordered. It circles its own material until you hear the trick."
+    },
+    "two-sum": {
+      "artist": "Ludwig Göransson",
+      "title": "Can You Hear the Music",
+      "album": "Oppenheimer (Original Motion Picture Soundtrack)",
+      "why": "Physics arriving at the exact threshold where it starts working. Accelerating, precise, slightly out of control."
+    },
+    "group-anagrams": {
+      "artist": "Nils Frahm",
+      "title": "Says",
+      "album": "Spaces",
+      "why": "Nine minutes of patient repetition that slowly reveals its shape - which is what collapsing 906 intercepts into 11 messages feels like."
+    },
+    "top-k-frequent-elements": {
+      "artist": "Jon Hopkins",
+      "title": "Open Eye Signal",
+      "album": "Immunity",
+      "why": "A carrier band you can dance to. It finds one frequency and trusts it for eight minutes."
+    },
+    "encode-and-decode-strings": {
+      "artist": "Daft Punk",
+      "title": "The Grid",
+      "album": "TRON: Legacy (Original Motion Picture Soundtrack)",
+      "why": "The sound of a protocol being built. Cold, structural, and pleased with itself."
+    },
+    "product-of-array-except-self": {
+      "artist": "Cliff Martinez",
+      "title": "Is That What Everybody Wants",
+      "album": "Solaris (Original Motion Picture Score)",
+      "why": "A score built around a sun you are trying to factor out of the calculation."
+    },
+    "valid-sudoku": {
+      "artist": "Philip Glass",
+      "title": "Opening",
+      "album": "Glassworks",
+      "why": "Interlocking figures on a fixed grid, each one legal only in relation to the others. A lattice checksum in piano form."
+    },
+    "longest-consecutive-sequence": {
+      "artist": "Ólafur Arnalds",
+      "title": "Near Light",
+      "album": "Living Room Songs",
+      "why": "For the answer to 'how long were they talking'. Chapter One ends on an elegy, because it should."
+    },
+
+    "valid-palindrome": {
+      "artist": "Ryuichi Sakamoto",
+      "title": "Merry Christmas, Mr. Lawrence",
+      "album": "Merry Christmas, Mr. Lawrence (Original Soundtrack)",
+      "why": "A melody that mirrors itself and resolves to the same place from either end."
+    },
+    "two-sum-ii-input-array-is-sorted": {
+      "artist": "Hans Zimmer",
+      "title": "Day One",
+      "album": "Interstellar (Original Motion Picture Soundtrack)",
+      "why": "Two things closing on each other at enormous distance, on a schedule nobody can change."
+    },
+    "3sum": {
+      "artist": "Clint Mansell",
+      "title": "Death Is the Road to Awe",
+      "album": "The Fountain (Original Motion Picture Soundtrack)",
+      "why": "Three bodies, no closed-form solution, and a build that does not stop escalating. The obvious choice and the right one."
+    },
+    "container-with-most-water": {
+      "artist": "Hans Zimmer",
+      "title": "Mountains",
+      "album": "Interstellar (Original Motion Picture Soundtrack)",
+      "why": "A ticking clock under something impossibly large. Forty-nine thousand square metres of sail."
+    },
+    "trapping-rain-water": {
+      "artist": "Jóhann Jóhannsson",
+      "title": "The Beast",
+      "album": "Sicario (Original Motion Picture Soundtrack)",
+      "why": "Boss music. Descending, inevitable, and it knows something you do not - which is exactly what the hull turns out to hold."
+    },
+
+    "best-time-to-buy-and-sell-stock": {
+      "artist": "Trent Reznor & Atticus Ross",
+      "title": "Hand Covers Bruise",
+      "album": "The Social Network (Original Motion Picture Soundtrack)",
+      "why": "Cold arithmetic performed by someone who has stopped asking whether they should. Commit, then intercept."
+    },
+    "longest-substring-without-repeating-characters": {
+      "artist": "Aphex Twin",
+      "title": "Rhubarb",
+      "album": "Selected Ambient Works Volume II",
+      "why": "Drifts for eight minutes without ever repeating a signature. Also the single best thing to actually code to on this list."
+    },
+    "longest-repeating-character-replacement": {
+      "artist": "Jon Hopkins",
+      "title": "Emerald Rush",
+      "album": "Singularity",
+      "why": "Forcing a system into one state and holding it there by brute correction, until it locks."
+    },
+    "permutation-in-string": {
+      "artist": "Ben Salisbury & Geoff Barrow",
+      "title": "The Alien",
+      "album": "Annihilation (Original Motion Picture Soundtrack)",
+      "why": "The seal is absent. Something is here and it is not who you were expecting - this is what that sounds like."
+    },
+    "minimum-window-substring": {
+      "artist": "Ludwig Göransson",
+      "title": "Destroyer of Worlds",
+      "album": "Oppenheimer (Original Motion Picture Soundtrack)",
+      "why": "Boss music for the mission where you extract the firing solution and use it. Earned, and not in a good way."
+    },
+    "sliding-window-maximum": {
+      "artist": "Hans Zimmer",
+      "title": "S.T.A.Y.",
+      "album": "Interstellar (Original Motion Picture Soundtrack)",
+      "why": "Organ, held tension, and grief underneath the machinery. The lifeboat was full and you already knew."
+    }
+  },
+
+  "chapters": {
+    "4":  { "artist": "Explosions in the Sky", "title": "Your Hand in Mine",
+            "album": "The Earth Is Not a Cold Dead Place",
+            "why": "Stage after stage, each one built on the last and shed in reverse." },
+    "5":  { "artist": "Vangelis", "title": "Main Titles",
+            "album": "Blade Runner (Original Soundtrack)",
+            "why": "Vast, slow, and searching for the exact boundary between one era and the next." },
+    "6":  { "artist": "Trent Reznor & Atticus Ross", "title": "In Motion",
+            "album": "The Social Network (Original Motion Picture Soundtrack)",
+            "why": "A chain of links, each one knowing only the next, accelerating." },
+    "7":  { "artist": "Sigur Rós", "title": "Svefn-g-englar",
+            "album": "Ágætis byrjun",
+            "why": "Something grown rather than built, unfolding branch by branch." },
+    "8":  { "artist": "Jóhann Jóhannsson", "title": "Flight from the City",
+            "album": "Orphée",
+            "why": "For choosing which system to broadcast to first, knowing what that choice does." },
+    "9":  { "artist": "Steve Reich", "title": "Electric Counterpoint",
+            "album": "Different Trains / Electric Counterpoint",
+            "why": "Enumerating every configuration and abandoning the ones that collapse. Literally the algorithm." },
+    "10": { "artist": "Jóhann Jóhannsson", "title": "Sapir-Whorf",
+            "album": "Arrival (Original Motion Picture Soundtrack)",
+            "why": "The definitive score for decoding an alien language one shared prefix at a time." },
+    "11": { "artist": "Jon Hopkins", "title": "Immunity",
+            "album": "Immunity",
+            "why": "A network resolving itself slowly out of noise." },
+    "12": { "artist": "Hans Zimmer", "title": "Mombasa",
+            "album": "Inception (Music from the Motion Picture)",
+            "why": "Shortest-path music. Relentless, and it never stops to consider an alternative route." },
+    "13": { "artist": "65daysofstatic", "title": "Debutante",
+            "album": "No Man's Sky: Music for an Infinite Universe",
+            "why": "Building acceleration in stages, each detonation timed to the last." },
+    "14": { "artist": "Clint Mansell", "title": "Lux Aeterna",
+            "album": "Requiem for a Dream (Music from the Motion Picture)",
+            "why": "Collapse as an inevitability you can hear coming from the first bar." },
+    "15": { "artist": "Arvo Pärt", "title": "Spiegel im Spiegel",
+            "album": "Alina",
+            "why": "Every note final, nothing taken back. The Great Ravine has no second chances." },
+    "16": { "artist": "Steve Reich", "title": "Different Trains",
+            "album": "Different Trains / Electric Counterpoint",
+            "why": "Overlapping windows that have to be scheduled against each other or lost." },
+    "17": { "artist": "Philip Glass", "title": "Koyaanisqatsi",
+            "album": "Koyaanisqatsi (Life Out of Balance)",
+            "why": "Geometry as dread. A world losing a dimension, set to organ." },
+    "18": { "artist": "Vangelis", "title": "Tears in Rain",
+            "album": "Blade Runner (Original Soundtrack)",
+            "why": "The last mission is compressing everything you were into the fewest bits that still count as a message, and then sending it. There was only ever one possible track." }
+  }
+}

@@ -19,6 +19,8 @@ class Campaign:
 
     def reload(self):
         self.arc = json.loads((CONTENT / "arc.json").read_text())
+        track_file = CONTENT / "soundtrack.json"
+        self.soundtrack = json.loads(track_file.read_text()) if track_file.exists() else {}
         self.chapters = []
         self.problems = {}
         for path in sorted(CONTENT.glob("ch*.json")):
@@ -32,6 +34,23 @@ class Campaign:
             self.chapters.append(ch)
         self.chapters.sort(key=lambda c: c["chapter"])
         return self
+
+    # -------------------------------------------------------------- soundtrack
+    def track(self, pid):
+        """The track earned for clearing this problem.
+
+        Per-problem pick if there is one, otherwise the chapter's fallback, so
+        chapters I have not individually scored still reward something.
+        """
+        st = getattr(self, "soundtrack", {}) or {}
+        own = (st.get("problems") or {}).get(pid)
+        if own:
+            return {**own, "scope": "mission"}
+        prob = self.problems.get(pid)
+        if not prob:
+            return None
+        fallback = (st.get("chapters") or {}).get(str(prob["chapter"]))
+        return {**fallback, "scope": "chapter"} if fallback else None
 
     # ------------------------------------------------------------------ lookup
     def problem(self, pid):
@@ -160,6 +179,8 @@ class Campaign:
             "boss": p["difficulty"] == "Hard",
             "visible_tests": [t for t in (p.get("tests") or []) if t.get("visible")],
             "n_tests": len(p.get("tests") or []),
+            "track": self.track(pid) if pid in solved else None,
+            "has_track": self.track(pid) is not None,
         }
 
     def judge_spec(self, pid):

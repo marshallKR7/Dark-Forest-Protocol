@@ -81,6 +81,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._static("problem.html")
         if p == "/stats":
             return self._static("stats.html")
+        if p == "/soundtrack":
+            return self._static("soundtrack.html")
         if not p.startswith("/api/"):
             return self._static(p.lstrip("/"))
 
@@ -125,6 +127,32 @@ class Handler(BaseHTTPRequestHandler):
                                "calendar": progress.calendar(),
                                "chapters": campaign.state(solved),
                                "solves": progress.solve_rows()})
+
+        if p == "/api/soundtrack":
+            out = []
+            for ch in campaign.chapters:
+                rows = []
+                for x in ch["problems"]:
+                    t = campaign.track(x["id"])
+                    if not t:
+                        continue
+                    earned = x["id"] in solved
+                    rows.append({
+                        "problem_id": x["id"], "problem": x["title"],
+                        "difficulty": x["difficulty"], "earned": earned,
+                        "scope": t.get("scope"),
+                        # Withhold the pick itself until the mission is cleared.
+                        "artist": t["artist"] if earned else None,
+                        "title": t["title"] if earned else None,
+                        "album": t.get("album") if earned else None,
+                        "why": t.get("why") if earned else None,
+                    })
+                if rows:
+                    out.append({"chapter": ch["chapter"], "codename": ch["codename"],
+                                "topic": ch["topic"], "tracks": rows})
+            return self._json({"chapters": out,
+                               "earned": sum(1 for c in out for r in c["tracks"] if r["earned"]),
+                               "total": sum(len(c["tracks"]) for c in out)})
 
         if p == "/api/lore":
             seen = progress.lore_seen()
@@ -243,6 +271,7 @@ class Handler(BaseHTTPRequestHandler):
             "rank": Progress.rank_for(xp, campaign.arc),
             "chapters": campaign.state(solved_after),
             "reward": (prob.get("story") or {}).get("reward") if result["ok"] else None,
+            "track": campaign.track(pid) if result["ok"] else None,
             "chapter_cleared": next(
                 (c["cleared"] for c in campaign.state(solved_after)
                  if c["chapter"] == prob["chapter"]), False) if result["ok"] else False,
