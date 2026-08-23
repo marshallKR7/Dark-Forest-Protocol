@@ -1,0 +1,130 @@
+{
+  "chapter": 14,
+  "topic": "2-D Dynamic Programming",
+  "codename": "DIMENSIONAL COLLAPSE",
+  "hook": "The solar system is falling from three dimensions into two. Everything is a grid now. Everything was always a grid.",
+  "viz": "dp-2d",
+  "problems": [
+    {
+      "id": "unique-paths",
+      "title": "Unique Paths",
+      "difficulty": "Medium",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/unique-paths/",
+      "neetcode": "https://neetcode.io/problems/count-paths",
+      "neetcode_slug": "count-paths",
+      "authored": false,
+      "viz": "dp-2d"
+    },
+    {
+      "id": "longest-common-subsequence",
+      "title": "Longest Common Subsequence",
+      "difficulty": "Medium",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/longest-common-subsequence/",
+      "neetcode": "https://neetcode.io/problems/longest-common-subsequence",
+      "neetcode_slug": "longest-common-subsequence",
+      "authored": false,
+      "viz": "dp-2d"
+    },
+    {
+      "id": "best-time-to-buy-and-sell-stock-with-cooldown",
+      "title": "Best Time to Buy And Sell Stock With Cooldown",
+      "difficulty": "Medium",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-cooldown/",
+      "neetcode": "https://neetcode.io/problems/buy-and-sell-crypto-with-cooldown",
+      "neetcode_slug": "buy-and-sell-crypto-with-cooldown",
+      "authored": false,
+      "viz": "dp-2d"
+    },
+    {
+      "id": "coin-change-ii",
+      "title": "Coin Change II",
+      "difficulty": "Medium",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/coin-change-ii/",
+      "neetcode": "https://neetcode.io/problems/coin-change-ii",
+      "neetcode_slug": "coin-change-ii",
+      "authored": false,
+      "viz": "dp-2d"
+    },
+    {
+      "id": "target-sum",
+      "title": "Target Sum",
+      "difficulty": "Medium",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/target-sum/",
+      "neetcode": "https://neetcode.io/problems/target-sum",
+      "neetcode_slug": "target-sum",
+      "authored": false,
+      "viz": "dp-2d"
+    },
+    {
+      "id": "interleaving-string",
+      "title": "Interleaving String",
+      "difficulty": "Medium",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/interleaving-string/",
+      "neetcode": "https://neetcode.io/problems/interleaving-string",
+      "neetcode_slug": "interleaving-string",
+      "authored": false,
+      "viz": "dp-2d"
+    },
+    {
+      "id": "longest-increasing-path-in-a-matrix",
+      "title": "Longest Increasing Path In a Matrix",
+      "difficulty": "Hard",
+      "order": 7,
+      "leetcode": "https://leetcode.com/problems/longest-increasing-path-in-a-matrix/",
+      "neetcode": "https://neetcode.io/problems/longest-increasing-path-in-matrix",
+      "neetcode_slug": "longest-increasing-path-in-matrix",
+      "authored": false,
+      "viz": "dp-2d"
+    },
+    {
+      "id": "distinct-subsequences",
+      "title": "Distinct Subsequences",
+      "difficulty": "Hard",
+      "order": 8,
+      "leetcode": "https://leetcode.com/problems/distinct-subsequences/",
+      "neetcode": "https://neetcode.io/problems/count-subsequences",
+      "neetcode_slug": "count-subsequences",
+      "authored": false,
+      "viz": "dp-2d"
+    },
+    {
+      "id": "edit-distance",
+      "title": "Edit Distance",
+      "difficulty": "Medium",
+      "order": 9,
+      "leetcode": "https://leetcode.com/problems/edit-distance/",
+      "neetcode": "https://neetcode.io/problems/edit-distance",
+      "neetcode_slug": "edit-distance",
+      "authored": false,
+      "viz": "dp-2d"
+    },
+    {
+      "id": "burst-balloons",
+      "title": "Burst Balloons",
+      "difficulty": "Hard",
+      "order": 10,
+      "leetcode": "https://leetcode.com/problems/burst-balloons/",
+      "neetcode": "https://neetcode.io/problems/burst-balloons",
+      "neetcode_slug": "burst-balloons",
+      "authored": false,
+      "viz": "dp-2d"
+    },
+    {
+      "id": "regular-expression-matching",
+      "title": "Regular Expression Matching",
+      "difficulty": "Hard",
+      "order": 11,
+      "leetcode": "https://leetcode.com/problems/regular-expression-matching/",
+      "neetcode": "https://neetcode.io/problems/regular-expression-matching",
+      "neetcode_slug": "regular-expression-matching",
+      "authored": false,
+      "viz": "dp-2d"
+    }
+  ]
+}

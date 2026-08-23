@@ -1,0 +1,86 @@
+{
+  "chapter": 18,
+  "topic": "Bit Manipulation",
+  "codename": "MESSAGE IN A PHOTON",
+  "hook": "Everything humanity was, compressed into the fewest bits that can still be called a message. Then you send it. Then you are done.",
+  "viz": "bits",
+  "problems": [
+    {
+      "id": "single-number",
+      "title": "Single Number",
+      "difficulty": "Easy",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/single-number/",
+      "neetcode": "https://neetcode.io/problems/single-number",
+      "neetcode_slug": "single-number",
+      "authored": false,
+      "viz": "bits"
+    },
+    {
+      "id": "number-of-1-bits",
+      "title": "Number of 1 Bits",
+      "difficulty": "Easy",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/number-of-1-bits/",
+      "neetcode": "https://neetcode.io/problems/number-of-one-bits",
+      "neetcode_slug": "number-of-one-bits",
+      "authored": false,
+      "viz": "bits"
+    },
+    {
+      "id": "counting-bits",
+      "title": "Counting Bits",
+      "difficulty": "Easy",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/counting-bits/",
+      "neetcode": "https://neetcode.io/problems/counting-bits",
+      "neetcode_slug": "counting-bits",
+      "authored": false,
+      "viz": "bits"
+    },
+    {
+      "id": "reverse-bits",
+      "title": "Reverse Bits",
+      "difficulty": "Easy",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/reverse-bits/",
+      "neetcode": "https://neetcode.io/problems/reverse-bits",
+      "neetcode_slug": "reverse-bits",
+      "authored": false,
+      "viz": "bits"
+    },
+    {
+      "id": "missing-number",
+      "title": "Missing Number",
+      "difficulty": "Easy",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/missing-number/",
+      "neetcode": "https://neetcode.io/problems/missing-number",
+      "neetcode_slug": "missing-number",
+      "authored": false,
+      "viz": "bits"
+    },
+    {
+      "id": "sum-of-two-integers",
+      "title": "Sum of Two Integers",
+      "difficulty": "Medium",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/sum-of-two-integers/",
+      "neetcode": "https://neetcode.io/problems/sum-of-two-integers",
+      "neetcode_slug": "sum-of-two-integers",
+      "authored": false,
+      "viz": "bits"
+    },
+    {
+      "id": "reverse-integer",
+      "title": "Reverse Integer",
+      "difficulty": "Medium",
+      "order": 7,
+      "leetcode": "https://leetcode.com/problems/reverse-integer/",
+      "neetcode": "https://neetcode.io/problems/reverse-integer",
+      "neetcode_slug": "reverse-integer",
+      "authored": false,
+      "viz": "bits"
+    }
+  ]
+}

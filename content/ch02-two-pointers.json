@@ -1,0 +1,64 @@
+{
+  "chapter": 2,
+  "topic": "Two Pointers",
+  "codename": "CONVERGING FLEETS",
+  "hook": "Two fleets, closing from opposite ends of the Oort cloud. You have one pass to find where they meet.",
+  "viz": "two-pointer",
+  "problems": [
+    {
+      "id": "valid-palindrome",
+      "title": "Valid Palindrome",
+      "difficulty": "Easy",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/valid-palindrome/",
+      "neetcode": "https://neetcode.io/problems/is-palindrome",
+      "neetcode_slug": "is-palindrome",
+      "authored": false,
+      "viz": "two-pointer"
+    },
+    {
+      "id": "two-sum-ii-input-array-is-sorted",
+      "title": "Two Sum II Input Array Is Sorted",
+      "difficulty": "Medium",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/",
+      "neetcode": "https://neetcode.io/problems/two-integer-sum-ii",
+      "neetcode_slug": "two-integer-sum-ii",
+      "authored": false,
+      "viz": "two-pointer"
+    },
+    {
+      "id": "3sum",
+      "title": "3Sum",
+      "difficulty": "Medium",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/3sum/",
+      "neetcode": "https://neetcode.io/problems/three-integer-sum",
+      "neetcode_slug": "three-integer-sum",
+      "authored": false,
+      "viz": "two-pointer"
+    },
+    {
+      "id": "container-with-most-water",
+      "title": "Container With Most Water",
+      "difficulty": "Medium",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/container-with-most-water/",
+      "neetcode": "https://neetcode.io/problems/max-water-container",
+      "neetcode_slug": "max-water-container",
+      "authored": false,
+      "viz": "two-pointer"
+    },
+    {
+      "id": "trapping-rain-water",
+      "title": "Trapping Rain Water",
+      "difficulty": "Hard",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/trapping-rain-water/",
+      "neetcode": "https://neetcode.io/problems/trapping-rain-water",
+      "neetcode_slug": "trapping-rain-water",
+      "authored": false,
+      "viz": "two-pointer"
+    }
+  ]
+}

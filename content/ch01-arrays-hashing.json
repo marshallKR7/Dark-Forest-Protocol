@@ -1,0 +1,108 @@
+{
+  "chapter": 1,
+  "topic": "Arrays & Hashing",
+  "codename": "RED COAST ECHO",
+  "hook": "Forty years of Red Coast Base signal logs. Somewhere in them is a pulse that repeats \u2014 and a repeat means someone answered.",
+  "viz": "hashmap-scan",
+  "problems": [
+    {
+      "id": "contains-duplicate",
+      "title": "Contains Duplicate",
+      "difficulty": "Easy",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/contains-duplicate/",
+      "neetcode": "https://neetcode.io/problems/duplicate-integer",
+      "neetcode_slug": "duplicate-integer",
+      "authored": false,
+      "viz": "hashmap-scan"
+    },
+    {
+      "id": "valid-anagram",
+      "title": "Valid Anagram",
+      "difficulty": "Easy",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/valid-anagram/",
+      "neetcode": "https://neetcode.io/problems/is-anagram",
+      "neetcode_slug": "is-anagram",
+      "authored": false,
+      "viz": "hashmap-scan"
+    },
+    {
+      "id": "two-sum",
+      "title": "Two Sum",
+      "difficulty": "Easy",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/two-sum/",
+      "neetcode": "https://neetcode.io/problems/two-integer-sum",
+      "neetcode_slug": "two-integer-sum",
+      "authored": false,
+      "viz": "hashmap-scan"
+    },
+    {
+      "id": "group-anagrams",
+      "title": "Group Anagrams",
+      "difficulty": "Medium",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/group-anagrams/",
+      "neetcode": "https://neetcode.io/problems/anagram-groups",
+      "neetcode_slug": "anagram-groups",
+      "authored": false,
+      "viz": "hashmap-scan"
+    },
+    {
+      "id": "top-k-frequent-elements",
+      "title": "Top K Frequent Elements",
+      "difficulty": "Medium",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/top-k-frequent-elements/",
+      "neetcode": "https://neetcode.io/problems/top-k-elements-in-list",
+      "neetcode_slug": "top-k-elements-in-list",
+      "authored": false,
+      "viz": "hashmap-scan"
+    },
+    {
+      "id": "encode-and-decode-strings",
+      "title": "Encode and Decode Strings",
+      "difficulty": "Medium",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/encode-and-decode-strings/",
+      "neetcode": "https://neetcode.io/problems/string-encode-and-decode",
+      "neetcode_slug": "string-encode-and-decode",
+      "authored": false,
+      "viz": "hashmap-scan"
+    },
+    {
+      "id": "product-of-array-except-self",
+      "title": "Product of Array Except Self",
+      "difficulty": "Medium",
+      "order": 7,
+      "leetcode": "https://leetcode.com/problems/product-of-array-except-self/",
+      "neetcode": "https://neetcode.io/problems/products-of-array-discluding-self",
+      "neetcode_slug": "products-of-array-discluding-self",
+      "authored": false,
+      "viz": "hashmap-scan"
+    },
+    {
+      "id": "valid-sudoku",
+      "title": "Valid Sudoku",
+      "difficulty": "Medium",
+      "order": 8,
+      "leetcode": "https://leetcode.com/problems/valid-sudoku/",
+      "neetcode": "https://neetcode.io/problems/valid-sudoku",
+      "neetcode_slug": "valid-sudoku",
+      "authored": false,
+      "viz": "hashmap-scan"
+    },
+    {
+      "id": "longest-consecutive-sequence",
+      "title": "Longest Consecutive Sequence",
+      "difficulty": "Medium",
+      "order": 9,
+      "leetcode": "https://leetcode.com/problems/longest-consecutive-sequence/",
+      "neetcode": "https://neetcode.io/problems/longest-consecutive-sequence",
+      "neetcode_slug": "longest-consecutive-sequence",
+      "authored": false,
+      "viz": "hashmap-scan"
+    }
+  ]
+}

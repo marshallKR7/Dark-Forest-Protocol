@@ -1,0 +1,130 @@
+{
+  "chapter": 6,
+  "topic": "Linked List",
+  "codename": "THE CHAIN OF COMMAND",
+  "hook": "The Wallfacer chain: each link knows only the next, never the whole. Somewhere the chain loops back on itself, and that loop is a Wallbreaker.",
+  "viz": "linked-list",
+  "problems": [
+    {
+      "id": "reverse-linked-list",
+      "title": "Reverse Linked List",
+      "difficulty": "Easy",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/reverse-linked-list/",
+      "neetcode": "https://neetcode.io/problems/reverse-a-linked-list",
+      "neetcode_slug": "reverse-a-linked-list",
+      "authored": false,
+      "viz": "linked-list"
+    },
+    {
+      "id": "merge-two-sorted-lists",
+      "title": "Merge Two Sorted Lists",
+      "difficulty": "Easy",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/merge-two-sorted-lists/",
+      "neetcode": "https://neetcode.io/problems/merge-two-sorted-linked-lists",
+      "neetcode_slug": "merge-two-sorted-linked-lists",
+      "authored": false,
+      "viz": "linked-list"
+    },
+    {
+      "id": "linked-list-cycle",
+      "title": "Linked List Cycle",
+      "difficulty": "Easy",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/linked-list-cycle/",
+      "neetcode": "https://neetcode.io/problems/linked-list-cycle-detection",
+      "neetcode_slug": "linked-list-cycle-detection",
+      "authored": false,
+      "viz": "linked-list"
+    },
+    {
+      "id": "reorder-list",
+      "title": "Reorder List",
+      "difficulty": "Medium",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/reorder-list/",
+      "neetcode": "https://neetcode.io/problems/reorder-linked-list",
+      "neetcode_slug": "reorder-linked-list",
+      "authored": false,
+      "viz": "linked-list"
+    },
+    {
+      "id": "remove-nth-node-from-end-of-list",
+      "title": "Remove Nth Node From End of List",
+      "difficulty": "Medium",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/remove-nth-node-from-end-of-list/",
+      "neetcode": "https://neetcode.io/problems/remove-node-from-end-of-linked-list",
+      "neetcode_slug": "remove-node-from-end-of-linked-list",
+      "authored": false,
+      "viz": "linked-list"
+    },
+    {
+      "id": "copy-list-with-random-pointer",
+      "title": "Copy List With Random Pointer",
+      "difficulty": "Medium",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/copy-list-with-random-pointer/",
+      "neetcode": "https://neetcode.io/problems/copy-linked-list-with-random-pointer",
+      "neetcode_slug": "copy-linked-list-with-random-pointer",
+      "authored": false,
+      "viz": "linked-list"
+    },
+    {
+      "id": "add-two-numbers",
+      "title": "Add Two Numbers",
+      "difficulty": "Medium",
+      "order": 7,
+      "leetcode": "https://leetcode.com/problems/add-two-numbers/",
+      "neetcode": "https://neetcode.io/problems/add-two-numbers",
+      "neetcode_slug": "add-two-numbers",
+      "authored": false,
+      "viz": "linked-list"
+    },
+    {
+      "id": "find-the-duplicate-number",
+      "title": "Find The Duplicate Number",
+      "difficulty": "Medium",
+      "order": 8,
+      "leetcode": "https://leetcode.com/problems/find-the-duplicate-number/",
+      "neetcode": "https://neetcode.io/problems/find-duplicate-integer",
+      "neetcode_slug": "find-duplicate-integer",
+      "authored": false,
+      "viz": "linked-list"
+    },
+    {
+      "id": "lru-cache",
+      "title": "LRU Cache",
+      "difficulty": "Medium",
+      "order": 9,
+      "leetcode": "https://leetcode.com/problems/lru-cache/",
+      "neetcode": "https://neetcode.io/problems/lru-cache",
+      "neetcode_slug": "lru-cache",
+      "authored": false,
+      "viz": "linked-list"
+    },
+    {
+      "id": "merge-k-sorted-lists",
+      "title": "Merge K Sorted Lists",
+      "difficulty": "Hard",
+      "order": 10,
+      "leetcode": "https://leetcode.com/problems/merge-k-sorted-lists/",
+      "neetcode": "https://neetcode.io/problems/merge-k-sorted-linked-lists",
+      "neetcode_slug": "merge-k-sorted-linked-lists",
+      "authored": false,
+      "viz": "linked-list"
+    },
+    {
+      "id": "reverse-nodes-in-k-group",
+      "title": "Reverse Nodes In K Group",
+      "difficulty": "Hard",
+      "order": 11,
+      "leetcode": "https://leetcode.com/problems/reverse-nodes-in-k-group/",
+      "neetcode": "https://neetcode.io/problems/reverse-nodes-in-k-group",
+      "neetcode_slug": "reverse-nodes-in-k-group",
+      "authored": false,
+      "viz": "linked-list"
+    }
+  ]
+}

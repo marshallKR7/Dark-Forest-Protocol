@@ -1,0 +1,75 @@
+{
+  "chapter": 4,
+  "topic": "Stack",
+  "codename": "THE STAIRCASE",
+  "hook": "The Staircase Program probe sheds its sails in reverse order of assembly. Last on, first off \u2014 and one stage is mis-nested.",
+  "viz": "stack",
+  "problems": [
+    {
+      "id": "valid-parentheses",
+      "title": "Valid Parentheses",
+      "difficulty": "Easy",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/valid-parentheses/",
+      "neetcode": "https://neetcode.io/problems/validate-parentheses",
+      "neetcode_slug": "validate-parentheses",
+      "authored": false,
+      "viz": "stack"
+    },
+    {
+      "id": "min-stack",
+      "title": "Min Stack",
+      "difficulty": "Medium",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/min-stack/",
+      "neetcode": "https://neetcode.io/problems/minimum-stack",
+      "neetcode_slug": "minimum-stack",
+      "authored": false,
+      "viz": "stack"
+    },
+    {
+      "id": "evaluate-reverse-polish-notation",
+      "title": "Evaluate Reverse Polish Notation",
+      "difficulty": "Medium",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/evaluate-reverse-polish-notation/",
+      "neetcode": "https://neetcode.io/problems/evaluate-reverse-polish-notation",
+      "neetcode_slug": "evaluate-reverse-polish-notation",
+      "authored": false,
+      "viz": "stack"
+    },
+    {
+      "id": "daily-temperatures",
+      "title": "Daily Temperatures",
+      "difficulty": "Medium",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/daily-temperatures/",
+      "neetcode": "https://neetcode.io/problems/daily-temperatures",
+      "neetcode_slug": "daily-temperatures",
+      "authored": false,
+      "viz": "stack"
+    },
+    {
+      "id": "car-fleet",
+      "title": "Car Fleet",
+      "difficulty": "Medium",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/car-fleet/",
+      "neetcode": "https://neetcode.io/problems/car-fleet",
+      "neetcode_slug": "car-fleet",
+      "authored": false,
+      "viz": "stack"
+    },
+    {
+      "id": "largest-rectangle-in-histogram",
+      "title": "Largest Rectangle In Histogram",
+      "difficulty": "Hard",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/largest-rectangle-in-histogram/",
+      "neetcode": "https://neetcode.io/problems/largest-rectangle-in-histogram",
+      "neetcode_slug": "largest-rectangle-in-histogram",
+      "authored": false,
+      "viz": "stack"
+    }
+  ]
+}

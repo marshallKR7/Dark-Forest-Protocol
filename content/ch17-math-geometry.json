@@ -1,0 +1,97 @@
+{
+  "chapter": 17,
+  "topic": "Math & Geometry",
+  "codename": "TWO-DIMENSIONAL FOIL",
+  "hook": "A flattening world has a geometry of its own. Rotate it, spiral through it, and find the point where it stops being space.",
+  "viz": "geometry",
+  "problems": [
+    {
+      "id": "rotate-image",
+      "title": "Rotate Image",
+      "difficulty": "Medium",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/rotate-image/",
+      "neetcode": "https://neetcode.io/problems/rotate-matrix",
+      "neetcode_slug": "rotate-matrix",
+      "authored": false,
+      "viz": "geometry"
+    },
+    {
+      "id": "spiral-matrix",
+      "title": "Spiral Matrix",
+      "difficulty": "Medium",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/spiral-matrix/",
+      "neetcode": "https://neetcode.io/problems/spiral-matrix",
+      "neetcode_slug": "spiral-matrix",
+      "authored": false,
+      "viz": "geometry"
+    },
+    {
+      "id": "set-matrix-zeroes",
+      "title": "Set Matrix Zeroes",
+      "difficulty": "Medium",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/set-matrix-zeroes/",
+      "neetcode": "https://neetcode.io/problems/set-zeroes-in-matrix",
+      "neetcode_slug": "set-zeroes-in-matrix",
+      "authored": false,
+      "viz": "geometry"
+    },
+    {
+      "id": "happy-number",
+      "title": "Happy Number",
+      "difficulty": "Easy",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/happy-number/",
+      "neetcode": "https://neetcode.io/problems/non-cyclical-number",
+      "neetcode_slug": "non-cyclical-number",
+      "authored": false,
+      "viz": "geometry"
+    },
+    {
+      "id": "plus-one",
+      "title": "Plus One",
+      "difficulty": "Easy",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/plus-one/",
+      "neetcode": "https://neetcode.io/problems/plus-one",
+      "neetcode_slug": "plus-one",
+      "authored": false,
+      "viz": "geometry"
+    },
+    {
+      "id": "powx-n",
+      "title": "Pow(x, n)",
+      "difficulty": "Medium",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/powx-n/",
+      "neetcode": "https://neetcode.io/problems/pow-x-n",
+      "neetcode_slug": "pow-x-n",
+      "authored": false,
+      "viz": "geometry"
+    },
+    {
+      "id": "multiply-strings",
+      "title": "Multiply Strings",
+      "difficulty": "Medium",
+      "order": 7,
+      "leetcode": "https://leetcode.com/problems/multiply-strings/",
+      "neetcode": "https://neetcode.io/problems/multiply-strings",
+      "neetcode_slug": "multiply-strings",
+      "authored": false,
+      "viz": "geometry"
+    },
+    {
+      "id": "detect-squares",
+      "title": "Detect Squares",
+      "difficulty": "Medium",
+      "order": 8,
+      "leetcode": "https://leetcode.com/problems/detect-squares/",
+      "neetcode": "https://neetcode.io/problems/count-squares",
+      "neetcode_slug": "count-squares",
+      "authored": false,
+      "viz": "geometry"
+    }
+  ]
+}

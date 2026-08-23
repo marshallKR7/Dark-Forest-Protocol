@@ -1,0 +1,42 @@
+{
+  "chapter": 10,
+  "topic": "Tries",
+  "codename": "ROSETTA CORPUS",
+  "hook": "The Trisolaran lexicon arrives without spaces, without grammar, without mercy. Decode it one shared prefix at a time.",
+  "viz": "trie",
+  "problems": [
+    {
+      "id": "implement-trie-prefix-tree",
+      "title": "Implement Trie Prefix Tree",
+      "difficulty": "Medium",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/implement-trie-prefix-tree/",
+      "neetcode": "https://neetcode.io/problems/implement-prefix-tree",
+      "neetcode_slug": "implement-prefix-tree",
+      "authored": false,
+      "viz": "trie"
+    },
+    {
+      "id": "design-add-and-search-words-data-structure",
+      "title": "Design Add And Search Words Data Structure",
+      "difficulty": "Medium",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/design-add-and-search-words-data-structure/",
+      "neetcode": "https://neetcode.io/problems/design-word-search-data-structure",
+      "neetcode_slug": "design-word-search-data-structure",
+      "authored": false,
+      "viz": "trie"
+    },
+    {
+      "id": "word-search-ii",
+      "title": "Word Search II",
+      "difficulty": "Hard",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/word-search-ii/",
+      "neetcode": "https://neetcode.io/problems/search-for-word-ii",
+      "neetcode_slug": "search-for-word-ii",
+      "authored": false,
+      "viz": "trie"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+{
+  "chapter": 9,
+  "topic": "Backtracking",
+  "codename": "THREE BODY SIMULATION",
+  "hook": "Three suns, no closed-form solution. The only way through is to enumerate every configuration and abandon the ones that collapse.",
+  "viz": "backtrack-tree",
+  "problems": [
+    {
+      "id": "subsets",
+      "title": "Subsets",
+      "difficulty": "Medium",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/subsets/",
+      "neetcode": "https://neetcode.io/problems/subsets",
+      "neetcode_slug": "subsets",
+      "authored": false,
+      "viz": "backtrack-tree"
+    },
+    {
+      "id": "combination-sum",
+      "title": "Combination Sum",
+      "difficulty": "Medium",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/combination-sum/",
+      "neetcode": "https://neetcode.io/problems/combination-target-sum",
+      "neetcode_slug": "combination-target-sum",
+      "authored": false,
+      "viz": "backtrack-tree"
+    },
+    {
+      "id": "combination-sum-ii",
+      "title": "Combination Sum II",
+      "difficulty": "Medium",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/combination-sum-ii/",
+      "neetcode": "https://neetcode.io/problems/combination-target-sum-ii",
+      "neetcode_slug": "combination-target-sum-ii",
+      "authored": false,
+      "viz": "backtrack-tree"
+    },
+    {
+      "id": "permutations",
+      "title": "Permutations",
+      "difficulty": "Medium",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/permutations/",
+      "neetcode": "https://neetcode.io/problems/permutations",
+      "neetcode_slug": "permutations",
+      "authored": false,
+      "viz": "backtrack-tree"
+    },
+    {
+      "id": "subsets-ii",
+      "title": "Subsets II",
+      "difficulty": "Medium",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/subsets-ii/",
+      "neetcode": "https://neetcode.io/problems/subsets-ii",
+      "neetcode_slug": "subsets-ii",
+      "authored": false,
+      "viz": "backtrack-tree"
+    },
+    {
+      "id": "generate-parentheses",
+      "title": "Generate Parentheses",
+      "difficulty": "Medium",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/generate-parentheses/",
+      "neetcode": "https://neetcode.io/problems/generate-parentheses",
+      "neetcode_slug": "generate-parentheses",
+      "authored": false,
+      "viz": "backtrack-tree"
+    },
+    {
+      "id": "word-search",
+      "title": "Word Search",
+      "difficulty": "Medium",
+      "order": 7,
+      "leetcode": "https://leetcode.com/problems/word-search/",
+      "neetcode": "https://neetcode.io/problems/search-for-word",
+      "neetcode_slug": "search-for-word",
+      "authored": false,
+      "viz": "backtrack-tree"
+    },
+    {
+      "id": "palindrome-partitioning",
+      "title": "Palindrome Partitioning",
+      "difficulty": "Medium",
+      "order": 8,
+      "leetcode": "https://leetcode.com/problems/palindrome-partitioning/",
+      "neetcode": "https://neetcode.io/problems/palindrome-partitioning",
+      "neetcode_slug": "palindrome-partitioning",
+      "authored": false,
+      "viz": "backtrack-tree"
+    },
+    {
+      "id": "letter-combinations-of-a-phone-number",
+      "title": "Letter Combinations of a Phone Number",
+      "difficulty": "Medium",
+      "order": 9,
+      "leetcode": "https://leetcode.com/problems/letter-combinations-of-a-phone-number/",
+      "neetcode": "https://neetcode.io/problems/combinations-of-a-phone-number",
+      "neetcode_slug": "combinations-of-a-phone-number",
+      "authored": false,
+      "viz": "backtrack-tree"
+    },
+    {
+      "id": "n-queens",
+      "title": "N Queens",
+      "difficulty": "Hard",
+      "order": 10,
+      "leetcode": "https://leetcode.com/problems/n-queens/",
+      "neetcode": "https://neetcode.io/problems/n-queens",
+      "neetcode_slug": "n-queens",
+      "authored": false,
+      "viz": "backtrack-tree"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "chapter": 11,
+  "topic": "Graphs",
+  "codename": "CURVATURE WAKE",
+  "hook": "Every curvature-propulsion trail is a death sentence broadcast to the galaxy. Map the network before someone reads it.",
+  "viz": "graph-bfs",
+  "problems": [
+    {
+      "id": "number-of-islands",
+      "title": "Number of Islands",
+      "difficulty": "Medium",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/number-of-islands/",
+      "neetcode": "https://neetcode.io/problems/count-number-of-islands",
+      "neetcode_slug": "count-number-of-islands",
+      "authored": false,
+      "viz": "graph-bfs"
+    },
+    {
+      "id": "max-area-of-island",
+      "title": "Max Area of Island",
+      "difficulty": "Medium",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/max-area-of-island/",
+      "neetcode": "https://neetcode.io/problems/max-area-of-island",
+      "neetcode_slug": "max-area-of-island",
+      "authored": false,
+      "viz": "graph-bfs"
+    },
+    {
+      "id": "clone-graph",
+      "title": "Clone Graph",
+      "difficulty": "Medium",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/clone-graph/",
+      "neetcode": "https://neetcode.io/problems/clone-graph",
+      "neetcode_slug": "clone-graph",
+      "authored": false,
+      "viz": "graph-bfs"
+    },
+    {
+      "id": "walls-and-gates",
+      "title": "Walls And Gates",
+      "difficulty": "Medium",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/walls-and-gates/",
+      "neetcode": "https://neetcode.io/problems/islands-and-treasure",
+      "neetcode_slug": "islands-and-treasure",
+      "authored": false,
+      "viz": "graph-bfs"
+    },
+    {
+      "id": "rotting-oranges",
+      "title": "Rotting Oranges",
+      "difficulty": "Medium",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/rotting-oranges/",
+      "neetcode": "https://neetcode.io/problems/rotting-fruit",
+      "neetcode_slug": "rotting-fruit",
+      "authored": false,
+      "viz": "graph-bfs"
+    },
+    {
+      "id": "pacific-atlantic-water-flow",
+      "title": "Pacific Atlantic Water Flow",
+      "difficulty": "Medium",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/pacific-atlantic-water-flow/",
+      "neetcode": "https://neetcode.io/problems/pacific-atlantic-water-flow",
+      "neetcode_slug": "pacific-atlantic-water-flow",
+      "authored": false,
+      "viz": "graph-bfs"
+    },
+    {
+      "id": "surrounded-regions",
+      "title": "Surrounded Regions",
+      "difficulty": "Medium",
+      "order": 7,
+      "leetcode": "https://leetcode.com/problems/surrounded-regions/",
+      "neetcode": "https://neetcode.io/problems/surrounded-regions",
+      "neetcode_slug": "surrounded-regions",
+      "authored": false,
+      "viz": "graph-bfs"
+    },
+    {
+      "id": "course-schedule",
+      "title": "Course Schedule",
+      "difficulty": "Medium",
+      "order": 8,
+      "leetcode": "https://leetcode.com/problems/course-schedule/",
+      "neetcode": "https://neetcode.io/problems/course-schedule",
+      "neetcode_slug": "course-schedule",
+      "authored": false,
+      "viz": "graph-bfs"
+    },
+    {
+      "id": "course-schedule-ii",
+      "title": "Course Schedule II",
+      "difficulty": "Medium",
+      "order": 9,
+      "leetcode": "https://leetcode.com/problems/course-schedule-ii/",
+      "neetcode": "https://neetcode.io/problems/course-schedule-ii",
+      "neetcode_slug": "course-schedule-ii",
+      "authored": false,
+      "viz": "graph-bfs"
+    },
+    {
+      "id": "graph-valid-tree",
+      "title": "Graph Valid Tree",
+      "difficulty": "Medium",
+      "order": 10,
+      "leetcode": "https://leetcode.com/problems/graph-valid-tree/",
+      "neetcode": "https://neetcode.io/problems/valid-tree",
+      "neetcode_slug": "valid-tree",
+      "authored": false,
+      "viz": "graph-bfs"
+    },
+    {
+      "id": "number-of-connected-components-in-an-undirected-graph",
+      "title": "Number of Connected Components In An Undirected Graph",
+      "difficulty": "Medium",
+      "order": 11,
+      "leetcode": "https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/",
+      "neetcode": "https://neetcode.io/problems/count-connected-components",
+      "neetcode_slug": "count-connected-components",
+      "authored": false,
+      "viz": "graph-bfs"
+    },
+    {
+      "id": "redundant-connection",
+      "title": "Redundant Connection",
+      "difficulty": "Medium",
+      "order": 12,
+      "leetcode": "https://leetcode.com/problems/redundant-connection/",
+      "neetcode": "https://neetcode.io/problems/redundant-connection",
+      "neetcode_slug": "redundant-connection",
+      "authored": false,
+      "viz": "graph-bfs"
+    },
+    {
+      "id": "word-ladder",
+      "title": "Word Ladder",
+      "difficulty": "Hard",
+      "order": 13,
+      "leetcode": "https://leetcode.com/problems/word-ladder/",
+      "neetcode": "https://neetcode.io/problems/word-ladder",
+      "neetcode_slug": "word-ladder",
+      "authored": false,
+      "viz": "graph-bfs"
+    }
+  ]
+}

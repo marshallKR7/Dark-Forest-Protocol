@@ -1,0 +1,194 @@
+"""Runs a solution against a suite and returns a per-test verdict.
+
+Both language paths converge here: they produce JSON-decoded values, and every
+comparison happens through compare.compare() so correctness is defined once.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(HERE))
+
+from compare import compare  # noqa: E402
+from runners import java_runner  # noqa: E402
+
+PYTHON = "/opt/homebrew/bin/python3.13"
+JAVAC = "/usr/bin/javac"
+JAVA = "/usr/bin/java"
+JAR = ROOT / "build" / "harness.jar"
+PY_RUNNER = HERE / "runners" / "py_runner.py"
+
+DEFAULT_TIMEOUT = {"python": 12.0, "java": 20.0}
+MAX_SHOWN = 400
+
+
+def _clip(v):
+    s = json.dumps(v, default=str)
+    return s if len(s) <= MAX_SHOWN else s[:MAX_SHOWN] + f"… (+{len(s) - MAX_SHOWN} chars)"
+
+
+def _parse_lines(text):
+    out = {}
+    fatal = None
+    for line in text.splitlines():
+        line = line.strip()
+        if not line.startswith("{"):
+            continue
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if "fatal" in rec:
+            fatal = rec
+        elif "i" in rec:
+            out[rec["i"]] = rec
+    return out, fatal
+
+
+def _timeout_for(spec, lang):
+    base = DEFAULT_TIMEOUT[lang]
+    override = (spec.get("timeout") or {}).get(lang)
+    return float(override) if override else base
+
+
+# --------------------------------------------------------------- python path
+
+def _run_python(spec, tests, code, workdir, timeout):
+    code_path = workdir / "solution.py"
+    code_path.write_text(code)
+    job = workdir / "job.json"
+    job.write_text(json.dumps({"spec": spec, "tests": tests, "code": str(code_path)}))
+    try:
+        p = subprocess.run([PYTHON, str(PY_RUNNER), str(job)],
+                           capture_output=True, text=True, timeout=timeout, cwd=workdir)
+        return p.stdout, p.stderr, False
+    except subprocess.TimeoutExpired as e:
+        return (e.stdout or b"").decode(errors="replace"), "", True
+
+
+# ----------------------------------------------------------------- java path
+
+def _run_java(spec, tests, code, workdir, timeout):
+    cls = spec["design_class"] if spec.get("kind") in ("design",) else "Solution"
+    (workdir / f"{cls}.java").write_text(code)
+    spills = {}
+    (workdir / "Main.java").write_text(java_runner.generate_main(spec, tests, spills))
+    for fname, body in spills.items():
+        (workdir / fname).write_text(body)
+    out = workdir / "out"
+    out.mkdir(exist_ok=True)
+
+    c = subprocess.run(
+        [JAVAC, "-nowarn", "-cp", str(JAR), "-d", str(out),
+         str(workdir / f"{cls}.java"), str(workdir / "Main.java")],
+        capture_output=True, text=True, timeout=90)
+    if c.returncode:
+        return "", c.stderr, False, True
+
+    try:
+        p = subprocess.run([JAVA, "-XX:+UseSerialGC", "-Xss64m",
+                            "-cp", f"{JAR}:{out}", "Main"],
+                           capture_output=True, text=True, timeout=timeout, cwd=workdir)
+        return p.stdout, p.stderr, False, False
+    except subprocess.TimeoutExpired as e:
+        return (e.stdout or b"").decode(errors="replace"), "", True, False
+
+
+# ------------------------------------------------------------------- verdict
+
+def judge(spec, tests, code, lang="java", visible_only=False):
+    if lang not in ("java", "python"):
+        raise ValueError(f"unsupported language {lang!r}")
+    if lang == "java" and not JAR.exists():
+        return {"ok": False, "compile_error": "harness.jar missing — run tools/build_harness.py",
+                "results": [], "passed": 0, "total": 0}
+
+    suite = [t for t in tests if t.get("visible")] if visible_only else list(tests)
+    if not suite:
+        suite = list(tests)[:1]
+
+    timeout = _timeout_for(spec, lang)
+    workdir = Path(tempfile.mkdtemp(prefix="df150-"))
+    started = time.perf_counter()
+    try:
+        if lang == "python":
+            stdout, stderr, timed_out = _run_python(spec, suite, code, workdir, timeout)
+            compile_failed = False
+        else:
+            stdout, stderr, timed_out, compile_failed = _run_java(
+                spec, suite, code, workdir, timeout)
+
+        if compile_failed:
+            return {"ok": False, "compile_error": _tidy_javac(stderr),
+                    "results": [], "passed": 0, "total": len(suite),
+                    "lang": lang, "elapsed_ms": round((time.perf_counter() - started) * 1000)}
+
+        records, fatal = _parse_lines(stdout)
+        if fatal:
+            return {"ok": False, "compile_error": fatal.get("message", "solution failed to load"),
+                    "results": [], "passed": 0, "total": len(suite), "lang": lang}
+
+        results, passed = [], 0
+        mode = spec.get("compare", "exact")
+        for i, test in enumerate(suite):
+            rec = records.get(i)
+            row = {"i": i, "visible": bool(test.get("visible")),
+                   "input": _clip(test.get("in", test.get("ops", {}))),
+                   "expected": _clip(test.get("out"))}
+            if rec is None:
+                row["status"] = "timeout" if timed_out else "no_output"
+                row["message"] = (f"exceeded {timeout:g}s — the usual cause is a loop that never "
+                                  f"terminates, or a brute force on the stress case"
+                                  if timed_out else "produced no result")
+                results.append(row)
+                continue
+            if not rec.get("ok"):
+                row["status"] = "error"
+                row["message"] = rec.get("err", "runtime error")
+                row["trace"] = rec.get("trace")
+                results.append(row)
+                continue
+            actual = rec.get("v")
+            try:
+                good = compare(mode, test.get("out"), actual, test)
+            except Exception as exc:
+                good = False
+                row["message"] = f"comparator {mode} failed: {exc}"
+            row["status"] = "pass" if good else "fail"
+            row["actual"] = _clip(actual)
+            row["ms"] = rec.get("ms")
+            passed += bool(good)
+            results.append(row)
+
+        return {
+            "ok": passed == len(suite),
+            "compile_error": None,
+            "timeout": timed_out,
+            "results": results,
+            "passed": passed,
+            "total": len(suite),
+            "lang": lang,
+            "stderr": (stderr or "")[-1500:] or None,
+            "elapsed_ms": round((time.perf_counter() - started) * 1000),
+        }
+    finally:
+        shutil.rmtree(workdir, ignore_errors=True)
+
+
+def _tidy_javac(err):
+    """Strip the temp-dir path noise so the message reads like a compiler error."""
+    lines = []
+    for ln in (err or "").splitlines():
+        if "/df150-" in ln:
+            ln = ln.split("/")[-1]
+        lines.append(ln)
+    return "\n".join(lines[:40]).strip() or "compilation failed"

@@ -1,0 +1,141 @@
+{
+  "chapter": 13,
+  "topic": "1-D Dynamic Programming",
+  "codename": "ACCELERATION",
+  "hook": "One thousand nuclear charges along the probe's flight path. Each detonation must arrive exactly when the sail does. Optimality is survival.",
+  "viz": "dp-1d",
+  "problems": [
+    {
+      "id": "climbing-stairs",
+      "title": "Climbing Stairs",
+      "difficulty": "Easy",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/climbing-stairs/",
+      "neetcode": "https://neetcode.io/problems/climbing-stairs",
+      "neetcode_slug": "climbing-stairs",
+      "authored": false,
+      "viz": "dp-1d"
+    },
+    {
+      "id": "min-cost-climbing-stairs",
+      "title": "Min Cost Climbing Stairs",
+      "difficulty": "Easy",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/min-cost-climbing-stairs/",
+      "neetcode": "https://neetcode.io/problems/min-cost-climbing-stairs",
+      "neetcode_slug": "min-cost-climbing-stairs",
+      "authored": false,
+      "viz": "dp-1d"
+    },
+    {
+      "id": "house-robber",
+      "title": "House Robber",
+      "difficulty": "Medium",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/house-robber/",
+      "neetcode": "https://neetcode.io/problems/house-robber",
+      "neetcode_slug": "house-robber",
+      "authored": false,
+      "viz": "dp-1d"
+    },
+    {
+      "id": "house-robber-ii",
+      "title": "House Robber II",
+      "difficulty": "Medium",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/house-robber-ii/",
+      "neetcode": "https://neetcode.io/problems/house-robber-ii",
+      "neetcode_slug": "house-robber-ii",
+      "authored": false,
+      "viz": "dp-1d"
+    },
+    {
+      "id": "longest-palindromic-substring",
+      "title": "Longest Palindromic Substring",
+      "difficulty": "Medium",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/longest-palindromic-substring/",
+      "neetcode": "https://neetcode.io/problems/longest-palindromic-substring",
+      "neetcode_slug": "longest-palindromic-substring",
+      "authored": false,
+      "viz": "dp-1d"
+    },
+    {
+      "id": "palindromic-substrings",
+      "title": "Palindromic Substrings",
+      "difficulty": "Medium",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/palindromic-substrings/",
+      "neetcode": "https://neetcode.io/problems/palindromic-substrings",
+      "neetcode_slug": "palindromic-substrings",
+      "authored": false,
+      "viz": "dp-1d"
+    },
+    {
+      "id": "decode-ways",
+      "title": "Decode Ways",
+      "difficulty": "Medium",
+      "order": 7,
+      "leetcode": "https://leetcode.com/problems/decode-ways/",
+      "neetcode": "https://neetcode.io/problems/decode-ways",
+      "neetcode_slug": "decode-ways",
+      "authored": false,
+      "viz": "dp-1d"
+    },
+    {
+      "id": "coin-change",
+      "title": "Coin Change",
+      "difficulty": "Medium",
+      "order": 8,
+      "leetcode": "https://leetcode.com/problems/coin-change/",
+      "neetcode": "https://neetcode.io/problems/coin-change",
+      "neetcode_slug": "coin-change",
+      "authored": false,
+      "viz": "dp-1d"
+    },
+    {
+      "id": "maximum-product-subarray",
+      "title": "Maximum Product Subarray",
+      "difficulty": "Medium",
+      "order": 9,
+      "leetcode": "https://leetcode.com/problems/maximum-product-subarray/",
+      "neetcode": "https://neetcode.io/problems/maximum-product-subarray",
+      "neetcode_slug": "maximum-product-subarray",
+      "authored": false,
+      "viz": "dp-1d"
+    },
+    {
+      "id": "word-break",
+      "title": "Word Break",
+      "difficulty": "Medium",
+      "order": 10,
+      "leetcode": "https://leetcode.com/problems/word-break/",
+      "neetcode": "https://neetcode.io/problems/word-break",
+      "neetcode_slug": "word-break",
+      "authored": false,
+      "viz": "dp-1d"
+    },
+    {
+      "id": "longest-increasing-subsequence",
+      "title": "Longest Increasing Subsequence",
+      "difficulty": "Medium",
+      "order": 11,
+      "leetcode": "https://leetcode.com/problems/longest-increasing-subsequence/",
+      "neetcode": "https://neetcode.io/problems/longest-increasing-subsequence",
+      "neetcode_slug": "longest-increasing-subsequence",
+      "authored": false,
+      "viz": "dp-1d"
+    },
+    {
+      "id": "partition-equal-subset-sum",
+      "title": "Partition Equal Subset Sum",
+      "difficulty": "Medium",
+      "order": 12,
+      "leetcode": "https://leetcode.com/problems/partition-equal-subset-sum/",
+      "neetcode": "https://neetcode.io/problems/partition-equal-subset-sum",
+      "neetcode_slug": "partition-equal-subset-sum",
+      "authored": false,
+      "viz": "dp-1d"
+    }
+  ]
+}

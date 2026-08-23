@@ -1,0 +1,86 @@
+{
+  "chapter": 5,
+  "topic": "Binary Search",
+  "codename": "CHAOTIC ERA",
+  "hook": "Trisolaris has three suns and no calendar. Bisect four centuries of orbital record to find the instant a Stable Era became a Chaotic one.",
+  "viz": "binary-search",
+  "problems": [
+    {
+      "id": "binary-search",
+      "title": "Binary Search",
+      "difficulty": "Easy",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/binary-search/",
+      "neetcode": "https://neetcode.io/problems/binary-search",
+      "neetcode_slug": "binary-search",
+      "authored": false,
+      "viz": "binary-search"
+    },
+    {
+      "id": "search-a-2d-matrix",
+      "title": "Search a 2D Matrix",
+      "difficulty": "Medium",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/search-a-2d-matrix/",
+      "neetcode": "https://neetcode.io/problems/search-2d-matrix",
+      "neetcode_slug": "search-2d-matrix",
+      "authored": false,
+      "viz": "binary-search"
+    },
+    {
+      "id": "koko-eating-bananas",
+      "title": "Koko Eating Bananas",
+      "difficulty": "Medium",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/koko-eating-bananas/",
+      "neetcode": "https://neetcode.io/problems/eating-bananas",
+      "neetcode_slug": "eating-bananas",
+      "authored": false,
+      "viz": "binary-search"
+    },
+    {
+      "id": "find-minimum-in-rotated-sorted-array",
+      "title": "Find Minimum In Rotated Sorted Array",
+      "difficulty": "Medium",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/",
+      "neetcode": "https://neetcode.io/problems/find-minimum-in-rotated-sorted-array",
+      "neetcode_slug": "find-minimum-in-rotated-sorted-array",
+      "authored": false,
+      "viz": "binary-search"
+    },
+    {
+      "id": "search-in-rotated-sorted-array",
+      "title": "Search In Rotated Sorted Array",
+      "difficulty": "Medium",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/search-in-rotated-sorted-array/",
+      "neetcode": "https://neetcode.io/problems/find-target-in-rotated-sorted-array",
+      "neetcode_slug": "find-target-in-rotated-sorted-array",
+      "authored": false,
+      "viz": "binary-search"
+    },
+    {
+      "id": "time-based-key-value-store",
+      "title": "Time Based Key Value Store",
+      "difficulty": "Medium",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/time-based-key-value-store/",
+      "neetcode": "https://neetcode.io/problems/time-based-key-value-store",
+      "neetcode_slug": "time-based-key-value-store",
+      "authored": false,
+      "viz": "binary-search"
+    },
+    {
+      "id": "median-of-two-sorted-arrays",
+      "title": "Median of Two Sorted Arrays",
+      "difficulty": "Hard",
+      "order": 7,
+      "leetcode": "https://leetcode.com/problems/median-of-two-sorted-arrays/",
+      "neetcode": "https://neetcode.io/problems/median-of-two-sorted-arrays",
+      "neetcode_slug": "median-of-two-sorted-arrays",
+      "authored": false,
+      "viz": "binary-search"
+    }
+  ]
+}

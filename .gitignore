@@ -1,0 +1,6 @@
+data/progress.db
+data/*.db-journal
+build/
+__pycache__/
+*.pyc
+.DS_Store

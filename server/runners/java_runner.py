@@ -1,0 +1,332 @@
+"""Generates Main.java for a test suite, then compiles and runs it.
+
+Java never parses JSON here: test data is emitted as Java *literals*, and
+results come back through Json.write(). Comparison stays in Python, so both
+language paths share one definition of correctness.
+"""
+from __future__ import annotations
+
+import json
+
+# ---------------------------------------------------------------- literals
+
+_ESCAPES = {'"': '\\"', "\\": "\\\\", "\n": "\\n", "\r": "\\r", "\t": "\\t"}
+
+
+def jstr(s):
+    out = ['"']
+    for ch in str(s):
+        if ch in _ESCAPES:
+            out.append(_ESCAPES[ch])
+        elif ord(ch) < 0x20:
+            out.append(f"\\u{ord(ch):04x}")
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
+
+
+def jchar(c):
+    c = str(c)
+    if c == "'":
+        return "'\\''"
+    if c == "\\":
+        return "'\\\\'"
+    if c == "\n":
+        return "'\\n'"
+    return f"'{c}'"
+
+
+def _num(v):
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    return repr(v)
+
+
+def _flat(values, fmt):
+    return "{" + ",".join(fmt(v) for v in values) + "}"
+
+
+def _boxed_int(v):
+    return "null" if v is None else str(v)
+
+
+# javac caps a method at 64KB of bytecode, so a large array initialiser fails to
+# compile with "code too large". Stress cases are exactly what enforce intended
+# complexity, so anything above this many elements spills to a flat side file
+# read back by Bulk.java. Well under the limit, measured empirically.
+SPILL_THRESHOLD = 1200
+
+BULK_READER = {
+    "int[]": "Bulk.ints", "long[]": "Bulk.longs", "double[]": "Bulk.doubles",
+    "string[]": "Bulk.strings", "int[][]": "Bulk.intGrid", "char[][]": "Bulk.charGrid",
+    "List<Integer>": "Bulk.intList", "List<String>": "Bulk.stringList",
+    "linked": "Bulk.list",
+}
+
+
+def _cells(v):
+    if not isinstance(v, (list, tuple)):
+        return 0
+    if v and isinstance(v[0], (list, tuple)):
+        return sum(len(r) for r in v)
+    return len(v)
+
+
+def _esc_line(s):
+    return (str(s).replace("\\", "\\\\").replace("\n", "\\n")
+            .replace("\r", "\\r").replace("\t", "\\t"))
+
+
+def _spill_body(type_name, v):
+    """Flat on-disk form for one bulk argument."""
+    if type_name in ("int[]", "long[]", "double[]", "List<Integer>", "linked"):
+        return ",".join(str(x) for x in v)
+    if type_name == "int[][]":
+        return "\n".join(",".join(str(x) for x in row) for row in v)
+    if type_name in ("string[]", "List<String>"):
+        return "\n".join(_esc_line(x) for x in v)
+    if type_name == "char[][]":
+        return "\n".join(_esc_line("".join(row)) for row in v)
+    raise KeyError(type_name)
+
+
+# Declared Java type for a local, and the literal that initialises it.
+DECL = {
+    "int": "int", "long": "long", "double": "double", "bool": "boolean",
+    "string": "String", "char": "char",
+    "int[]": "int[]", "long[]": "long[]", "double[]": "double[]",
+    "bool[]": "boolean[]", "char[]": "char[]", "string[]": "String[]",
+    "int[][]": "int[][]", "char[][]": "char[][]", "string[][]": "String[][]",
+    "List<Integer>": "List<Integer>", "List<String>": "List<String>",
+    "List<List<Integer>>": "List<List<Integer>>",
+    "List<List<String>>": "List<List<String>>",
+    "linked": "ListNode", "linked_cyclic": "ListNode", "linked[]": "ListNode[]",
+    "tree": "TreeNode", "graph": "GraphNode", "random_list": "RandomNode",
+}
+
+
+def lit(type_name, v):
+    """Java literal for one argument of the given declared type."""
+    if type_name in ("int", "long"):
+        return f"{v}L" if type_name == "long" else str(v)
+    if type_name == "double":
+        return _num(float(v))
+    if type_name == "bool":
+        return "true" if v else "false"
+    if type_name == "string":
+        return jstr(v)
+    if type_name == "char":
+        return jchar(v)
+
+    if type_name == "int[]":
+        return "new int[]" + _flat(v, str)
+    if type_name == "long[]":
+        return "new long[]" + _flat(v, lambda x: f"{x}L")
+    if type_name == "double[]":
+        return "new double[]" + _flat(v, lambda x: _num(float(x)))
+    if type_name == "bool[]":
+        return "new boolean[]" + _flat(v, lambda x: "true" if x else "false")
+    if type_name == "char[]":
+        return "new char[]" + _flat(v, jchar)
+    if type_name == "string[]":
+        return "new String[]" + _flat(v, jstr)
+
+    if type_name == "int[][]":
+        return "new int[][]{" + ",".join(_flat(r, str) for r in v) + "}"
+    if type_name == "char[][]":
+        return "new char[][]{" + ",".join(_flat(r, jchar) for r in v) + "}"
+    if type_name == "string[][]":
+        return "new String[][]{" + ",".join(_flat(r, jstr) for r in v) + "}"
+
+    if type_name == "List<Integer>":
+        return _arraylist(", ".join(str(x) for x in v))
+    if type_name == "List<String>":
+        return _arraylist(", ".join(jstr(x) for x in v))
+    if type_name == "List<List<Integer>>":
+        return _arraylist(", ".join(_arraylist(", ".join(str(x) for x in r)) for r in v))
+    if type_name == "List<List<String>>":
+        return _arraylist(", ".join(_arraylist(", ".join(jstr(x) for x in r)) for r in v))
+
+    if type_name == "linked":
+        return "ListNode.build(new int[]" + _flat(v, str) + ")"
+    if type_name == "linked_cyclic":
+        vals = v.get("vals", [])
+        pos = v.get("pos", -1)
+        return f"ListNode.buildCyclic(new int[]{_flat(vals, str)}, {pos})"
+    if type_name == "linked[]":
+        inner = ",".join("ListNode.build(new int[]" + _flat(r, str) + ")" for r in v)
+        return "new ListNode[]{" + inner + "}"
+    if type_name == "tree":
+        return "TreeNode.build(new Integer[]" + _flat(v, _boxed_int) + ")"
+    if type_name == "graph":
+        return "GraphNode.build(new int[][]{" + ",".join(_flat(r, str) for r in v) + "})"
+    if type_name == "random_list":
+        rows = ",".join(_flat([p[0], -1 if p[1] is None else p[1]], str) for p in v)
+        return "RandomNode.build(new int[][]{" + rows + "})"
+
+    raise KeyError(f"no Java literal rule for arg type {type_name!r}")
+
+
+def _arraylist(inner):
+    return f"new ArrayList<>(List.of({inner}))" if inner else "new ArrayList<>()"
+
+
+def boxed(v):
+    """Object literal for design-problem op arguments."""
+    if v is None:
+        return "null"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, int):
+        return str(v)
+    if isinstance(v, float):
+        return _num(v)
+    if isinstance(v, str):
+        return jstr(v)
+    if isinstance(v, list):
+        if all(isinstance(x, int) and not isinstance(x, bool) for x in v):
+            return "new int[]" + _flat(v, str)
+        if all(isinstance(x, str) for x in v):
+            return "new String[]" + _flat(v, jstr)
+        if all(isinstance(x, list) for x in v):
+            return "new int[][]{" + ",".join(_flat(r, str) for r in v) + "}"
+        return _arraylist(", ".join(boxed(x) for x in v))
+    raise TypeError(f"cannot box {v!r} for a Java op argument")
+
+
+# ----------------------------------------------------------------- codegen
+
+EMIT_OK = ('System.out.println("{\\"i\\":" + I + ",\\"ok\\":true,\\"ms\\":" + MS '
+           '+ ",\\"v\\":" + Json.write(R) + "}"); System.out.flush();')
+
+
+def _args_block(spec, test, indent="            ", spills=None, tid=0):
+    """Local declarations for one test, in call order.
+
+    Oversized arguments are written to `spills` and read back via Bulk rather
+    than inlined, so a stress case cannot break javac's 64KB method limit.
+    """
+    types = spec.get("arg_types", {})
+    raw = test.get("in", {})
+    lines, names = [], []
+    for name in spec.get("args", []):
+        t = types.get(name)
+        if t is None:
+            raise KeyError(f"arg {name!r} has no arg_type")
+        val = raw.get(name)
+        if spills is not None and t in BULK_READER and _cells(val) > SPILL_THRESHOLD:
+            fname = f"bulk_{tid}_{name}.txt"
+            spills[fname] = _spill_body(t, val)
+            lines.append(f'{indent}{DECL[t]} {name} = {BULK_READER[t]}("{fname}");')
+        else:
+            lines.append(f"{indent}{DECL[t]} {name} = {lit(t, val)};")
+        names.append(name)
+
+    for name, kind in (spec.get("ref_args") or {}).items():
+        if kind == "tree_ref":
+            root = spec.get("ref_root", "root")
+            lines.append(f"{indent}TreeNode {name} = TreeNode.find({root}, {raw.get(name)});")
+    order = spec.get("call_args") or names
+    return "\n".join(lines), order
+
+
+def _test_method(spec, test, i, spills=None):
+    kind = spec.get("kind", "function")
+    entry = spec.get("entry")
+    body = [f"    static void t{i}() {{", "        try {"]
+
+    if kind == "design":
+        cls = spec["design_class"]
+        body.append("            List<Object> outs = new ArrayList<>();")
+        body.append("            Object obj = null;")
+        body.append("            long t = System.nanoTime();")
+        for op, args in zip(test["ops"], test["args"]):
+            argl = "new Object[]{" + ", ".join(boxed(a) for a in args) + "}"
+            if op == cls:
+                body.append(f"            obj = OpsRunner.construct({cls}.class, {argl});")
+                body.append("            outs.add(null);")
+            else:
+                body.append(f'            outs.add(OpsRunner.call(obj, "{op}", {argl}));')
+        body.append("            double ms = (System.nanoTime() - t) / 1e6;")
+        body.append(_emit(i, "outs", "ms", spec))
+
+    elif kind == "roundtrip":
+        decls, order = _args_block(spec, test, spills=spills, tid=i)
+        cls = spec.get("design_class", "Solution")
+        body.append(decls)
+        body.append(f"            {cls} sol = new {cls}();")
+        body.append("            long t = System.nanoTime();")
+        prev = order[0]
+        for step, method in enumerate(spec["chain"]):
+            body.append(f"            var v{step} = sol.{method}({prev});")
+            prev = f"v{step}"
+        body.append("            double ms = (System.nanoTime() - t) / 1e6;")
+        body.append(_emit(i, prev, "ms", spec))
+
+    else:
+        decls, order = _args_block(spec, test, spills=spills, tid=i)
+        call = ", ".join(order)
+        body.append(decls)
+        body.append("            Solution sol = new Solution();")
+        body.append("            long t = System.nanoTime();")
+        if kind == "inplace":
+            body.append(f"            sol.{entry}({call});")
+            target = order[spec.get("inplace_arg", 0)]
+            body.append("            double ms = (System.nanoTime() - t) / 1e6;")
+            body.append(_emit(i, target, "ms", spec))
+        else:
+            body.append(f"            var r = sol.{entry}({call});")
+            probe = spec.get("alias_probe")
+            if probe:
+                cls = {"graph": "GraphNode", "random_list": "RandomNode"}[probe]
+                body.append(f"            {cls}.poison({order[spec.get('alias_probe_arg', 0)]});")
+            body.append("            double ms = (System.nanoTime() - t) / 1e6;")
+            body.append(_emit(i, "r", "ms", spec))
+
+    body += [
+        "        } catch (Throwable e) {",
+        f"            fail({i}, e);",
+        "        }",
+        "    }",
+    ]
+    return "\n".join(body)
+
+
+NODE_RETS = {"linked", "tree", "graph", "random_list"}
+
+
+def _emit(i, value, ms, spec=None):
+    # An empty list/tree is [] in LeetCode's notation, never null.
+    writer = "Json.writeNode" if (spec or {}).get("ret") in NODE_RETS else "Json.write"
+    return (f'            System.out.println("{{\\"i\\":{i},\\"ok\\":true,\\"ms\\":" '
+            f'+ {ms} + ",\\"v\\":" + {writer}({value}) + "}}");\n'
+            "            System.out.flush();")
+
+
+def generate_main(spec, tests, spills=None):
+    """spills, when given, is filled with {filename: contents} to write beside Main.java."""
+    methods = [_test_method(spec, t, i, spills) for i, t in enumerate(tests)]
+    calls = "\n".join(f"        t{i}();" for i in range(len(tests)))
+    return f"""import java.util.*;
+
+public class Main {{
+    public static void main(String[] argv) {{
+{calls}
+    }}
+
+    static void fail(int i, Throwable e) {{
+        Throwable c = e;
+        while (c.getCause() != null && c instanceof java.lang.reflect.InvocationTargetException) c = c.getCause();
+        StringBuilder tr = new StringBuilder();
+        StackTraceElement[] st = c.getStackTrace();
+        for (int k = 0; k < Math.min(3, st.length); k++) tr.append(st[k]).append(" | ");
+        System.out.println("{{\\"i\\":" + i + ",\\"ok\\":false,\\"err\\":"
+            + Json.write(c.getClass().getSimpleName() + ": " + c.getMessage())
+            + ",\\"trace\\":" + Json.write(tr.toString()) + "}}");
+        System.out.flush();
+    }}
+
+{chr(10).join(methods)}
+}}
+"""

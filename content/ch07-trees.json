@@ -1,0 +1,174 @@
+{
+  "chapter": 7,
+  "topic": "Trees",
+  "codename": "DROPLET LINEAGE",
+  "hook": "The probe was not built. It was grown. Reconstruct its manufacturing tree from two partial traversals and you will know what made it.",
+  "viz": "tree-traversal",
+  "problems": [
+    {
+      "id": "invert-binary-tree",
+      "title": "Invert Binary Tree",
+      "difficulty": "Easy",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/invert-binary-tree/",
+      "neetcode": "https://neetcode.io/problems/invert-a-binary-tree",
+      "neetcode_slug": "invert-a-binary-tree",
+      "authored": false,
+      "viz": "tree-traversal"
+    },
+    {
+      "id": "maximum-depth-of-binary-tree",
+      "title": "Maximum Depth of Binary Tree",
+      "difficulty": "Easy",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/maximum-depth-of-binary-tree/",
+      "neetcode": "https://neetcode.io/problems/depth-of-binary-tree",
+      "neetcode_slug": "depth-of-binary-tree",
+      "authored": false,
+      "viz": "tree-traversal"
+    },
+    {
+      "id": "diameter-of-binary-tree",
+      "title": "Diameter of Binary Tree",
+      "difficulty": "Easy",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/diameter-of-binary-tree/",
+      "neetcode": "https://neetcode.io/problems/binary-tree-diameter",
+      "neetcode_slug": "binary-tree-diameter",
+      "authored": false,
+      "viz": "tree-traversal"
+    },
+    {
+      "id": "balanced-binary-tree",
+      "title": "Balanced Binary Tree",
+      "difficulty": "Easy",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/balanced-binary-tree/",
+      "neetcode": "https://neetcode.io/problems/balanced-binary-tree",
+      "neetcode_slug": "balanced-binary-tree",
+      "authored": false,
+      "viz": "tree-traversal"
+    },
+    {
+      "id": "same-tree",
+      "title": "Same Tree",
+      "difficulty": "Easy",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/same-tree/",
+      "neetcode": "https://neetcode.io/problems/same-binary-tree",
+      "neetcode_slug": "same-binary-tree",
+      "authored": false,
+      "viz": "tree-traversal"
+    },
+    {
+      "id": "subtree-of-another-tree",
+      "title": "Subtree of Another Tree",
+      "difficulty": "Easy",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/subtree-of-another-tree/",
+      "neetcode": "https://neetcode.io/problems/subtree-of-a-binary-tree",
+      "neetcode_slug": "subtree-of-a-binary-tree",
+      "authored": false,
+      "viz": "tree-traversal"
+    },
+    {
+      "id": "lowest-common-ancestor-of-a-binary-search-tree",
+      "title": "Lowest Common Ancestor of a Binary Search Tree",
+      "difficulty": "Medium",
+      "order": 7,
+      "leetcode": "https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/",
+      "neetcode": "https://neetcode.io/problems/lowest-common-ancestor-in-binary-search-tree",
+      "neetcode_slug": "lowest-common-ancestor-in-binary-search-tree",
+      "authored": false,
+      "viz": "tree-traversal"
+    },
+    {
+      "id": "binary-tree-level-order-traversal",
+      "title": "Binary Tree Level Order Traversal",
+      "difficulty": "Medium",
+      "order": 8,
+      "leetcode": "https://leetcode.com/problems/binary-tree-level-order-traversal/",
+      "neetcode": "https://neetcode.io/problems/level-order-traversal-of-binary-tree",
+      "neetcode_slug": "level-order-traversal-of-binary-tree",
+      "authored": false,
+      "viz": "tree-traversal"
+    },
+    {
+      "id": "binary-tree-right-side-view",
+      "title": "Binary Tree Right Side View",
+      "difficulty": "Medium",
+      "order": 9,
+      "leetcode": "https://leetcode.com/problems/binary-tree-right-side-view/",
+      "neetcode": "https://neetcode.io/problems/binary-tree-right-side-view",
+      "neetcode_slug": "binary-tree-right-side-view",
+      "authored": false,
+      "viz": "tree-traversal"
+    },
+    {
+      "id": "count-good-nodes-in-binary-tree",
+      "title": "Count Good Nodes In Binary Tree",
+      "difficulty": "Medium",
+      "order": 10,
+      "leetcode": "https://leetcode.com/problems/count-good-nodes-in-binary-tree/",
+      "neetcode": "https://neetcode.io/problems/count-good-nodes-in-binary-tree",
+      "neetcode_slug": "count-good-nodes-in-binary-tree",
+      "authored": false,
+      "viz": "tree-traversal"
+    },
+    {
+      "id": "validate-binary-search-tree",
+      "title": "Validate Binary Search Tree",
+      "difficulty": "Medium",
+      "order": 11,
+      "leetcode": "https://leetcode.com/problems/validate-binary-search-tree/",
+      "neetcode": "https://neetcode.io/problems/valid-binary-search-tree",
+      "neetcode_slug": "valid-binary-search-tree",
+      "authored": false,
+      "viz": "tree-traversal"
+    },
+    {
+      "id": "kth-smallest-element-in-a-bst",
+      "title": "Kth Smallest Element In a Bst",
+      "difficulty": "Medium",
+      "order": 12,
+      "leetcode": "https://leetcode.com/problems/kth-smallest-element-in-a-bst/",
+      "neetcode": "https://neetcode.io/problems/kth-smallest-integer-in-bst",
+      "neetcode_slug": "kth-smallest-integer-in-bst",
+      "authored": false,
+      "viz": "tree-traversal"
+    },
+    {
+      "id": "construct-binary-tree-from-preorder-and-inorder-traversal",
+      "title": "Construct Binary Tree From Preorder And Inorder Traversal",
+      "difficulty": "Medium",
+      "order": 13,
+      "leetcode": "https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/",
+      "neetcode": "https://neetcode.io/problems/binary-tree-from-preorder-and-inorder-traversal",
+      "neetcode_slug": "binary-tree-from-preorder-and-inorder-traversal",
+      "authored": false,
+      "viz": "tree-traversal"
+    },
+    {
+      "id": "binary-tree-maximum-path-sum",
+      "title": "Binary Tree Maximum Path Sum",
+      "difficulty": "Hard",
+      "order": 14,
+      "leetcode": "https://leetcode.com/problems/binary-tree-maximum-path-sum/",
+      "neetcode": "https://neetcode.io/problems/binary-tree-maximum-path-sum",
+      "neetcode_slug": "binary-tree-maximum-path-sum",
+      "authored": false,
+      "viz": "tree-traversal"
+    },
+    {
+      "id": "serialize-and-deserialize-binary-tree",
+      "title": "Serialize And Deserialize Binary Tree",
+      "difficulty": "Hard",
+      "order": 15,
+      "leetcode": "https://leetcode.com/problems/serialize-and-deserialize-binary-tree/",
+      "neetcode": "https://neetcode.io/problems/serialize-and-deserialize-binary-tree",
+      "neetcode_slug": "serialize-and-deserialize-binary-tree",
+      "authored": false,
+      "viz": "tree-traversal"
+    }
+  ]
+}

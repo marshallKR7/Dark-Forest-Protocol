@@ -1,0 +1,75 @@
+{
+  "chapter": 16,
+  "topic": "Intervals",
+  "codename": "BROADCAST ERA",
+  "hook": "The sun's amplification band opens in overlapping windows. Schedule the transmissions before the last one closes.",
+  "viz": "intervals",
+  "problems": [
+    {
+      "id": "insert-interval",
+      "title": "Insert Interval",
+      "difficulty": "Medium",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/insert-interval/",
+      "neetcode": "https://neetcode.io/problems/insert-new-interval",
+      "neetcode_slug": "insert-new-interval",
+      "authored": false,
+      "viz": "intervals"
+    },
+    {
+      "id": "merge-intervals",
+      "title": "Merge Intervals",
+      "difficulty": "Medium",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/merge-intervals/",
+      "neetcode": "https://neetcode.io/problems/merge-intervals",
+      "neetcode_slug": "merge-intervals",
+      "authored": false,
+      "viz": "intervals"
+    },
+    {
+      "id": "non-overlapping-intervals",
+      "title": "Non Overlapping Intervals",
+      "difficulty": "Medium",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/non-overlapping-intervals/",
+      "neetcode": "https://neetcode.io/problems/non-overlapping-intervals",
+      "neetcode_slug": "non-overlapping-intervals",
+      "authored": false,
+      "viz": "intervals"
+    },
+    {
+      "id": "meeting-rooms",
+      "title": "Meeting Rooms",
+      "difficulty": "Easy",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/meeting-rooms/",
+      "neetcode": "https://neetcode.io/problems/meeting-schedule",
+      "neetcode_slug": "meeting-schedule",
+      "authored": false,
+      "viz": "intervals"
+    },
+    {
+      "id": "meeting-rooms-ii",
+      "title": "Meeting Rooms II",
+      "difficulty": "Medium",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/meeting-rooms-ii/",
+      "neetcode": "https://neetcode.io/problems/meeting-schedule-ii",
+      "neetcode_slug": "meeting-schedule-ii",
+      "authored": false,
+      "viz": "intervals"
+    },
+    {
+      "id": "minimum-interval-to-include-each-query",
+      "title": "Minimum Interval to Include Each Query",
+      "difficulty": "Hard",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/minimum-interval-to-include-each-query/",
+      "neetcode": "https://neetcode.io/problems/minimum-interval-including-query",
+      "neetcode_slug": "minimum-interval-including-query",
+      "authored": false,
+      "viz": "intervals"
+    }
+  ]
+}

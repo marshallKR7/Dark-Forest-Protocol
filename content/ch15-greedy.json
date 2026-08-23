@@ -1,0 +1,97 @@
+{
+  "chapter": 15,
+  "topic": "Greedy",
+  "codename": "THE GREAT RAVINE",
+  "hook": "Population collapse. Every allocation is final, every choice is made without knowing the next. Take the best available and never look back.",
+  "viz": "greedy",
+  "problems": [
+    {
+      "id": "maximum-subarray",
+      "title": "Maximum Subarray",
+      "difficulty": "Medium",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/maximum-subarray/",
+      "neetcode": "https://neetcode.io/problems/maximum-subarray",
+      "neetcode_slug": "maximum-subarray",
+      "authored": false,
+      "viz": "greedy"
+    },
+    {
+      "id": "jump-game",
+      "title": "Jump Game",
+      "difficulty": "Medium",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/jump-game/",
+      "neetcode": "https://neetcode.io/problems/jump-game",
+      "neetcode_slug": "jump-game",
+      "authored": false,
+      "viz": "greedy"
+    },
+    {
+      "id": "jump-game-ii",
+      "title": "Jump Game II",
+      "difficulty": "Medium",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/jump-game-ii/",
+      "neetcode": "https://neetcode.io/problems/jump-game-ii",
+      "neetcode_slug": "jump-game-ii",
+      "authored": false,
+      "viz": "greedy"
+    },
+    {
+      "id": "gas-station",
+      "title": "Gas Station",
+      "difficulty": "Medium",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/gas-station/",
+      "neetcode": "https://neetcode.io/problems/gas-station",
+      "neetcode_slug": "gas-station",
+      "authored": false,
+      "viz": "greedy"
+    },
+    {
+      "id": "hand-of-straights",
+      "title": "Hand of Straights",
+      "difficulty": "Medium",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/hand-of-straights/",
+      "neetcode": "https://neetcode.io/problems/hand-of-straights",
+      "neetcode_slug": "hand-of-straights",
+      "authored": false,
+      "viz": "greedy"
+    },
+    {
+      "id": "merge-triplets-to-form-target-triplet",
+      "title": "Merge Triplets to Form Target Triplet",
+      "difficulty": "Medium",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/merge-triplets-to-form-target-triplet/",
+      "neetcode": "https://neetcode.io/problems/merge-triplets-to-form-target",
+      "neetcode_slug": "merge-triplets-to-form-target",
+      "authored": false,
+      "viz": "greedy"
+    },
+    {
+      "id": "partition-labels",
+      "title": "Partition Labels",
+      "difficulty": "Medium",
+      "order": 7,
+      "leetcode": "https://leetcode.com/problems/partition-labels/",
+      "neetcode": "https://neetcode.io/problems/partition-labels",
+      "neetcode_slug": "partition-labels",
+      "authored": false,
+      "viz": "greedy"
+    },
+    {
+      "id": "valid-parenthesis-string",
+      "title": "Valid Parenthesis String",
+      "difficulty": "Medium",
+      "order": 8,
+      "leetcode": "https://leetcode.com/problems/valid-parenthesis-string/",
+      "neetcode": "https://neetcode.io/problems/valid-parenthesis-string",
+      "neetcode_slug": "valid-parenthesis-string",
+      "authored": false,
+      "viz": "greedy"
+    }
+  ]
+}

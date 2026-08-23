@@ -1,0 +1,75 @@
+{
+  "chapter": 12,
+  "topic": "Advanced Graphs",
+  "codename": "STRIKE ROUTES",
+  "hook": "A photoid has left its origin. Compute the shortest path it can take to Sol, then decide who you have time to warn.",
+  "viz": "dijkstra",
+  "problems": [
+    {
+      "id": "network-delay-time",
+      "title": "Network Delay Time",
+      "difficulty": "Medium",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/network-delay-time/",
+      "neetcode": "https://neetcode.io/problems/network-delay-time",
+      "neetcode_slug": "network-delay-time",
+      "authored": false,
+      "viz": "dijkstra"
+    },
+    {
+      "id": "reconstruct-itinerary",
+      "title": "Reconstruct Itinerary",
+      "difficulty": "Hard",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/reconstruct-itinerary/",
+      "neetcode": "https://neetcode.io/problems/reconstruct-flight-path",
+      "neetcode_slug": "reconstruct-flight-path",
+      "authored": false,
+      "viz": "dijkstra"
+    },
+    {
+      "id": "min-cost-to-connect-all-points",
+      "title": "Min Cost to Connect All Points",
+      "difficulty": "Medium",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/min-cost-to-connect-all-points/",
+      "neetcode": "https://neetcode.io/problems/min-cost-to-connect-points",
+      "neetcode_slug": "min-cost-to-connect-points",
+      "authored": false,
+      "viz": "dijkstra"
+    },
+    {
+      "id": "swim-in-rising-water",
+      "title": "Swim In Rising Water",
+      "difficulty": "Hard",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/swim-in-rising-water/",
+      "neetcode": "https://neetcode.io/problems/swim-in-rising-water",
+      "neetcode_slug": "swim-in-rising-water",
+      "authored": false,
+      "viz": "dijkstra"
+    },
+    {
+      "id": "alien-dictionary",
+      "title": "Alien Dictionary",
+      "difficulty": "Hard",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/alien-dictionary/",
+      "neetcode": "https://neetcode.io/problems/foreign-dictionary",
+      "neetcode_slug": "foreign-dictionary",
+      "authored": false,
+      "viz": "dijkstra"
+    },
+    {
+      "id": "cheapest-flights-within-k-stops",
+      "title": "Cheapest Flights Within K Stops",
+      "difficulty": "Medium",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/cheapest-flights-within-k-stops/",
+      "neetcode": "https://neetcode.io/problems/cheapest-flight-path",
+      "neetcode_slug": "cheapest-flight-path",
+      "authored": false,
+      "viz": "dijkstra"
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "chapter": 8,
+  "topic": "Heap / Priority Queue",
+  "codename": "DETERRENCE",
+  "hook": "You hold coordinates for four hundred inhabited systems and one transmitter. Dark Forest deterrence works only if you choose the order correctly.",
+  "viz": "heap",
+  "problems": [
+    {
+      "id": "kth-largest-element-in-a-stream",
+      "title": "Kth Largest Element In a Stream",
+      "difficulty": "Easy",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/kth-largest-element-in-a-stream/",
+      "neetcode": "https://neetcode.io/problems/kth-largest-integer-in-a-stream",
+      "neetcode_slug": "kth-largest-integer-in-a-stream",
+      "authored": false,
+      "viz": "heap"
+    },
+    {
+      "id": "last-stone-weight",
+      "title": "Last Stone Weight",
+      "difficulty": "Easy",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/last-stone-weight/",
+      "neetcode": "https://neetcode.io/problems/last-stone-weight",
+      "neetcode_slug": "last-stone-weight",
+      "authored": false,
+      "viz": "heap"
+    },
+    {
+      "id": "k-closest-points-to-origin",
+      "title": "K Closest Points to Origin",
+      "difficulty": "Medium",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/k-closest-points-to-origin/",
+      "neetcode": "https://neetcode.io/problems/k-closest-points-to-origin",
+      "neetcode_slug": "k-closest-points-to-origin",
+      "authored": false,
+      "viz": "heap"
+    },
+    {
+      "id": "kth-largest-element-in-an-array",
+      "title": "Kth Largest Element In An Array",
+      "difficulty": "Medium",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/kth-largest-element-in-an-array/",
+      "neetcode": "https://neetcode.io/problems/kth-largest-element-in-an-array",
+      "neetcode_slug": "kth-largest-element-in-an-array",
+      "authored": false,
+      "viz": "heap"
+    },
+    {
+      "id": "task-scheduler",
+      "title": "Task Scheduler",
+      "difficulty": "Medium",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/task-scheduler/",
+      "neetcode": "https://neetcode.io/problems/task-scheduling",
+      "neetcode_slug": "task-scheduling",
+      "authored": false,
+      "viz": "heap"
+    },
+    {
+      "id": "design-twitter",
+      "title": "Design Twitter",
+      "difficulty": "Medium",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/design-twitter/",
+      "neetcode": "https://neetcode.io/problems/design-twitter-feed",
+      "neetcode_slug": "design-twitter-feed",
+      "authored": false,
+      "viz": "heap"
+    },
+    {
+      "id": "find-median-from-data-stream",
+      "title": "Find Median From Data Stream",
+      "difficulty": "Hard",
+      "order": 7,
+      "leetcode": "https://leetcode.com/problems/find-median-from-data-stream/",
+      "neetcode": "https://neetcode.io/problems/find-median-in-a-data-stream",
+      "neetcode_slug": "find-median-in-a-data-stream",
+      "authored": false,
+      "viz": "heap"
+    }
+  ]
+}

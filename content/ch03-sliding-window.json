@@ -1,0 +1,75 @@
+{
+  "chapter": 3,
+  "topic": "Sliding Window",
+  "codename": "THE UNFOLDING",
+  "hook": "A sophon is unfolding from eleven dimensions into two. There is a window in which it is still interceptable. Find it.",
+  "viz": "sliding-window",
+  "problems": [
+    {
+      "id": "best-time-to-buy-and-sell-stock",
+      "title": "Best Time to Buy And Sell Stock",
+      "difficulty": "Easy",
+      "order": 1,
+      "leetcode": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock/",
+      "neetcode": "https://neetcode.io/problems/buy-and-sell-crypto",
+      "neetcode_slug": "buy-and-sell-crypto",
+      "authored": false,
+      "viz": "sliding-window"
+    },
+    {
+      "id": "longest-substring-without-repeating-characters",
+      "title": "Longest Substring Without Repeating Characters",
+      "difficulty": "Medium",
+      "order": 2,
+      "leetcode": "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
+      "neetcode": "https://neetcode.io/problems/longest-substring-without-duplicates",
+      "neetcode_slug": "longest-substring-without-duplicates",
+      "authored": false,
+      "viz": "sliding-window"
+    },
+    {
+      "id": "longest-repeating-character-replacement",
+      "title": "Longest Repeating Character Replacement",
+      "difficulty": "Medium",
+      "order": 3,
+      "leetcode": "https://leetcode.com/problems/longest-repeating-character-replacement/",
+      "neetcode": "https://neetcode.io/problems/longest-repeating-substring-with-replacement",
+      "neetcode_slug": "longest-repeating-substring-with-replacement",
+      "authored": false,
+      "viz": "sliding-window"
+    },
+    {
+      "id": "permutation-in-string",
+      "title": "Permutation In String",
+      "difficulty": "Medium",
+      "order": 4,
+      "leetcode": "https://leetcode.com/problems/permutation-in-string/",
+      "neetcode": "https://neetcode.io/problems/permutation-string",
+      "neetcode_slug": "permutation-string",
+      "authored": false,
+      "viz": "sliding-window"
+    },
+    {
+      "id": "minimum-window-substring",
+      "title": "Minimum Window Substring",
+      "difficulty": "Hard",
+      "order": 5,
+      "leetcode": "https://leetcode.com/problems/minimum-window-substring/",
+      "neetcode": "https://neetcode.io/problems/minimum-window-with-characters",
+      "neetcode_slug": "minimum-window-with-characters",
+      "authored": false,
+      "viz": "sliding-window"
+    },
+    {
+      "id": "sliding-window-maximum",
+      "title": "Sliding Window Maximum",
+      "difficulty": "Hard",
+      "order": 6,
+      "leetcode": "https://leetcode.com/problems/sliding-window-maximum/",
+      "neetcode": "https://neetcode.io/problems/sliding-window-maximum",
+      "neetcode_slug": "sliding-window-maximum",
+      "authored": false,
+      "viz": "sliding-window"
+    }
+  ]
+}
