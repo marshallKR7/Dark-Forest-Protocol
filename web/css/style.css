@@ -712,13 +712,20 @@ a:hover { text-decoration: underline; }
 .audio-btn.armed { color: var(--medium); border-color: var(--medium); }
 
 .audio-pop {
-  position: absolute; top: 36px; right: 0; z-index: 60;
+  position: absolute; top: 34px; right: 0; z-index: 60;
   width: 226px; padding: 13px 14px;
   background: var(--panel-2); border: 1px solid var(--border-lit);
   border-radius: var(--r); box-shadow: 0 12px 40px rgba(0,0,0,.6);
   opacity: 0; pointer-events: none; transform: translateY(-5px); transition: .16s;
 }
 .audio-ctl.open .audio-pop { opacity: 1; pointer-events: auto; transform: none; }
+
+/* Invisible bridge up to the button. Without it the cursor crosses ground that
+   belongs to neither element, mouseleave fires, and the panel vanishes just as
+   you reach for the slider. */
+.audio-pop::before {
+  content: ''; position: absolute; top: -16px; left: 0; right: 0; height: 16px;
+}
 
 .audio-pop-row { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
 .audio-pop-row:last-of-type { margin-bottom: 0; }

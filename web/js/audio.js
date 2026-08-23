@@ -310,17 +310,51 @@ const Ambient = (() => {
       </div>`;
     container.appendChild(host);
 
+    const pop = host.querySelector('#audio-pop');
+    let pinned = false;
+    let closeTimer = null;
+
+    const openPop = () => {
+      clearTimeout(closeTimer);
+      host.classList.add('open');
+      // The native tooltip would sit right on top of the panel's own controls.
+      host.querySelector('#audio-toggle').removeAttribute('title');
+    };
+    const closePop = () => {
+      pinned = false;
+      host.classList.remove('open');
+      paint();                       // restores the tooltip
+    };
+    // A short grace period, so a fast diagonal move to the slider is forgiving.
+    const scheduleClose = () => {
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => {
+        if (pinned) return;
+        host.classList.remove('open');
+        paint();
+      }, 260);
+    };
+
     host.querySelector('#audio-toggle').onclick = (e) => {
       e.stopPropagation();
-      if (e.altKey) { host.classList.toggle('open'); return; }
       setOn(!state.on);
+      openPop();
     };
-    host.querySelector('#audio-toggle').oncontextmenu = (e) => {
-      e.preventDefault();
-      host.classList.toggle('open');
-    };
-    host.onmouseenter = () => host.classList.add('open');
-    host.onmouseleave = () => host.classList.remove('open');
+
+    host.addEventListener('mouseenter', openPop);
+    host.addEventListener('mouseleave', scheduleClose);
+    pop.addEventListener('mouseenter', openPop);
+
+    // Touching anything in the panel pins it open — otherwise dragging the
+    // volume slider off its track would dismiss the panel mid-drag.
+    pop.addEventListener('pointerdown', () => { pinned = true; openPop(); });
+
+    document.addEventListener('pointerdown', (e) => {
+      if (!host.contains(e.target)) closePop();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closePop();
+    });
 
     const vol = host.querySelector('#audio-vol');
     vol.value = String(Math.round(state.volume * 100));
@@ -341,9 +375,11 @@ const Ambient = (() => {
     btn.textContent = state.on ? (live ? '◉' : '◌') : '○';
     btn.classList.toggle('on', !!live);
     btn.classList.toggle('armed', state.on && !live);
-    btn.title = !state.on ? 'Ambient sound: off (M to toggle)'
-      : live ? `Ambient sound: ${PRESETS[state.preset].label} (M to toggle)`
-             : 'Ambient sound: click anywhere to begin';
+    if (!host.classList.contains('open')) {
+      btn.title = !state.on ? 'Ambient sound: off (M to toggle)'
+        : live ? `Ambient sound: ${PRESETS[state.preset].label} (M to toggle)`
+               : 'Ambient sound: click anywhere to begin';
+    }
     host.querySelectorAll('.audio-preset').forEach(b =>
       b.classList.toggle('on', b.dataset.preset === state.preset));
   }
