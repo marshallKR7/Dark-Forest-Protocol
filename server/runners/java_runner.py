@@ -58,6 +58,7 @@ def _boxed_int(v):
 SPILL_THRESHOLD = 1200
 
 BULK_READER = {
+    "string": "Bulk.text",
     "int[]": "Bulk.ints", "long[]": "Bulk.longs", "double[]": "Bulk.doubles",
     "string[]": "Bulk.strings", "int[][]": "Bulk.intGrid", "char[][]": "Bulk.charGrid",
     "List<Integer>": "Bulk.intList", "List<String>": "Bulk.stringList",
@@ -66,6 +67,13 @@ BULK_READER = {
 
 
 def _cells(v):
+    """Rough element count, used to decide whether an argument must spill.
+
+    Strings count their characters: javac caps a String constant at 64KB, which
+    a stress case blows through long before an array would hit the method limit.
+    """
+    if isinstance(v, str):
+        return len(v)
     if not isinstance(v, (list, tuple)):
         return 0
     if v and isinstance(v[0], (list, tuple)):
@@ -80,6 +88,8 @@ def _esc_line(s):
 
 def _spill_body(type_name, v):
     """Flat on-disk form for one bulk argument."""
+    if type_name == "string":
+        return v
     if type_name in ("int[]", "long[]", "double[]", "List<Integer>", "linked"):
         return ",".join(str(x) for x in v)
     if type_name == "int[][]":

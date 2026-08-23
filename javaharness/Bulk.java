@@ -78,6 +78,11 @@ public final class Bulk {
         return out;
     }
 
+    /** The entire file as one String — for inputs past javac's 64KB literal cap. */
+    public static String text(String name) {
+        return read(name);
+    }
+
     public static List<Integer> intList(String name) {
         List<Integer> out = new ArrayList<>();
         for (int v : ints(name)) out.add(v);

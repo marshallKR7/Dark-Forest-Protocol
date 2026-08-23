@@ -1,0 +1,165 @@
+# DARK FOREST PROTOCOL
+
+The NeetCode 150, rebuilt as an 18-chapter hard-sci-fi campaign you play locally.
+
+Real problem statements, real code, real test cases — wrapped in a continuous story
+so that finishing the list feels like finishing something. Java is the default
+language; Python is a switch away.
+
+```
+./play
+```
+
+That's it. Opens `http://127.0.0.1:7331/`.
+
+---
+
+## What's here
+
+| | |
+|---|---|
+| Chapters | 18, following NeetCode's own topic order |
+| Problems | 150 records, **20 fully authored and playable** (Chapters 1–3) |
+| Test cases | 165 across the authored problems, including stress cases |
+| Languages | Java 17 (default) and Python 3.13 |
+| Dependencies | **none** — Python stdlib + vendored CodeMirror |
+| Network | never needed after setup |
+
+Chapters 4–18 are visible on the map with their story hooks. Their problems are
+marked *awaiting transmission* and link out to NeetCode, and they deliberately do
+**not** block progress — clearing Chapter 3 opens what follows regardless.
+
+---
+
+## The loop
+
+1. `./play` shows the **daily directive**: the next mission, plus any Sophon Echo
+   reviews that have come due.
+2. A mission opens with a **story briefing** on top and the canonical problem
+   statement, examples and constraints below it. The spec is never disguised.
+3. Write the solution. **Run** (⌘↵) checks the sample tests; **Submit** (⇧⌘↵)
+   runs the full suite.
+4. Before the suite runs you're asked to **declare time and space complexity**.
+   Calling both correctly is +15% XP; getting it wrong costs nothing.
+5. Clear it and you get XP, a rank bar, and a decoded **transmission fragment**.
+   Clear a whole chapter and the story moves.
+
+**XP** — Easy 100 / Medium 250 / Hard 500. First try ×1.5. Streak up to ×2.0 at
+30 days. Hints cost 10 / 25 / 50%. Watching a visualizer before you solve costs 10%.
+
+**Ranks** — Cadet → Operator → Analyst → Cryptographer → Strategist → Swordholder
+→ Wallfacer.
+
+**Sophon Echo** — solved problems resurface at 3 / 7 / 21 / 60 days for 30% XP.
+This is the part that keeps you interview-ready rather than merely finished.
+
+**Boss encounters** — every Hard problem opens as a full-screen droplet contact.
+
+**Visualizers** — canvas animations of the *reference* algorithm on the example
+input: hash-set scan, complement lookup, character tally, prefix/suffix sweep,
+bucket-by-count, converging pointers, sliding window. Free once you've solved the
+problem.
+
+---
+
+## Layout
+
+```
+play                     launcher (pins python3.13 — python3 on PATH is a 3.8 shim)
+server/
+  app.py                 HTTP server, stdlib only, port 7331
+  judge.py               dispatch, timeouts, verdicts
+  runners/py_runner.py   Python execution
+  runners/java_runner.py Java literal codegen + compile + run
+  harness.py             ListNode/TreeNode/graph builders (Python side)
+  compare.py             comparators, SHARED by both languages
+  validators.py          problems where equality is the wrong question
+  progress.py            sqlite: XP, ranks, streaks, echoes
+  content.py             chapter loading + gating
+javaharness/             compiled once into build/harness.jar
+content/
+  arc.json               chapters, rank ladder, XP curve
+  chNN-*.json            story + spec + tests + hints per chapter
+reference/               reference solutions (both languages) + wrong fixtures
+tools/
+  build_stubs.py         regenerate the 150 records; never clobbers authored content
+  build_harness.py       compile the Java harness jar
+  validate_content.py    the quality gate — see below
+  author/chNN*.py        the authoring scripts; source of truth for content
+web/                     vanilla HTML/CSS/JS, CodeMirror vendored in web/vendor/
+data/progress.db         your progress (gitignored)
+```
+
+---
+
+## The judge
+
+Java has no stdlib JSON, and there's no Maven here. Rather than write a JSON
+parser in Java *and* duplicate every validator in it, the flow is asymmetric:
+
+- **Data in** — Java never parses anything. Python emits test data as Java
+  *literals* (`int[] nums = {2,7,11,15};`).
+- **Results out** — Java only *serializes*, via one recursive `Json.write`.
+- **Comparison** — happens entirely in Python, shared by both languages. A
+  problem therefore cannot pass in one language and fail in the other for
+  harness reasons.
+
+Inputs too large to be literals spill to flat side files read back by `Bulk.java`
+— javac caps a method at 64KB of bytecode and a String constant at 64KB, and
+stress cases blow through both.
+
+**Complexity is enforced by data, not honour.** Where the intended complexity is
+the point, the suite carries a stress case big enough that a brute force exceeds
+the timeout — the same thing LeetCode does.
+
+Roughly 300ms per Java submit (javac ~225ms + JVM ~75ms); Python is ~30ms.
+
+---
+
+## Verifying content
+
+```
+python3.13 tools/validate_content.py          # everything
+python3.13 tools/validate_content.py ch02     # one chapter
+```
+
+For every authored problem it asserts:
+
+1. the schema is complete;
+2. the reference solution passes 100% of its own tests **in both languages**;
+3. the deliberately-wrong fixture **fails** — a suite that both a correct and a
+   broken solution pass is proving nothing;
+4. Java and Python agree test-for-test, which catches a codegen or serializer bug
+   as distinct from a logic bug;
+5. spec examples line up with real visible tests.
+
+Non-zero exit if anything fails. Run it after touching any content.
+
+---
+
+## Adding a chapter
+
+Author it in `tools/author/chNN.py` (copy `ch03.py` — it's the cleanest), then:
+
+```
+python3.13 tools/author/chNN.py
+python3.13 tools/validate_content.py chNN
+```
+
+One hard-won rule: **compute expected values, never hand-type them for large
+inputs.** Three of Chapter 2's stress expectations were wrong on first write.
+`ch03.py` derives every one from an independent brute-force helper at generation
+time — do that.
+
+---
+
+## Handy
+
+```
+DF150_PORT=8080 ./play        # different port
+DF150_VERBOSE=1 ./play        # request logging
+./play --no-browser           # don't auto-open
+python3.13 tools/build_stubs.py    # re-derive the 150 records after editing arc.json
+```
+
+Progress lives in `data/progress.db`. Delete it to start the campaign over.
