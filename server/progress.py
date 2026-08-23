@@ -6,12 +6,14 @@ you survives a restart; nothing lives only in memory.
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DB_PATH = ROOT / "data" / "progress.db"
+# DF150_DB lets a test run against a scratch save instead of the real one.
+DB_PATH = Path(os.environ.get("DF150_DB") or (ROOT / "data" / "progress.db"))
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS solves (
