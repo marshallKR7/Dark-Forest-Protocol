@@ -189,3 +189,15 @@ python3.13 tools/build_stubs.py    # re-derive the 150 records after editing arc
 ```
 
 Progress lives in `data/progress.db`. Delete it to start the campaign over.
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 Kaushtub Rawat — the game engine, story content, test
+harness and solutions are yours to use, learn from and build on.
+
+Bundled third-party code: **CodeMirror 5** (`web/vendor/`), MIT-licensed, vendored
+unmodified for offline use — see [`web/vendor/LICENSE-CodeMirror`](web/vendor/LICENSE-CodeMirror).
+The NeetCode 150 problem statements remain the property of their respective
+authors; this project wraps them, it does not relicense them.
