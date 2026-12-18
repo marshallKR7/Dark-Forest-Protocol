@@ -44,6 +44,13 @@ JAVA = _jdk_tool("java")
 JAR = ROOT / "build" / "harness.jar"
 PY_RUNNER = HERE / "runners" / "py_runner.py"
 
+# Force UTF-8 across every subprocess and file boundary. On Windows, text pipes,
+# file reads/writes and the JVM all default to the system locale (e.g. cp1252),
+# which corrupts or outright crashes on any non-ASCII byte in a solution, a test
+# value, or a serialised result. These make the behaviour identical everywhere.
+UTF8 = {"encoding": "utf-8", "errors": "replace"}
+_CHILD_ENV = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+
 DEFAULT_TIMEOUT = {"python": 12.0, "java": 20.0}
 MAX_SHOWN = 400
 
@@ -81,12 +88,14 @@ def _timeout_for(spec, lang):
 
 def _run_python(spec, tests, code, workdir, timeout):
     code_path = workdir / "solution.py"
-    code_path.write_text(code)
+    code_path.write_text(code, encoding="utf-8")
     job = workdir / "job.json"
-    job.write_text(json.dumps({"spec": spec, "tests": tests, "code": str(code_path)}))
+    job.write_text(json.dumps({"spec": spec, "tests": tests, "code": str(code_path)}),
+                   encoding="utf-8")
     try:
         p = subprocess.run([PYTHON, str(PY_RUNNER), str(job)],
-                           capture_output=True, text=True, timeout=timeout, cwd=workdir)
+                           capture_output=True, text=True, timeout=timeout, cwd=workdir,
+                           env=_CHILD_ENV, **UTF8)
         return p.stdout, p.stderr, False
     except subprocess.TimeoutExpired as e:
         return (e.stdout or b"").decode(errors="replace"), "", True
@@ -100,25 +109,33 @@ def _run_java(spec, tests, code, workdir, timeout):
                 "`java` exist), then put it on your PATH or set JAVA_HOME and restart. "
                 "Python submissions work without it.", False, True)
     cls = spec["design_class"] if spec.get("kind") in ("design",) else "Solution"
-    (workdir / f"{cls}.java").write_text(code)
+    (workdir / f"{cls}.java").write_text(code, encoding="utf-8")
     spills = {}
-    (workdir / "Main.java").write_text(java_runner.generate_main(spec, tests, spills))
+    (workdir / "Main.java").write_text(java_runner.generate_main(spec, tests, spills),
+                                       encoding="utf-8")
     for fname, body in spills.items():
-        (workdir / fname).write_text(body)
+        (workdir / fname).write_text(body, encoding="utf-8")
     out = workdir / "out"
     out.mkdir(exist_ok=True)
 
+    # -encoding UTF-8 so javac reads the sources we wrote as UTF-8 (it otherwise
+    # uses the platform default, i.e. cp1252 on Windows).
     c = subprocess.run(
-        [JAVAC, "-nowarn", "-cp", str(JAR), "-d", str(out),
+        [JAVAC, "-nowarn", "-encoding", "UTF-8", "-cp", str(JAR), "-d", str(out),
          str(workdir / f"{cls}.java"), str(workdir / "Main.java")],
-        capture_output=True, text=True, timeout=90)
+        capture_output=True, text=True, timeout=90, **UTF8)
     if c.returncode:
         return "", c.stderr, False, True
 
     try:
+        # -D…encoding=UTF-8 so the JVM emits its stdout/stderr as UTF-8; Java 17
+        # otherwise uses the locale charset, which we then mis-decode on Windows.
         p = subprocess.run([JAVA, "-XX:+UseSerialGC", "-Xss64m",
+                            "-Dfile.encoding=UTF-8", "-Dstdout.encoding=UTF-8",
+                            "-Dstderr.encoding=UTF-8",
                             "-cp", f"{JAR}{os.pathsep}{out}", "Main"],
-                           capture_output=True, text=True, timeout=timeout, cwd=workdir)
+                           capture_output=True, text=True, timeout=timeout, cwd=workdir,
+                           **UTF8)
         return p.stdout, p.stderr, False, False
     except subprocess.TimeoutExpired as e:
         return (e.stdout or b"").decode(errors="replace"), "", True, False

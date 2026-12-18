@@ -8,8 +8,8 @@ import json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-NC = json.loads((ROOT / "tools" / "nc150.json").read_text())
-ARC = json.loads((ROOT / "content" / "arc.json").read_text())
+NC = json.loads((ROOT / "tools" / "nc150.json").read_text(encoding="utf-8"))
+ARC = json.loads((ROOT / "content" / "arc.json").read_text(encoding="utf-8"))
 
 
 def slug(text):
@@ -39,7 +39,7 @@ def main():
 
         authored = {}
         if path.exists():
-            for p in json.loads(path.read_text()).get("problems", []):
+            for p in json.loads(path.read_text(encoding="utf-8")).get("problems", []):
                 authored[p["id"]] = p
 
         out = []

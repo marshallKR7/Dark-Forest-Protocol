@@ -30,12 +30,12 @@ def build():
     CLASSES.mkdir(parents=True, exist_ok=True)
     files = sorted(str(p) for p in SRC.glob("*.java"))
     t = time.perf_counter()
-    r = subprocess.run([javac, "-d", str(CLASSES), *files],
-                       capture_output=True, text=True)
+    r = subprocess.run([javac, "-encoding", "UTF-8", "-d", str(CLASSES), *files],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode:
         sys.exit("harness compile failed:\n" + r.stderr)
     r = subprocess.run([jar, "cf", str(JAR), "-C", str(CLASSES), "."],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode:
         sys.exit("jar failed:\n" + r.stderr)
     print(f"harness.jar built in {time.perf_counter() - t:.2f}s "

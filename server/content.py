@@ -18,13 +18,13 @@ class Campaign:
         self.reload()
 
     def reload(self):
-        self.arc = json.loads((CONTENT / "arc.json").read_text())
+        self.arc = json.loads((CONTENT / "arc.json").read_text(encoding="utf-8"))
         track_file = CONTENT / "soundtrack.json"
-        self.soundtrack = json.loads(track_file.read_text()) if track_file.exists() else {}
+        self.soundtrack = json.loads(track_file.read_text(encoding="utf-8")) if track_file.exists() else {}
         self.chapters = []
         self.problems = {}
         for path in sorted(CONTENT.glob("ch*.json")):
-            ch = json.loads(path.read_text())
+            ch = json.loads(path.read_text(encoding="utf-8"))
             ch["_path"] = str(path)
             for p in ch["problems"]:
                 p["chapter"] = ch["chapter"]

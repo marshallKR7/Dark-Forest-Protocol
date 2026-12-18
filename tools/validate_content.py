@@ -26,7 +26,10 @@ from judge import judge  # noqa: E402
 CONTENT = ROOT / "content"
 REF = ROOT / "reference"
 
-RED, GRN, YEL, DIM, OFF = "\033[31m", "\033[32m", "\033[33m", "\033[2m", "\033[0m"
+import os as _os
+# Classic cmd.exe shows raw ANSI as garbage; drop colour on Windows.
+RED, GRN, YEL, DIM, OFF = (("\033[31m", "\033[32m", "\033[33m", "\033[2m", "\033[0m")
+                           if _os.name != "nt" else ("", "", "", "", ""))
 
 REQUIRED = ["story", "spec", "starters", "judge", "tests", "hints", "complexity"]
 MIN_HINTS = 3
@@ -82,8 +85,8 @@ def check(problem, errors, warnings):
             return None
 
     # (2) reference must pass everything, in both languages
-    rj = judge(spec, tests, ref_java.read_text(), lang="java")
-    rp = judge(spec, tests, ref_py.read_text(), lang="python")
+    rj = judge(spec, tests, ref_java.read_text(encoding="utf-8"), lang="java")
+    rp = judge(spec, tests, ref_py.read_text(encoding="utf-8"), lang="python")
     vj, vp = vector(rj, n), vector(rp, n)
 
     if not rj["ok"]:
@@ -100,7 +103,7 @@ def check(problem, errors, warnings):
                       f"(java={[vj[i] for i in diff]} python={[vp[i] for i in diff]})")
 
     # (3) the wrong fixture must be caught
-    rw = judge(spec, tests, wrong_java.read_text(), lang="java")
+    rw = judge(spec, tests, wrong_java.read_text(encoding="utf-8"), lang="java")
     if rw["ok"]:
         errors.append(f"{pid}: WRONG fixture PASSED — this suite cannot tell correct from "
                       f"broken. Note said: {problem.get('wrong_note', '(none)')}")
@@ -122,7 +125,7 @@ def main():
     total = authored = 0
 
     for path in sorted(CONTENT.glob("ch*.json")):
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
         if only and only not in path.name:
             continue
         for p in data["problems"]:

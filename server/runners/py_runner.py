@@ -14,6 +14,14 @@ import traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))   # server/, for harness
 
+# Emit UTF-8 no matter the platform locale, so the judge can decode our
+# JSON lines reliably on Windows too.
+try:
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+except Exception:
+    pass
+
 import harness  # noqa: E402
 from harness import build_arg, serialize, POISONERS, find_tree_node  # noqa: E402
 
@@ -25,7 +33,7 @@ def emit(obj):
 
 def load_solution(path):
     """Exec the user's module with the harness names pre-injected."""
-    src = open(path).read()
+    src = open(path, encoding="utf-8").read()
     mod = {
         "__name__": "solution",
         "ListNode": harness.ListNode,
@@ -109,7 +117,7 @@ RUNNERS = {
 
 
 def main():
-    job = json.load(open(sys.argv[1]))
+    job = json.load(open(sys.argv[1], encoding="utf-8"))
     spec, tests = job["spec"], job["tests"]
     runner = RUNNERS[spec.get("kind", "function")]
 

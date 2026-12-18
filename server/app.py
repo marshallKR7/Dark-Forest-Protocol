@@ -55,12 +55,28 @@ class Handler(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         return json.loads(self.rfile.read(n) or b"{}")
 
+    # Pin the content types we serve. On Windows, mimetypes.guess_type reads the
+    # registry, where .css/.js are routinely mis-mapped — and a wrong .css type
+    # makes the browser drop the stylesheet, so the game would load unstyled.
+    STATIC_TYPES = {
+        ".html": "text/html; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".js": "text/javascript; charset=utf-8",
+        ".json": "application/json; charset=utf-8",
+        ".svg": "image/svg+xml",
+        ".ico": "image/x-icon",
+        ".woff": "font/woff",
+        ".woff2": "font/woff2",
+    }
+
     def _static(self, rel):
         path = (WEB / rel).resolve()
         if not str(path).startswith(str(WEB.resolve())) or not path.is_file():
             self.send_error(404)
             return
-        ctype, _ = mimetypes.guess_type(str(path))
+        ctype = self.STATIC_TYPES.get(path.suffix.lower())
+        if not ctype:
+            ctype = mimetypes.guess_type(str(path))[0] or "application/octet-stream"
         data = path.read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", ctype or "application/octet-stream")
