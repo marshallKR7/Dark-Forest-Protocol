@@ -316,13 +316,15 @@ def main():
     srv = Server(("127.0.0.1", PORT), Handler)
     url = f"http://127.0.0.1:{PORT}/"
     n_auth = sum(1 for p in campaign.problems.values() if p.get("authored"))
-    print(f"\n  \033[38;5;208m◆ DARK FOREST PROTOCOL\033[0m")
+    # Classic cmd.exe renders raw ANSI codes as garbage, so drop colour on Windows.
+    amber, under, off = ("\033[38;5;208m", "\033[4m", "\033[0m") if os.name != "nt" else ("", "", "")
+    print(f"\n  {amber}◆ DARK FOREST PROTOCOL{off}")
     print(f"    {len(campaign.chapters)} chapters · {len(campaign.problems)} problems · "
           f"{n_auth} authored")
     print(f"    XP {progress.total_xp()} · "
           f"{Progress.rank_for(progress.total_xp(), campaign.arc)['name']} · "
           f"streak {progress.streak()}d")
-    print(f"\n    \033[4m{url}\033[0m\n    ctrl-c to stand down\n", flush=True)
+    print(f"\n    {under}{url}{off}\n    ctrl-c to stand down\n", flush=True)
     if "--no-browser" not in sys.argv:
         try:
             webbrowser.open(url)

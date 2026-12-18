@@ -6,11 +6,28 @@ Real problem statements, real code, real test cases — wrapped in a continuous 
 so that finishing the list feels like finishing something. Java is the default
 language; Python is a switch away.
 
+**macOS / Linux:**
+
 ```
 ./play
 ```
 
-That's it. Opens `http://127.0.0.1:7331/`.
+**Windows:**
+
+```
+play.bat
+```
+
+That's it — either one opens `http://127.0.0.1:7331/`.
+
+### Requirements
+
+- **Python 3.11+** on your PATH (`python3`/`python`, or the `py` launcher on Windows).
+- **A JDK** — `javac` and `java` on your PATH, or `JAVA_HOME` set — for the Java
+  judge. Python-only submissions work without it.
+
+No installs beyond those: the backend is Python stdlib, the frontend is vanilla JS
+with CodeMirror vendored in. The launcher builds the small Java harness on first run.
 
 ---
 

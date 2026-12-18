@@ -1,0 +1,6 @@
+# Keep line endings sane across macOS/Linux/Windows checkouts.
+* text=auto eol=lf
+*.bat text eol=crlf
+play text eol=lf
+*.jar binary
+*.db binary

@@ -21,9 +21,26 @@ sys.path.insert(0, str(HERE))
 from compare import compare  # noqa: E402
 from runners import java_runner  # noqa: E402
 
-PYTHON = "/opt/homebrew/bin/python3.13"
-JAVAC = "/usr/bin/javac"
-JAVA = "/usr/bin/java"
+def _jdk_tool(name):
+    """Resolve a JDK executable cross-platform: JAVA_HOME first, then PATH.
+
+    shutil.which appends the right extension on Windows (javac -> javac.exe), so
+    this works on macOS, Linux and Windows without hardcoding any path.
+    """
+    home = os.environ.get("JAVA_HOME")
+    if home:
+        base = Path(home) / "bin" / name
+        for cand in (base, base.with_suffix(".exe")):
+            if cand.exists():
+                return str(cand)
+    return shutil.which(name)
+
+
+# The same interpreter that is running the server — correct on every platform,
+# and it sidesteps the fact that `python3` on this Mac is a stale 3.8 shim.
+PYTHON = sys.executable
+JAVAC = _jdk_tool("javac")
+JAVA = _jdk_tool("java")
 JAR = ROOT / "build" / "harness.jar"
 PY_RUNNER = HERE / "runners" / "py_runner.py"
 
@@ -78,6 +95,10 @@ def _run_python(spec, tests, code, workdir, timeout):
 # ----------------------------------------------------------------- java path
 
 def _run_java(spec, tests, code, workdir, timeout):
+    if not JAVAC or not JAVA:
+        return ("", "Java toolchain not found. Install a JDK (so that `javac` and "
+                "`java` exist), then put it on your PATH or set JAVA_HOME and restart. "
+                "Python submissions work without it.", False, True)
     cls = spec["design_class"] if spec.get("kind") in ("design",) else "Solution"
     (workdir / f"{cls}.java").write_text(code)
     spills = {}
@@ -96,7 +117,7 @@ def _run_java(spec, tests, code, workdir, timeout):
 
     try:
         p = subprocess.run([JAVA, "-XX:+UseSerialGC", "-Xss64m",
-                            "-cp", f"{JAR}:{out}", "Main"],
+                            "-cp", f"{JAR}{os.pathsep}{out}", "Main"],
                            capture_output=True, text=True, timeout=timeout, cwd=workdir)
         return p.stdout, p.stderr, False, False
     except subprocess.TimeoutExpired as e:
