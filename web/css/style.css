@@ -461,7 +461,7 @@ a:hover { text-decoration: underline; }
 }
 .tcase.pass { border-left-color: var(--green); }
 .tcase.fail { border-left-color: var(--red); }
-.tcase.error, .tcase.timeout, .tcase.no_output { border-left-color: var(--medium); }
+.tcase.error, .tcase.timeout, .tcase.no_output, .tcase.tle { border-left-color: var(--medium); }
 .tcase-hd {
   display: flex; align-items: center; gap: 10px; padding: 7px 12px;
   cursor: pointer; color: var(--text-dim);
@@ -469,7 +469,7 @@ a:hover { text-decoration: underline; }
 .tcase-hd .st { font-weight: 600; }
 .tcase.pass .st { color: var(--green); }
 .tcase.fail .st { color: var(--red); }
-.tcase.error .st, .tcase.timeout .st, .tcase.no_output .st { color: var(--medium); }
+.tcase.error .st, .tcase.timeout .st, .tcase.no_output .st, .tcase.tle .st { color: var(--medium); }
 .tcase-hd .ms { margin-left: auto; color: var(--text-faint); font-size: 11px; }
 .tcase-body { display: none; padding: 0 12px 11px; border-top: 1px dashed var(--border); }
 .tcase.open .tcase-body { display: block; padding-top: 10px; }

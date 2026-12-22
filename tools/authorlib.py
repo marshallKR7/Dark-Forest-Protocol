@@ -18,6 +18,34 @@ CONTENT_FIELDS = ("story", "spec", "starters", "judge", "tests",
                   "hints", "complexity", "viz", "viz_input")
 
 
+def _scalar(x):
+    return not isinstance(x, (dict, list))
+
+
+def dump(obj, depth=0):
+    """Pretty JSON that stays small.
+
+    json.dumps(indent=2) puts every array element on its own line, so a
+    100k-element stress input cost ~1.4 MB and ch01 reached 12 MB. Here a list of
+    scalars is written on one line, and so is a long list of short scalar lists
+    (an int[][] grid), while dicts and structure keep normal indentation.
+    """
+    pad, inner = "  " * depth, "  " * (depth + 1)
+    if isinstance(obj, dict):
+        if not obj:
+            return "{}"
+        body = ",\n".join(f"{inner}{json.dumps(k)}: {dump(v, depth + 1)}" for k, v in obj.items())
+        return "{\n" + body + "\n" + pad + "}"
+    if isinstance(obj, list):
+        if all(_scalar(x) for x in obj):
+            return json.dumps(obj, separators=(",", ":"))
+        if len(obj) > 32 and all(isinstance(x, list) and all(_scalar(y) for y in x) for x in obj):
+            return json.dumps(obj, separators=(",", ":"))
+        body = ",\n".join(f"{inner}{dump(v, depth + 1)}" for v in obj)
+        return "[\n" + body + "\n" + pad + "]"
+    return json.dumps(obj)
+
+
 def apply(chapter_no, missions, cinematic=None):
     path = next(CONTENT.glob(f"ch{chapter_no:02d}-*.json"), None)
     if path is None:
@@ -50,10 +78,20 @@ def apply(chapter_no, missions, cinematic=None):
         if m.get("wrong", {}).get("note"):
             by_id[m["id"]]["wrong_note"] = m["wrong"]["note"]
 
+        # Optional: a correct-but-too-slow Java solution. validate_content.py
+        # requires it to time out, which is what actually proves the stress
+        # cases enforce the intended complexity.
+        slow = (m.get("slow") or {}).get("java")
+        if slow:
+            d = REF / "slow" / "java"
+            d.mkdir(parents=True, exist_ok=True)
+            (d / f"{m['id']}.java").write_text(slow.strip() + "\n", encoding="utf-8")
+            by_id[m["id"]]["slow_note"] = m["slow"].get("note", "")
+
     if cinematic:
         data["cinematic"] = cinematic
 
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    path.write_text(dump(data) + "\n", encoding="utf-8")
     n = sum(1 for p in data["problems"] if p.get("authored"))
     print(f"ch{chapter_no:02d}: {len(missions)} missions applied "
           f"({n}/{len(data['problems'])} authored) -> {path.name}")

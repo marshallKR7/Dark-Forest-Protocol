@@ -108,7 +108,26 @@ def check(problem, errors, warnings):
         errors.append(f"{pid}: WRONG fixture PASSED — this suite cannot tell correct from "
                       f"broken. Note said: {problem.get('wrong_note', '(none)')}")
 
-    return {"pid": pid, "n": n, "java": rj, "python": rp, "wrong": rw}
+    # (6) optional slow fixture: a CORRECT brute force. It must time out, and only
+    # time out: a wrong answer here would mean the fixture is buggy, which proves
+    # nothing about whether the stress cases enforce the intended complexity.
+    slow_java = REF / "slow" / "java" / f"{pid}.java"
+    slow = None
+    if slow_java.exists():
+        rs = judge(spec, tests, slow_java.read_text(encoding="utf-8"), lang="java")
+        bad = [r for r in rs.get("results", []) if r["status"] != "pass"]
+        wrong_answers = [r for r in bad if r["status"] not in ("timeout", "no_output", "tle")]
+        if rs["ok"]:
+            errors.append(f"{pid}: SLOW fixture PASSED — the stress cases do not enforce the "
+                          f"intended complexity. Note: {problem.get('slow_note', '(none)')}")
+        elif rs.get("compile_error"):
+            errors.append(f"{pid}: slow fixture does not compile -> {rs['compile_error'][:160]}")
+        elif wrong_answers:
+            errors.append(f"{pid}: slow fixture gave WRONG answers on test(s) "
+                          f"{[r['i'] for r in wrong_answers]} — it must be correct-but-slow")
+        slow = rs
+
+    return {"pid": pid, "n": n, "java": rj, "python": rp, "wrong": rw, "slow": slow}
 
 
 def _first_bad(result):
@@ -136,12 +155,19 @@ def main():
             r = check(p, errors, warnings)
             if r:
                 rows.append(r)
+                slow_ok = r.get("slow") is None or not r["slow"]["ok"]
                 mark = GRN + "ok " + OFF if (r["java"]["ok"] and r["python"]["ok"]
-                                             and not r["wrong"]["ok"]) else RED + "BAD" + OFF
+                                             and not r["wrong"]["ok"] and slow_ok) else RED + "BAD" + OFF
+                slow = r.get("slow")
+                slow_txt = ("" if slow is None
+                            else "  slow=PASSED!" if slow["ok"]
+                            else "  slow=too-slow" if any(x["status"] in ("tle", "timeout")
+                                                          for x in slow.get("results", []))
+                            else "  slow=failed")
                 print(f"  {mark} {r['pid']:34} tests={r['n']:2}  "
                       f"java={r['java']['passed']}/{r['n']} "
                       f"py={r['python']['passed']}/{r['n']}  "
-                      f"wrong={'caught' if not r['wrong']['ok'] else 'SLIPPED'}  "
+                      f"wrong={'caught' if not r['wrong']['ok'] else 'SLIPPED'}{slow_txt}  "
                       f"{DIM}{r['java'].get('elapsed_ms')}ms/{r['python'].get('elapsed_ms')}ms{OFF}")
 
     print(f"\n{authored} authored of {total} problems checked")

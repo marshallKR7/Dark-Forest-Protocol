@@ -333,6 +333,108 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ---------------------------------------------------------- stack scan
+     Chapter 4: bracket matching (input.s) or a monotonic stack (input.temperatures) */
+  function stackScan(input) {
+    return input.s != null ? bracketScan(input.s) : monoStack(input.temperatures || []);
+  }
+
+  function bracketScan(s) {
+    const a = [...s].slice(0, 16);
+    const closes = { ')': '(', ']': '[', '}': '{' };
+    const st = [];
+    const frames = [];
+    const view = () => ({ title: 'stack (top first)',
+      entries: [...st].reverse().map((k, ix) => ({ k, tone: ix === 0 ? 'active' : 'idle' })) });
+
+    frames.push({
+      row: row(a.map(c => cell(c, 'idle')), 'manifest'),
+      side: view(),
+      note: 'Openers go on the stack. Every closer must match whatever is on top — last on, first off.',
+    });
+
+    for (let i = 0; i < a.length; i++) {
+      const c = a[i];
+      const isClose = c in closes;
+      let bad = false;
+      if (isClose) {
+        if (st.length && st[st.length - 1] === closes[c]) st.pop();
+        else bad = true;
+      } else {
+        st.push(c);
+      }
+      frames.push({
+        row: row(a.map((x, j) => cell(x, j === i ? (bad ? 'miss' : isClose ? 'hit' : 'active')
+                                       : j < i ? 'done' : 'idle')), 'manifest'),
+        pointers: [{ i, label: 'i' }],
+        side: view(),
+        banner: bad ? { text: `'${c}' cannot close '${st[st.length - 1] ?? 'nothing'}' — mis-nested`,
+                        tone: 'miss' } : null,
+        note: bad ? 'The closer does not match the top of the stack. Return <b>false</b>.'
+            : isClose ? `<b>${c}</b> closes the opener on top. Pop it.`
+            : `<b>${c}</b> opens a stage. Push it.`,
+      });
+      if (bad) return frames;
+    }
+
+    const ok = st.length === 0;
+    frames.push({
+      row: row(a.map(x => cell(x, 'done')), 'manifest'),
+      side: view(),
+      banner: { text: ok ? 'stack empty → every stage closed in order'
+                         : 'openers left on the stack → not valid', tone: ok ? 'hit' : 'miss' },
+      note: ok ? 'Return <b>true</b>.' : 'Unclosed openers remain. Return <b>false</b>.',
+    });
+    return frames;
+  }
+
+  function monoStack(t) {
+    const a = t.slice(0, 14);
+    const ans = new Array(a.length).fill(0);
+    const st = [];
+    const frames = [];
+    const view = () => ({ title: 'days still waiting',
+      entries: [...st].reverse().map(j => ({ k: `day ${j}`, v: a[j] })) });
+
+    frames.push({
+      row: row(a.map(v => cell(v, 'idle')), 'temperatures'),
+      row2: row(ans.map(v => cell(v, 'idle')), 'answer'),
+      side: view(),
+      note: 'Days that have not yet seen a warmer day wait on a stack. Their temperatures '
+          + 'only decrease from bottom to top — that is what "monotonic" means.',
+    });
+
+    for (let i = 0; i < a.length; i++) {
+      const resolved = [];
+      while (st.length && a[st[st.length - 1]] < a[i]) {
+        const j = st.pop();
+        ans[j] = i - j;
+        resolved.push(j);
+      }
+      st.push(i);
+      frames.push({
+        row: row(a.map((v, j) => cell(v, j === i ? 'active' : resolved.includes(j) ? 'hit'
+                                       : st.includes(j) ? 'inwin' : 'done')), 'temperatures'),
+        row2: row(ans.map((v, j) => cell(v, resolved.includes(j) ? 'hit' : 'idle')), 'answer'),
+        pointers: [{ i, label: 'i' }],
+        side: view(),
+        note: resolved.length
+          ? `<b>${a[i]}</b> is warmer than ${resolved.length} waiting day(s). Pop each one and `
+            + 'record how long it waited.'
+          : `<b>${a[i]}</b> is not warmer than the top of the stack. It waits too.`,
+      });
+    }
+
+    frames.push({
+      row: row(a.map(v => cell(v, 'done')), 'temperatures'),
+      row2: row(ans.map(v => cell(v, 'hit')), 'answer'),
+      side: view(),
+      banner: { text: 'each day is pushed once and popped at most once → O(n)', tone: 'hit' },
+      note: 'Days left on the stack never see a warmer day, so their answer stays 0.',
+    });
+    return frames;
+  }
+
   return {
     'hash-set-scan': hashSetScan,
     'hash-map-complement': hashMapComplement,
@@ -341,6 +443,7 @@ const VIZ_PATTERNS = (() => {
     'bucket-count': bucketCount,
     'two-pointer': twoPointer,
     'sliding-window': slidingWindow,
+    'stack-scan': stackScan,
   };
 })();
 

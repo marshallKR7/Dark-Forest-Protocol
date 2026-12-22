@@ -36,13 +36,13 @@ with CodeMirror vendored in. The launcher builds the small Java harness on first
 | | |
 |---|---|
 | Chapters | 18, following NeetCode's own topic order |
-| Problems | 150 records, **20 fully authored and playable** (Chapters 1–3) |
-| Test cases | 165 across the authored problems, including stress cases |
+| Problems | 150 records, **26 fully authored and playable** (Chapters 1–4) |
+| Test cases | 215 across the authored problems, including stress cases |
 | Languages | Java 17 (default) and Python 3.13 |
 | Dependencies | **none** — Python stdlib + vendored CodeMirror |
 | Network | never needed after setup |
 
-Chapters 4–18 are visible on the map with their story hooks. Their problems are
+Chapters 5–18 are visible on the map with their story hooks. Their problems are
 marked *awaiting transmission* and link out to NeetCode, and they deliberately do
 **not** block progress — clearing Chapter 3 opens what follows regardless.
 
@@ -152,8 +152,15 @@ Inputs too large to be literals spill to flat side files read back by `Bulk.java
 stress cases blow through both.
 
 **Complexity is enforced by data, not honour.** Where the intended complexity is
-the point, the suite carries a stress case big enough that a brute force exceeds
-the timeout — the same thing LeetCode does.
+the point, the suite carries a stress case at the problem's maximum input size, and
+the problem sets a **per-test time limit** (`time_limit_ms`). A correct answer that
+blows the limit is reported as *too slow*.
+
+A whole-suite timeout alone is not enough, and this was measured, not assumed:
+Java's JIT runs an O(n²) scan over 10⁵ elements in roughly 0.5–1.5 s — about
+10⁹–10¹⁰ simple steps per second — which fits inside any suite budget. Per call,
+the reference takes ~5 ms against the brute force's ~500–1300 ms, so a ~100 ms
+limit separates them with a wide margin on both sides.
 
 Roughly 300ms per Java submit (javac ~225ms + JVM ~75ms); Python is ~30ms.
 
@@ -174,7 +181,10 @@ For every authored problem it asserts:
    broken solution pass is proving nothing;
 4. Java and Python agree test-for-test, which catches a codegen or serializer bug
    as distinct from a logic bug;
-5. spec examples line up with real visible tests.
+5. spec examples line up with real visible tests;
+6. where a problem has a **slow fixture** — a *correct* brute force — it must be
+   rejected as too slow, and only as too slow. That is what actually proves the
+   stress case enforces the intended complexity, rather than claiming it.
 
 Non-zero exit if anything fails. Run it after touching any content.
 
@@ -182,17 +192,22 @@ Non-zero exit if anything fails. Run it after touching any content.
 
 ## Adding a chapter
 
-Author it in `tools/author/chNN.py` (copy `ch03.py` — it's the cleanest), then:
+Author it in `tools/author/chNN.py` (copy `ch04.py` — it's the most complete), then:
 
 ```
 python3.13 tools/author/chNN.py
 python3.13 tools/validate_content.py chNN
 ```
 
-One hard-won rule: **compute expected values, never hand-type them for large
-inputs.** Three of Chapter 2's stress expectations were wrong on first write.
-`ch03.py` derives every one from an independent brute-force helper at generation
-time — do that.
+Two hard-won rules:
+
+- **Compute expected values, never hand-type them for large inputs.** Three of
+  Chapter 2's stress expectations were wrong on first write. `ch03.py` and
+  `ch04.py` derive every one from a helper that is first cross-checked against an
+  independent brute force on random small inputs — do that.
+- **Prove complexity enforcement with a slow fixture.** Give stress-sensitive
+  problems a correct brute force under `"slow"` and a `time_limit_ms`. Chapter 4's
+  brute forces passed the old suite-level timeout until that check existed.
 
 ---
 

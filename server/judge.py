@@ -204,6 +204,17 @@ def judge(spec, tests, code, lang="java", visible_only=False):
             row["status"] = "pass" if good else "fail"
             row["actual"] = _clip(actual)
             row["ms"] = rec.get("ms")
+            # Per-test time limit. A suite-level timeout cannot separate O(n) from
+            # O(n^2) in Java: the JIT runs a brute-force scan over 10^5 elements in
+            # ~0.5-1.5 s, comfortably inside any whole-suite budget. Measured per
+            # call, the gap is ~100-200x, which a limit can enforce reliably.
+            limit = (spec.get("time_limit_ms") or {}).get(lang)
+            ms = rec.get("ms")
+            if good and limit and isinstance(ms, (int, float)) and ms > limit:
+                good = False
+                row["status"] = "tle"
+                row["message"] = (f"correct, but took {ms:.0f} ms against a {limit} ms limit — "
+                                  f"the algorithm is too slow for this input size")
             passed += bool(good)
             results.append(row)
 

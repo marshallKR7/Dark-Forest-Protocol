@@ -315,16 +315,17 @@ function renderResults(r, mode) {
   const cases = r.results.map((t, i) => `
     <div class="tcase ${t.status} ${t.status !== 'pass' ? 'open' : ''}">
       <div class="tcase-hd">
-        <span class="st">${t.status === 'pass' ? '✓' : '✗'} ${t.status}</span>
+        <span class="st">${t.status === 'pass' ? '✓' : '✗'} ${t.status === 'tle' ? 'too slow' : t.status}</span>
         <span>test ${i + 1}${t.visible ? '' : ' (hidden)'}</span>
-        <span class="ms">${t.ms != null ? t.ms + 'ms' : ''}</span>
+        <span class="ms">${t.ms == null ? '' : t.ms < 1 ? '<1ms' : Math.round(t.ms) + 'ms'}</span>
       </div>
       <div class="tcase-body">
         ${t.visible || t.status !== 'pass' ? `
           <div class="row"><span class="lbl">input</span><span class="val">${esc(t.input)}</span></div>
+          ${t.status === 'tle' ? '' /* the answer was right — only the speed was wrong */ : `
           <div class="row"><span class="lbl">expected</span><span class="val exp">${esc(t.expected)}</span></div>
           ${t.actual !== undefined
-            ? `<div class="row"><span class="lbl">got</span><span class="val act">${esc(t.actual)}</span></div>` : ''}
+            ? `<div class="row"><span class="lbl">got</span><span class="val act">${esc(t.actual)}</span></div>` : ''}`}
           ${t.message ? `<div class="row"><span class="lbl">note</span><span class="val msg">${esc(t.message)}</span></div>` : ''}
           ${t.trace ? `<div class="trace">${esc(Array.isArray(t.trace) ? t.trace.join(' | ') : t.trace)}</div>` : ''}
         ` : '<div style="color:var(--text-faint)">hidden test — passed</div>'}
