@@ -618,7 +618,119 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ------------------------------------------------------ tree traversal
+     Chapter 7: BFS level by level (mode 'levels'), or the right-side view
+     (mode 'right' — the last node of every level). input.root is LeetCode
+     level-order with nulls. */
+  function buildTree(level) {
+    const vals = (level || []).slice(0, 31);
+    if (!vals.length || vals[0] == null) return [];
+    const nodes = [{ id: 0, val: vals[0], depth: 0, parent: null, left: null, right: null }];
+    const queue = [nodes[0]];
+    let i = 1;
+    while (queue.length && i < vals.length) {
+      const nd = queue.shift();
+      for (const side of ['left', 'right']) {
+        if (i < vals.length && vals[i] != null) {
+          const child = { id: nodes.length, val: vals[i], depth: nd.depth + 1, parent: nd.id,
+                          left: null, right: null };
+          nd[side] = child.id;
+          nodes.push(child);
+          queue.push(child);
+        }
+        i++;
+      }
+    }
+    // in-order rank gives each node its own column
+    let rank = 0;
+    const visit = (id) => {
+      if (id == null) return;
+      visit(nodes[id].left);
+      nodes[id].order = rank++;
+      visit(nodes[id].right);
+    };
+    visit(0);
+    return nodes;
+  }
+
+  function treeTraversal({ root, mode }) {
+    const nodes = buildTree(root);
+    const right = mode === 'right';
+    const title = right ? 'right side view' : 'levels so far';
+    const frames = [];
+    const paint = (state, caption) => ({
+      caption,
+      nodes: nodes.map(nd => ({ id: nd.id, val: nd.val, depth: nd.depth, order: nd.order,
+                                parent: nd.parent, state: state(nd) })),
+    });
+    if (!nodes.length) {
+      return [{ tree: paint(() => 'idle', 'tree'), banner: { text: 'root is null → []', tone: 'miss' },
+                side: { title, entries: [] }, note: 'An empty tree has no levels. Return an empty list.' }];
+    }
+
+    const done = new Set();
+    const out = [];
+    let queue = [0];
+    frames.push({
+      tree: paint(nd => nd.id === 0 ? 'inwin' : 'idle', 'tree · queue in cyan'),
+      side: { title, entries: [] },
+      banner: { text: 'queue: [' + nodes[0].val + ']', tone: 'inwin' },
+      note: 'Seed the queue with the root. At the start of every round the queue holds exactly '
+          + 'one whole level — that is what makes the levels separable.',
+    });
+
+    let depth = 0;
+    while (queue.length) {
+      const size = queue.length;
+      const level = [];
+      const next = [];
+      for (let k = 0; k < size; k++) {
+        const id = queue[k];
+        const nd = nodes[id];
+        level.push(nd.val);
+        for (const c of [nd.left, nd.right]) if (c != null) next.push(c);
+        const isLast = k === size - 1;
+        frames.push({
+          tree: paint(x => x.id === id ? 'active'
+                         : done.has(x.id) ? (right && out.some(o => o.id === x.id) ? 'hit' : 'done')
+                         : queue.slice(k + 1).includes(x.id) || next.includes(x.id) ? 'inwin' : 'idle',
+                      `tree · level ${depth} · size ${size}`),
+          side: { title, entries: [...out.map(o => ({ k: right ? o.val : '[' + o.vals.join(',') + ']',
+                                                      tone: 'done' })),
+                                   ...(right ? [] : [{ k: '[' + level.join(',') + ']', tone: 'active' }])] },
+          banner: right && isLast
+            ? { text: `${nd.val} is the last of level ${depth} → visible from the right`, tone: 'hit' }
+            : { text: `pop ${nd.val} (${k + 1} of ${size}) · enqueue its children left, then right`,
+                tone: 'active' },
+          note: right
+            ? (isLast ? `Every other node on this level is hidden behind <b>${nd.val}</b>. `
+                        + (nd.depth > 0 && nodes.filter(z => z.depth === nd.depth).length === 1
+                           && nodes[nd.parent].left === nd.id
+                           ? 'It hangs off a LEFT child — following right pointers alone would miss it.'
+                           : 'Record it.')
+                      : `<b>${nd.val}</b> is not last on its level, so something to its right hides it.`)
+            : `Process exactly <b>${size}</b> node${size > 1 ? 's' : ''} this round — the size `
+              + 'recorded before the loop — so children enqueued now wait for the next round.',
+        });
+        done.add(id);
+        if (right && isLast) out.push({ id, val: nd.val });
+      }
+      if (!right) out.push({ vals: level });
+      queue = next;
+      depth++;
+    }
+    frames.push({
+      tree: paint(x => right ? (out.some(o => o.id === x.id) ? 'hit' : 'done') : 'hit', 'tree'),
+      side: { title, entries: out.map(o => ({ k: right ? o.val : '[' + o.vals.join(',') + ']', tone: 'hit' })) },
+      banner: { text: 'queue empty → done', tone: 'hit' },
+      note: right ? 'The answer is the last node of each level, top to bottom. O(n) time.'
+                  : 'Every node entered and left the queue once: O(n) time, O(width) space.',
+    });
+    return frames;
+  }
+
   return {
+    'tree-traversal': treeTraversal,
     'linked-list': linkedList,
     'binary-search': binarySearch,
     'hash-set-scan': hashSetScan,

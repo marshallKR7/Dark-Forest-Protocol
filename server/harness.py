@@ -99,11 +99,16 @@ def build_tree(vals):
 
 
 def find_tree_node(root, val):
-    if root is None:
-        return None
-    if root.val == val:
-        return root
-    return find_tree_node(root.left, val) or find_tree_node(root.right, val)
+    stack = [root] if root else []
+    while stack:
+        n = stack.pop()
+        if n.val == val:
+            return n
+        if n.right:
+            stack.append(n.right)
+        if n.left:
+            stack.append(n.left)
+    return None
 
 
 def build_graph(adj):
@@ -154,7 +159,19 @@ def poison_random_list(head):
         c = c.next
 
 
-POISONERS = {"graph": poison_graph, "random_list": poison_random_list}
+def poison_tree(root):
+    """Negate every value — see TreeNode.poison on the Java side. Iterative."""
+    stack = [root] if root else []
+    while stack:
+        n = stack.pop()
+        n.val = -n.val
+        if n.left:
+            stack.append(n.left)
+        if n.right:
+            stack.append(n.right)
+
+
+POISONERS = {"graph": poison_graph, "random_list": poison_random_list, "tree": poison_tree}
 
 
 # ------------------------------------------------------------ serialisers

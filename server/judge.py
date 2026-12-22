@@ -144,7 +144,9 @@ def _run_java(spec, tests, code, workdir, timeout):
         return ("", "Java toolchain not found. Install a JDK (so that `javac` and "
                 "`java` exist), then put it on your PATH or set JAVA_HOME and restart. "
                 "Python submissions work without it.", False, True)
-    cls = spec["design_class"] if spec.get("kind") in ("design",) else "Solution"
+    # The file must be named after the class LeetCode's template declares public
+    # (`public class Codec`), or javac refuses it.
+    cls = (spec.get("design_class") or "Solution") if spec.get("kind") in ("design", "roundtrip") else "Solution"
     (workdir / f"{cls}.java").write_text(code, encoding="utf-8")
     spills = {}
     (workdir / "Main.java").write_text(java_runner.generate_main(spec, tests, spills),

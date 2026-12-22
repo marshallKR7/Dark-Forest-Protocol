@@ -36,15 +36,15 @@ with CodeMirror vendored in. The launcher builds the small Java harness on first
 | | |
 |---|---|
 | Chapters | 18, following NeetCode's own topic order |
-| Problems | 150 records, **44 fully authored and playable** (Chapters 1–6) |
-| Test cases | 381 across the authored problems, including stress cases |
+| Problems | 150 records, **59 fully authored and playable** (Chapters 1–7) |
+| Test cases | 501 across the authored problems, including stress cases |
 | Languages | Java 17 (default) and Python 3.13 |
 | Dependencies | **none** — Python stdlib + vendored CodeMirror |
 | Network | never needed after setup |
 
-Chapters 7–18 are visible on the map with their story hooks. Their problems are
+Chapters 8–18 are visible on the map with their story hooks. Their problems are
 marked *awaiting transmission* and link out to NeetCode, and they deliberately do
-**not** block progress — clearing Chapter 3 opens what follows regardless.
+**not** block progress — clearing the last authored chapter opens what follows regardless.
 
 ---
 
@@ -228,6 +228,19 @@ LeetCode names both the random-pointer node and the graph node `Node`. Problems
 declare `"node_class": "random"` and the judge compiles LeetCode's exact `Node`
 definition beside the solution, so a pasted LeetCode answer runs unchanged in
 both languages.
+
+Trees (Chapter 7) go up to 10^5 nodes and may be fully skewed, so:
+
+- Big trees spill to a level-order side file (`Bulk.tree`), like big arrays.
+- A recursive DFS is legal at that depth in both languages: Java runs with
+  `-Xss64m`, and the Python runner executes in a thread with a 255 MiB stack and a
+  raised recursion limit (Windows rejects 256 MiB or more).
+- `"ret": "tree_val"` reports a node returned from inside the input (an LCA) by
+  its value, as LeetCode prints it.
+- Serialize/Deserialize runs each step on a fresh `Codec` and then poisons the
+  original tree (`"fresh_instances"`, `"alias_probe": "tree"`), so stashing the
+  input in a field and handing it back fails.
+- `"root.nodes"` limits count real nodes, not the `null` holes in level order.
 
 ---
 

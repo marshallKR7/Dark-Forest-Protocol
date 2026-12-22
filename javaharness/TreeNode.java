@@ -30,11 +30,33 @@ public class TreeNode {
         return root;
     }
 
+    /**
+     * Negates every value in the tree. Run on the ORIGINAL after a roundtrip, so a
+     * "deserialised" tree that is really the original (stashed in a field by
+     * serialize) shows the poisoned values and fails. Iterative: test trees can be
+     * deep enough to overflow a recursive walk.
+     */
+    public static void poison(TreeNode root) {
+        Deque<TreeNode> st = new ArrayDeque<>();
+        if (root != null) st.push(root);
+        while (!st.isEmpty()) {
+            TreeNode n = st.pop();
+            n.val = -n.val;
+            if (n.left != null) st.push(n.left);
+            if (n.right != null) st.push(n.right);
+        }
+    }
+
     /** Finds the node holding val — for problems whose args are node references. */
     public static TreeNode find(TreeNode root, int val) {
-        if (root == null) return null;
-        if (root.val == val) return root;
-        TreeNode l = find(root.left, val);
-        return l != null ? l : find(root.right, val);
+        Deque<TreeNode> st = new ArrayDeque<>();
+        if (root != null) st.push(root);
+        while (!st.isEmpty()) {
+            TreeNode n = st.pop();
+            if (n.val == val) return n;
+            if (n.right != null) st.push(n.right);
+            if (n.left != null) st.push(n.left);
+        }
+        return null;
     }
 }

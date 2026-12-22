@@ -58,6 +58,8 @@ NODE_RETS = {"linked", "tree", "graph", "random_list"}
 
 def ser_ret(spec, value):
     """An empty list/tree is [] in LeetCode's notation, never null."""
+    if spec.get("ret") == "tree_val":
+        return None if value is None else value.val
     if value is None and spec.get("ret") in NODE_RETS:
         return []
     return serialize(value)
@@ -106,12 +108,23 @@ def run_design(mod, spec, test):
 
 
 def run_roundtrip(mod, spec, test):
-    """encode->decode style: each step consumes the previous step's output."""
+    """encode->decode style: each step consumes the previous step's output.
+
+    The first argument is built from its declared type (a tree arrives as a
+    TreeNode, not a level-order list). With fresh_instances each step gets its own
+    object, as on LeetCode; with an alias probe the ORIGINAL is poisoned after the
+    chain, so returning the stashed original instead of a rebuilt copy fails.
+    """
     cls = mod[spec.get("design_class", "Solution")]
-    obj = cls()
-    val = test["in"][spec["args"][0]]
+    fresh = spec.get("fresh_instances")
+    obj = None if fresh else cls()
+    original = make_args(spec, test)[0]
+    val = original
     for method in spec["chain"]:
-        val = getattr(obj, method)(val)
+        val = getattr(cls() if fresh else obj, method)(val)
+    probe = spec.get("alias_probe")
+    if probe:
+        POISONERS[probe](original)
     return ser_ret(spec, val)
 
 
@@ -150,5 +163,20 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.setrecursionlimit(20000)
-    main()
+    # Tree and graph problems recurse as deep as the input: a 10^5-node skewed
+    # tree is legal here, and Java (-Xss64m) handles it. Python needs both a high
+    # recursion limit and a C stack large enough to honour it, and the main
+    # thread's stack is fixed by the OS — so run in a thread whose stack we size.
+    import threading
+    sys.setrecursionlimit(1_000_000)
+    # Windows rejects any size >= 256 MiB (CPython thread_nt.h checks
+    # size < 0x10000000), so stay under it, and step down if a platform refuses.
+    for mib in (255, 128, 64):
+        try:
+            threading.stack_size(mib * 1024 * 1024)
+            break
+        except (ValueError, RuntimeError):
+            continue
+    worker = threading.Thread(target=main)
+    worker.start()
+    worker.join()

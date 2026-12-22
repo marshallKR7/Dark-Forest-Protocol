@@ -145,6 +145,17 @@ public final class Bulk {
         return out;
     }
 
+    /** A tree in LeetCode level-order: comma-separated, 'null' for holes. */
+    public static TreeNode tree(String name) {
+        String[] parts = split(read(name));
+        Integer[] vals = new Integer[parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            String t = parts[i].strip();
+            vals[i] = t.equals("null") ? null : Integer.valueOf(t);
+        }
+        return TreeNode.build(vals);
+    }
+
     public static List<Integer> intList(String name) {
         List<Integer> out = new ArrayList<>();
         for (int v : ints(name)) out.add(v);

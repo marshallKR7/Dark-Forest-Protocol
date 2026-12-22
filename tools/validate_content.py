@@ -60,6 +60,7 @@ def check_limits(problem, errors):
     matrix and a rotated array all shipped or nearly shipped out-of-range data),
     so the constraints are also declared as data and verified here:
       "x.length": [lo, hi]   length of argument x
+      "x.nodes":  [lo, hi]   non-null entries of a level-order tree x
       "x[i]":     [lo, hi]   every scalar inside x (nested lists flattened)
       "x":        [lo, hi]   a scalar argument
     """
@@ -69,7 +70,14 @@ def check_limits(problem, errors):
             args = t.get("in")
             if not isinstance(args, dict):
                 continue
-            if key.endswith(".length"):
+            if key.endswith(".nodes"):
+                # a level-order tree: count real nodes, not the null holes
+                v = args.get(key[:-len(".nodes")])
+                if v is not None:
+                    count = sum(1 for x in v if x is not None)
+                    if not lo <= count <= hi:
+                        errors.append(f"{pid}: test {ti} has {key} = {count}, outside [{lo}, {hi}]")
+            elif key.endswith(".length"):
                 v = args.get(key[:-len(".length")])
                 if v is not None and not lo <= len(v) <= hi:
                     errors.append(f"{pid}: test {ti} has {key} = {len(v)}, outside [{lo}, {hi}]")

@@ -58,6 +58,7 @@ def _boxed_int(v):
 SPILL_THRESHOLD = 1200
 
 BULK_READER = {
+    "tree": "Bulk.tree",
     "string": "Bulk.text",
     "int[]": "Bulk.ints", "long[]": "Bulk.longs", "double[]": "Bulk.doubles",
     "string[]": "Bulk.strings", "int[][]": "Bulk.intGrid", "char[][]": "Bulk.charGrid",
@@ -90,6 +91,8 @@ def _spill_body(type_name, v):
     """Flat on-disk form for one bulk argument."""
     if type_name == "string":
         return v
+    if type_name == "tree":
+        return ",".join("null" if x is None else str(x) for x in v)
     if type_name in ("int[]", "long[]", "double[]", "List<Integer>", "linked"):
         return ",".join(str(x) for x in v)
     if type_name == "int[][]":
@@ -244,8 +247,15 @@ def _args_block(spec, test, indent="            ", spills=None, tid=0):
     """
     types = spec.get("arg_types", {})
     raw = test.get("in", {})
+    refs = spec.get("ref_args") or {}
     lines, names = [], []
     for name in spec.get("args", []):
+        if name in refs:
+            # A reference INTO another argument (LCA's p and q point at nodes of
+            # root): keep its place in the call order, declare it once the
+            # structure it points into exists — see the ref_args loop below.
+            names.append(name)
+            continue
         t = types.get(name)
         if t is None:
             raise KeyError(f"arg {name!r} has no arg_type")
@@ -329,14 +339,21 @@ def _test_method(spec, test, i, spills=None):
     elif kind == "roundtrip":
         decls, order = _args_block(spec, test, spills=spills, tid=i)
         cls = spec.get("design_class", "Solution")
+        fresh = spec.get("fresh_instances")
         body.append(decls)
-        body.append(f"            {cls} __dfSol = new {cls}();")
+        if not fresh:
+            body.append(f"            {cls} __dfSol = new {cls}();")
         body.append("            long __dfT = System.nanoTime();")
         prev = order[0]
         for step, method in enumerate(spec["chain"]):
-            body.append(f"            var __dfV{step} = __dfSol.{method}({prev});")
+            # LeetCode runs each step on a separate instance, so state kept in a
+            # field between serialize and deserialize cannot carry the answer.
+            target = f"new {cls}()" if fresh else "__dfSol"
+            body.append(f"            var __dfV{step} = {target}.{method}({prev});")
             prev = f"__dfV{step}"
         body.append("            double __dfMs = (System.nanoTime() - __dfT) / 1e6;")
+        if spec.get("alias_probe") == "tree":
+            body.append(f"            TreeNode.poison({order[0]});")
         body.append(_emit(i, prev, "__dfMs", spec))
 
     else:
@@ -360,9 +377,14 @@ def _test_method(spec, test, i, spills=None):
                 cls = {"graph": "GraphNode", "random_list": "RandomNode"}[probe]
                 body.append(f"            {cls}.poison({target});")
             body.append("            double __dfMs = (System.nanoTime() - __dfT) / 1e6;")
-            result = ("__serRandom(__dfR)"
-                      if spec.get("ret") == "random_list" and spec.get("node_class") == "random"
-                      else "__dfR")
+            if spec.get("ret") == "random_list" and spec.get("node_class") == "random":
+                result = "__serRandom(__dfR)"
+            elif spec.get("ret") == "tree_val":
+                # A node returned from inside the input tree (e.g. an LCA) is
+                # reported by value, as LeetCode prints it — not as a subtree.
+                result = "(__dfR == null ? null : (Object) __dfR.val)"
+            else:
+                result = "__dfR"
             body.append(_emit(i, result, "__dfMs", spec))
 
     body += [
