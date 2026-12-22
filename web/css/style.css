@@ -475,7 +475,7 @@ a:hover { text-decoration: underline; }
 .tcase.open .tcase-body { display: block; padding-top: 10px; }
 .tcase-body .row { display: flex; gap: 10px; margin-bottom: 5px; align-items: flex-start; }
 .tcase-body .lbl { color: var(--text-faint); min-width: 68px; flex: none; }
-.tcase-body .val { color: var(--text); word-break: break-all; flex: 1; }
+.tcase-body .val { color: var(--text); word-break: break-all; white-space: pre-wrap; flex: 1; }
 .tcase-body .val.exp { color: var(--green); }
 .tcase-body .val.act { color: var(--red); }
 .tcase-body .msg { color: var(--medium); }

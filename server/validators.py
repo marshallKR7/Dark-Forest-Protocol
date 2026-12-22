@@ -82,21 +82,26 @@ def n_queens_boards(expected, actual, test):
 
 
 def k_closest_points(expected, actual, test):
-    """Ties at the k-th distance make any of them correct."""
+    """Ties at the k-th distance make any of them correct.
+
+    The answer must be k of the given points (as a multiset), and its distances
+    must be exactly the k smallest distances. Checking only "every returned
+    point is within the k-th distance" would accept [2, 2] for distances
+    [1, 2, 2] with k = 2 — dropping the nearest point.
+    """
+    from collections import Counter
     k = test.get("in", {}).get("k", len(expected))
-    pts = test.get("in", {}).get("points", [])
+    pts = [tuple(p) for p in test.get("in", {}).get("points", [])]
     if not isinstance(actual, list) or len(actual) != k:
         return False
-    allowed = [tuple(p) for p in pts]
-    got = [tuple(p) for p in actual]
-    for p in got:
-        if p not in allowed:
-            return False
-    if len(set(got)) != len(got) and len(set(allowed)) == len(allowed):
+    try:
+        got = [tuple(p) for p in actual]
+    except TypeError:
+        return False
+    if any(len(p) != 2 for p in got) or Counter(got) - Counter(pts):
         return False
     d = lambda p: p[0] * p[0] + p[1] * p[1]
-    cutoff = sorted(d(p) for p in allowed)[k - 1] if k else 0
-    return all(d(p) <= cutoff for p in got)
+    return sorted(map(d, got)) == sorted(map(d, pts))[:k]
 
 
 def median_stream(expected, actual, test):

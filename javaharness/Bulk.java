@@ -78,6 +78,13 @@ public final class Bulk {
         return out;
     }
 
+    /** One escaped line holding every char — Task Scheduler's tasks, say. */
+    public static char[] chars(String name) {
+        String body = read(name);
+        if (body.endsWith("\n")) body = body.substring(0, body.length() - 1);
+        return unescape(body).toCharArray();
+    }
+
     /** The entire file as one String — for inputs past javac's 64KB literal cap. */
     public static String text(String name) {
         return read(name);

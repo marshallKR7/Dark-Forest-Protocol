@@ -36,13 +36,13 @@ with CodeMirror vendored in. The launcher builds the small Java harness on first
 | | |
 |---|---|
 | Chapters | 18, following NeetCode's own topic order |
-| Problems | 150 records, **59 fully authored and playable** (Chapters 1–7) |
-| Test cases | 501 across the authored problems, including stress cases |
+| Problems | 150 records, **66 fully authored and playable** (Chapters 1–8) |
+| Test cases | 573 across the authored problems, including stress cases |
 | Languages | Java 17 (default) and Python 3.13 |
 | Dependencies | **none** — Python stdlib + vendored CodeMirror |
 | Network | never needed after setup |
 
-Chapters 8–18 are visible on the map with their story hooks. Their problems are
+Chapters 9–18 are visible on the map with their story hooks. Their problems are
 marked *awaiting transmission* and link out to NeetCode, and they deliberately do
 **not** block progress — clearing the last authored chapter opens what follows regardless.
 
@@ -241,6 +241,9 @@ Trees (Chapter 7) go up to 10^5 nodes and may be fully skewed, so:
   original tree (`"fresh_instances"`, `"alias_probe": "tree"`), so stashing the
   input in a field and handing it back fails.
 - `"root.nodes"` limits count real nodes, not the `null` holes in level order.
+
+A failing design test (Chapters 4–8) shows both of LeetCode's input lines — the op
+names and each op's arguments — so a hidden failure can be replayed by hand.
 
 ---
 

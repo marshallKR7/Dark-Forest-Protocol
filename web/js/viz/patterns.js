@@ -729,7 +729,129 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ---------------------------------------------------------------- heap
+     Chapter 8. Array-backed binary heap drawn as the complete tree it is.
+     input.stones → Last Stone Weight (max-heap, smash the two heaviest);
+     input.k/nums/adds → Kth Largest in a Stream (min-heap capped at k). */
+  function heapTree(a, state, caption) {
+    const n = a.length;
+    let rank = 0;
+    const order = new Array(n);
+    const visit = (i) => {            // in-order over the implicit tree = column
+      if (i >= n) return;
+      visit(2 * i + 1);
+      order[i] = rank++;
+      visit(2 * i + 2);
+    };
+    visit(0);
+    return {
+      caption,
+      nodes: a.map((v, i) => ({ id: i, val: v, depth: Math.floor(Math.log2(i + 1)),
+                                order: order[i], parent: i ? (i - 1) >> 1 : null, state: state(i) })),
+    };
+  }
+
+  function makeHeap(less) {
+    const a = [];
+    const swap = (i, j) => { const t = a[i]; a[i] = a[j]; a[j] = t; };
+    return {
+      a,
+      push(v) {
+        a.push(v);
+        let i = a.length - 1;
+        while (i && less(a[i], a[(i - 1) >> 1])) { swap(i, (i - 1) >> 1); i = (i - 1) >> 1; }
+        return i;
+      },
+      pop() {
+        const top = a[0], last = a.pop();
+        if (a.length) {
+          a[0] = last;
+          let i = 0;
+          for (;;) {
+            const l = 2 * i + 1, r = l + 1;
+            let m = i;
+            if (l < a.length && less(a[l], a[m])) m = l;
+            if (r < a.length && less(a[r], a[m])) m = r;
+            if (m === i) break;
+            swap(i, m);
+            i = m;
+          }
+        }
+        return top;
+      },
+    };
+  }
+
+  function heapPattern(input) {
+    return input.stones ? stoneHeap(input.stones.slice(0, 12)) : kthStream(input);
+  }
+
+  function stoneHeap(stones) {
+    const h = makeHeap((x, y) => x > y);
+    const frames = [];
+    const log = [];
+    const frame = (state, banner, note, caption) => frames.push({
+      tree: heapTree(h.a, state, caption || 'max-heap'),
+      row: row(h.a.map((v, i) => cell(v, state(i))), 'heap array'),
+      side: { title: 'collisions', entries: log.map(k => ({ k, tone: 'done' })) },
+      banner, note,
+    });
+    stones.forEach(v => h.push(v));
+    frame(i => (i === 0 ? 'active' : 'idle'), { text: `heapified ${stones.length} stones`, tone: 'note' },
+          'Put every stone in a max-heap: the heaviest is always at the root, found in O(1) '
+          + 'and removed in O(log n).');
+    while (h.a.length > 1) {
+      const y = h.pop(), x = h.pop();
+      const d = y - x;
+      let at = -1;
+      if (d) at = h.push(d);
+      log.push(d ? `${y} vs ${x} → ${d}` : `${y} vs ${x} → both gone`);
+      frame(i => (i === at ? 'hit' : i === 0 ? 'active' : 'idle'),
+            { text: d ? `smash ${y} and ${x} → push back ${d}` : `smash ${y} and ${x} → equal, both destroyed`,
+              tone: d ? 'active' : 'miss' },
+            `Pop the two heaviest, <b>${y}</b> and <b>${x}</b>. `
+            + (d ? `The survivor weighs ${y} − ${x} = <b>${d}</b>; push it back and the heap re-sorts itself.`
+                 : 'They are equal, so nothing goes back.'));
+    }
+    const ans = h.a.length ? h.a[0] : 0;
+    frame(() => 'hit', { text: `${h.a.length ? 'one stone left' : 'no stones left'} → ${ans}`, tone: 'hit' },
+          `Return <b>${ans}</b>. Each collision is O(log n), so the whole simulation is O(n log n).`);
+    return frames;
+  }
+
+  function kthStream({ k, nums, adds }) {
+    const h = makeHeap((x, y) => x < y);
+    const frames = [];
+    const answers = [];
+    const frame = (state, banner, note) => frames.push({
+      tree: heapTree(h.a, state, `min-heap · capped at k = ${k}`),
+      row: row(h.a.map((v, i) => cell(v, state(i))), 'heap array'),
+      side: { title: 'add() returns', entries: answers.map(v => ({ k: v, tone: 'done' })) },
+      banner, note,
+    });
+    (nums || []).forEach(v => { h.push(v); if (h.a.length > k) h.pop(); });
+    frame(i => (i === 0 ? 'hit' : 'idle'),
+          { text: `keep only the ${k} largest seen so far`, tone: 'note' },
+          `Load the initial values, dropping the smallest whenever the heap grows past <b>${k}</b>. `
+          + 'What remains is the top k — and its minimum, the root, is the kth largest.');
+    for (const v of (adds || []).slice(0, 8)) {
+      const at = h.push(v);
+      const evicted = h.a.length > k ? h.pop() : null;
+      answers.push(h.a[0]);
+      frame(i => (i === 0 ? 'hit' : evicted === null && i === at ? 'active' : 'idle'),
+            { text: evicted === null ? `add(${v}) → ${h.a[0]}` : `add(${v}) · evict ${evicted} → ${h.a[0]}`,
+              tone: evicted === v ? 'miss' : 'active' },
+            evicted === v
+              ? `<b>${v}</b> is smaller than everything in the top ${k}, so it is evicted at once. `
+                + `The answer stays <b>${h.a[0]}</b>.`
+              : `Push <b>${v}</b>${evicted === null ? '' : `, then pop the smallest (<b>${evicted}</b>) to keep `
+                + `exactly ${k}`}. The root, <b>${h.a[0]}</b>, is the kth largest. O(log k) per add.`);
+    }
+    return frames;
+  }
+
   return {
+    'heap': heapPattern,
     'tree-traversal': treeTraversal,
     'linked-list': linkedList,
     'binary-search': binarySearch,

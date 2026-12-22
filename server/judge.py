@@ -96,6 +96,14 @@ def _clip(v):
     return s if len(s) <= MAX_SHOWN else s[:MAX_SHOWN] + f"… (+{len(s) - MAX_SHOWN} chars)"
 
 
+def _shown_input(test):
+    """A function test shows its args; a design test shows LeetCode's two lines —
+    the op names, then each op's arguments. Op names alone hide every value."""
+    if "ops" in test:
+        return _clip(test["ops"]) + "\n" + _clip(test.get("args", []))
+    return _clip(test.get("in", {}))
+
+
 def _parse_lines(text):
     out = {}
     fatal = None
@@ -224,7 +232,7 @@ def judge(spec, tests, code, lang="java", visible_only=False):
         for i, test in enumerate(suite):
             rec = records.get(i)
             row = {"i": i, "visible": bool(test.get("visible")),
-                   "input": _clip(test.get("in", test.get("ops", {}))),
+                   "input": _shown_input(test),
                    "expected": _clip(test.get("out"))}
             if rec is None:
                 row["status"] = "timeout" if timed_out else "no_output"

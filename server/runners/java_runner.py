@@ -62,6 +62,7 @@ BULK_READER = {
     "string": "Bulk.text",
     "int[]": "Bulk.ints", "long[]": "Bulk.longs", "double[]": "Bulk.doubles",
     "string[]": "Bulk.strings", "int[][]": "Bulk.intGrid", "char[][]": "Bulk.charGrid",
+    "char[]": "Bulk.chars",
     "List<Integer>": "Bulk.intList", "List<String>": "Bulk.stringList",
     "linked": "Bulk.list",
 }
@@ -101,6 +102,8 @@ def _spill_body(type_name, v):
         return "\n".join(_esc_line(x) for x in v)
     if type_name == "char[][]":
         return "\n".join(_esc_line("".join(row)) for row in v)
+    if type_name == "char[]":
+        return _esc_line("".join(v))
     raise KeyError(type_name)
 
 
