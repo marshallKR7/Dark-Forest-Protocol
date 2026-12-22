@@ -181,6 +181,10 @@
         "timeout": {
           "java": 8,
           "python": 8
+        },
+        "time_limit_ms": {
+          "java": 20,
+          "python": 1500
         }
       },
       "tests": [
@@ -246,7 +250,8 @@
         "nums": [2,7,11,15],
         "target": 9
       },
-      "wrong_note": "Returns 0-indexed positions, ignoring the problem's 1-indexed requirement."
+      "wrong_note": "Returns 0-indexed positions, ignoring the problem's 1-indexed requirement.",
+      "slow_note": "Correct O(n^2) pair search that ignores the sorted order."
     },
     {
       "id": "3sum",
@@ -300,6 +305,10 @@
         "timeout": {
           "java": 12,
           "python": 12
+        },
+        "time_limit_ms": {
+          "java": 200,
+          "python": 1500
         }
       },
       "tests": [
@@ -381,7 +390,8 @@
         "space": "O(1)"
       },
       "viz_input": null,
-      "wrong_note": "Skips the inner duplicate advance, so [0,0,0,0] reports [0,0,0] twice."
+      "wrong_note": "Skips the inner duplicate advance, so [0,0,0,0] reports [0,0,0] twice.",
+      "slow_note": "Correct O(n^3) triple loop with a set for de-duplication."
     },
     {
       "id": "container-with-most-water",
@@ -430,6 +440,10 @@
         "timeout": {
           "java": 10,
           "python": 10
+        },
+        "time_limit_ms": {
+          "java": 100,
+          "python": 1500
         }
       },
       "tests": [
@@ -490,7 +504,8 @@
         "space": "O(1)"
       },
       "viz_input": null,
-      "wrong_note": "Moves the taller pointer, which discards width without ever raising the limiting height \u2014 [4,3,2,1,4] returns 4 instead of 16."
+      "wrong_note": "Moves the taller pointer, which discards width without ever raising the limiting height \u2014 [4,3,2,1,4] returns 4 instead of 16.",
+      "slow_note": "Correct O(n^2): tries every pair of lines."
     },
     {
       "id": "trapping-rain-water",
@@ -539,6 +554,10 @@
         "timeout": {
           "java": 10,
           "python": 10
+        },
+        "time_limit_ms": {
+          "java": 25,
+          "python": 1500
         }
       },
       "tests": [
@@ -605,7 +624,8 @@
         "space": "O(1)"
       },
       "viz_input": null,
-      "wrong_note": "Uses the global maximum as the bound for every column instead of the per-side maxima, so [4,2,0,3,2,5] returns 14 instead of 9."
+      "wrong_note": "Uses the global maximum as the bound for every column instead of the per-side maxima, so [4,2,0,3,2,5] returns 14 instead of 9.",
+      "slow_note": "Correct O(n^2): rescans left and right maxima for every column."
     }
   ],
   "cinematic": {

@@ -45,6 +45,7 @@ MISSIONS = [
    "kind": "function", "entry": "containsDuplicate",
    "args": ["nums"], "arg_types": {"nums": "int[]"},
    "compare": "exact", "timeout": {"java": 8, "python": 8},
+   "time_limit_ms": {"java": 60, "python": 1500},
  },
  "tests": [
    {"in": {"nums": [1, 2, 3, 1]}, "out": True, "visible": True},
@@ -86,6 +87,17 @@ class Solution {
                 return True
             seen.add(n)
         return False""",
+ },
+ "slow": {
+   "note": 'Correct O(n^2) pairwise comparison; must be too slow on the 60k/90k stress cases.',
+   "java": """class Solution {
+    public boolean containsDuplicate(int[] nums) {
+        for (int i = 0; i < nums.length; i++)
+            for (int j = i + 1; j < nums.length; j++)
+                if (nums[i] == nums[j]) return true;
+        return false;
+    }
+}""",
  },
  "wrong": {
    "note": "Compares only adjacent elements, so it misses duplicates that are not neighbours.",
@@ -225,7 +237,7 @@ class Solution {
      {"input": "nums = [3,2,4], target = 6", "output": "[1,2]", "explain": None},
      {"input": "nums = [3,3], target = 6", "output": "[0,1]", "explain": None},
    ],
-   "constraints": ["2 <= nums.length <= 10^4", "-10^9 <= nums[i] <= 10^9",
+   "constraints": ["2 <= nums.length <= 6 * 10^4", "-10^9 <= nums[i] <= 10^9",
                    "-10^9 <= target <= 10^9", "Exactly one valid answer exists"],
  },
  "starters": {
@@ -236,6 +248,7 @@ class Solution {
    "kind": "function", "entry": "twoSum",
    "args": ["nums", "target"], "arg_types": {"nums": "int[]", "target": "int"},
    "compare": "unordered", "timeout": {"java": 8, "python": 8},
+   "time_limit_ms": {"java": 50, "python": 1500},
  },
  "tests": [
    {"in": {"nums": [2, 7, 11, 15], "target": 9}, "out": [0, 1], "visible": True},
@@ -280,6 +293,17 @@ class Solution {
                 return [seen[target - n], i]
             seen[n] = i
         return []""",
+ },
+ "slow": {
+   "note": 'Correct O(n^2) pair search; the matching pair sits at the very end of 60k readings.',
+   "java": """class Solution {
+    public int[] twoSum(int[] nums, int target) {
+        for (int i = 0; i < nums.length; i++)
+            for (int j = i + 1; j < nums.length; j++)
+                if (nums[i] + nums[j] == target) return new int[]{i, j};
+        return new int[0];
+    }
+}""",
  },
  "wrong": {
    "note": "Inserts before checking, so an element can pair with itself: "

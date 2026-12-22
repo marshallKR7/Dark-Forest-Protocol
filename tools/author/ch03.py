@@ -159,6 +159,7 @@ MISSIONS = [
    "kind": "function", "entry": "maxProfit",
    "args": ["prices"], "arg_types": {"prices": "int[]"},
    "compare": "exact", "timeout": {"java": 10, "python": 10},
+   "time_limit_ms": {"java": 100, "python": 1500},
  },
  "tests": [
    {"in": {"prices": [7, 1, 5, 3, 6, 4]}, "out": 5, "visible": True},
@@ -201,6 +202,18 @@ MISSIONS = [
             low = min(low, p)
             best = max(best, p - low)
         return best""",
+ },
+ "slow": {
+   "note": 'Correct O(n^2): tries every buy/sell pair.',
+   "java": """class Solution {
+    public int maxProfit(int[] prices) {
+        int best = 0;
+        for (int i = 0; i < prices.length; i++)
+            for (int j = i + 1; j < prices.length; j++)
+                best = Math.max(best, prices[j] - prices[i]);
+        return best;
+    }
+}""",
  },
  "wrong": {
    "note": "Returns max minus min without checking order, so a falling series like "
@@ -372,6 +385,7 @@ class Solution {
    "kind": "function", "entry": "characterReplacement",
    "args": ["s", "k"], "arg_types": {"s": "string", "k": "int"},
    "compare": "exact", "timeout": {"java": 10, "python": 10},
+   "time_limit_ms": {"java": 100, "python": 1500},
  },
  "tests": [
    {"in": {"s": "ABAB", "k": 2}, "out": 4, "visible": True},
@@ -421,6 +435,23 @@ class Solution {
                 lo += 1
             best = max(best, hi - lo + 1)
         return best""",
+ },
+ "slow": {
+   "note": 'Correct O(n^2): grows a window from every start with fresh counts.',
+   "java": """class Solution {
+    public int characterReplacement(String s, int k) {
+        int best = 0, n = s.length();
+        for (int i = 0; i < n; i++) {
+            int[] cnt = new int[26];
+            int mx = 0;
+            for (int j = i; j < n; j++) {
+                mx = Math.max(mx, ++cnt[s.charAt(j) - 'A']);
+                if (j - i + 1 - mx <= k) best = Math.max(best, j - i + 1);
+            }
+        }
+        return best;
+    }
+}""",
  },
  "wrong": {
    "note": "Compares window length against k directly instead of length minus the most "
@@ -610,6 +641,7 @@ class Solution {
    "kind": "function", "entry": "minWindow",
    "args": ["s", "t"], "arg_types": {"s": "string", "t": "string"},
    "compare": "exact", "timeout": {"java": 12, "python": 12},
+   "time_limit_ms": {"java": 100, "python": 1500},
  },
  "tests": [
    {"in": {"s": "ADOBECODEBANC", "t": "ABC"}, "out": "BANC", "visible": True},
@@ -682,6 +714,30 @@ class Solution {
                 lo += 1
         return "" if best[0] == float("inf") else s[best[1]:best[1] + best[0]]""",
  },
+ "slow": {
+   "note": 'Correct O(n^2): restarts the scan from every left edge.',
+   "java": """class Solution {
+    public String minWindow(String s, String t) {
+        int[] need = new int[128];
+        for (char c : t.toCharArray()) need[c]++;
+        int bestLen = Integer.MAX_VALUE, bestLo = 0;
+        for (int lo = 0; lo < s.length(); lo++) {
+            int[] have = new int[128];
+            int missing = t.length();
+            for (int hi = lo; hi < s.length(); hi++) {
+                char c = s.charAt(hi);
+                if (have[c] < need[c]) missing--;
+                have[c]++;
+                if (missing == 0) {
+                    if (hi - lo + 1 < bestLen) { bestLen = hi - lo + 1; bestLo = lo; }
+                    break;
+                }
+            }
+        }
+        return bestLen == Integer.MAX_VALUE ? "" : s.substring(bestLo, bestLo + bestLen);
+    }
+}""",
+ },
  "wrong": {
    "note": "Treats t as a set, ignoring duplicate requirements, so s=\"a\", t=\"aa\" "
            "returns \"a\" instead of \"\".",
@@ -748,6 +804,7 @@ class Solution {
    "kind": "function", "entry": "maxSlidingWindow",
    "args": ["nums", "k"], "arg_types": {"nums": "int[]", "k": "int"},
    "compare": "exact", "timeout": {"java": 12, "python": 12},
+   "time_limit_ms": {"java": 150, "python": 1500},
  },
  "tests": [
    {"in": {"nums": [1, 3, -1, -3, 5, 3, 6, 7], "k": 3},
@@ -760,6 +817,9 @@ class Solution {
    {"in": {"nums": [1, 2, 3, 4, 5], "k": 5}, "out": [5]},
    # Stress: 100k readings, window 500. O(n*k) is 5e7 comparisons plus overhead.
    {"in": {"nums": SLIDE_BIG, "k": 500}, "out": sliding_max(SLIDE_BIG, 500)},
+   # k = 500 is only 5e7 steps for O(n*k) — indistinguishable from O(n) by any
+   # timer. k = 50000 makes a rescanning solution do 2.5e9.
+   {"in": {"nums": SLIDE_BIG, "k": 50000}, "out": sliding_max(SLIDE_BIG, 50000)},
  ],
  "hints": [
    "A heap gives O(n log k) and is a perfectly respectable answer. O(n) needs a different "
@@ -808,6 +868,21 @@ class Solution:
             if i >= k - 1:
                 out.append(nums[dq[0]])
         return out""",
+ },
+ "slow": {
+   "note": 'Correct O(n*k): rescans every window; dies on the k=50000 case.',
+   "java": """class Solution {
+    public int[] maxSlidingWindow(int[] nums, int k) {
+        int n = nums.length;
+        int[] out = new int[n - k + 1];
+        for (int i = 0; i + k <= n; i++) {
+            int m = Integer.MIN_VALUE;
+            for (int j = i; j < i + k; j++) m = Math.max(m, nums[j]);
+            out[i] = m;
+        }
+        return out;
+    }
+}""",
  },
  "wrong": {
    "note": "Never evicts indices that have fallen out of the window, so a stale maximum "

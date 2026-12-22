@@ -167,6 +167,7 @@ MISSIONS = [
    "kind": "function", "entry": "twoSum",
    "args": ["numbers", "target"], "arg_types": {"numbers": "int[]", "target": "int"},
    "compare": "exact", "timeout": {"java": 8, "python": 8},
+   "time_limit_ms": {"java": 20, "python": 1500},
  },
  "tests": [
    {"in": {"numbers": [2, 7, 11, 15], "target": 9}, "out": [1, 2], "visible": True},
@@ -215,6 +216,17 @@ MISSIONS = [
             else:
                 r -= 1
         return []""",
+ },
+ "slow": {
+   "note": 'Correct O(n^2) pair search that ignores the sorted order.',
+   "java": """class Solution {
+    public int[] twoSum(int[] numbers, int target) {
+        for (int i = 0; i < numbers.length; i++)
+            for (int j = i + 1; j < numbers.length; j++)
+                if (numbers[i] + numbers[j] == target) return new int[]{i + 1, j + 1};
+        return new int[0];
+    }
+}""",
  },
  "wrong": {
    "note": "Returns 0-indexed positions, ignoring the problem's 1-indexed requirement.",
@@ -275,6 +287,7 @@ MISSIONS = [
    "kind": "function", "entry": "threeSum",
    "args": ["nums"], "arg_types": {"nums": "int[]"},
    "compare": "unordered_deep", "timeout": {"java": 12, "python": 12},
+   "time_limit_ms": {"java": 200, "python": 1500},
  },
  "tests": [
    {"in": {"nums": [-1, 0, 1, 2, -1, -4]}, "out": [[-1, -1, 2], [-1, 0, 1]], "visible": True},
@@ -356,6 +369,24 @@ class Solution {
                     r -= 1
         return out""",
  },
+ "slow": {
+   "note": 'Correct O(n^3) triple loop with a set for de-duplication.',
+   "java": """import java.util.*;
+
+class Solution {
+    public List<List<Integer>> threeSum(int[] nums) {
+        Arrays.sort(nums);
+        Set<List<Integer>> seen = new HashSet<>();
+        int n = nums.length;
+        for (int i = 0; i < n; i++)
+            for (int j = i + 1; j < n; j++)
+                for (int k = j + 1; k < n; k++)
+                    if (nums[i] + nums[j] + nums[k] == 0)
+                        seen.add(Arrays.asList(nums[i], nums[j], nums[k]));
+        return new ArrayList<>(seen);
+    }
+}""",
+ },
  "wrong": {
    "note": "Skips the inner duplicate advance, so [0,0,0,0] reports [0,0,0] twice.",
    "java": """import java.util.*;
@@ -425,6 +456,7 @@ class Solution {
    "kind": "function", "entry": "maxArea",
    "args": ["height"], "arg_types": {"height": "int[]"},
    "compare": "exact", "timeout": {"java": 10, "python": 10},
+   "time_limit_ms": {"java": 100, "python": 1500},
  },
  "tests": [
    {"in": {"height": [1, 8, 6, 2, 5, 4, 8, 3, 7]}, "out": 49, "visible": True},
@@ -472,6 +504,18 @@ class Solution {
             else:
                 r -= 1
         return best""",
+ },
+ "slow": {
+   "note": 'Correct O(n^2): tries every pair of lines.',
+   "java": """class Solution {
+    public int maxArea(int[] height) {
+        int best = 0;
+        for (int i = 0; i < height.length; i++)
+            for (int j = i + 1; j < height.length; j++)
+                best = Math.max(best, (j - i) * Math.min(height[i], height[j]));
+        return best;
+    }
+}""",
  },
  "wrong": {
    "note": "Moves the taller pointer, which discards width without ever raising the "
@@ -530,6 +574,7 @@ class Solution {
    "kind": "function", "entry": "trap",
    "args": ["height"], "arg_types": {"height": "int[]"},
    "compare": "exact", "timeout": {"java": 10, "python": 10},
+   "time_limit_ms": {"java": 25, "python": 1500},
  },
  "tests": [
    {"in": {"height": [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]}, "out": 6, "visible": True},
@@ -590,6 +635,21 @@ class Solution {
                 total += right_max - height[r]
                 r -= 1
         return total""",
+ },
+ "slow": {
+   "note": 'Correct O(n^2): rescans left and right maxima for every column.',
+   "java": """class Solution {
+    public int trap(int[] h) {
+        int total = 0;
+        for (int i = 0; i < h.length; i++) {
+            int l = 0, r = 0;
+            for (int j = 0; j <= i; j++) l = Math.max(l, h[j]);
+            for (int j = i; j < h.length; j++) r = Math.max(r, h[j]);
+            total += Math.min(l, r) - h[i];
+        }
+        return total;
+    }
+}""",
  },
  "wrong": {
    "note": "Uses the global maximum as the bound for every column instead of the per-side "

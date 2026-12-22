@@ -37,7 +37,7 @@ with CodeMirror vendored in. The launcher builds the small Java harness on first
 |---|---|
 | Chapters | 18, following NeetCode's own topic order |
 | Problems | 150 records, **26 fully authored and playable** (Chapters 1–4) |
-| Test cases | 215 across the authored problems, including stress cases |
+| Test cases | 216 across the authored problems, including stress cases |
 | Languages | Java 17 (default) and Python 3.13 |
 | Dependencies | **none** — Python stdlib + vendored CodeMirror |
 | Network | never needed after setup |

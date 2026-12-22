@@ -174,6 +174,7 @@ class Solution {
    "kind": "function", "entry": "productExceptSelf",
    "args": ["nums"], "arg_types": {"nums": "int[]"},
    "compare": "exact", "timeout": {"java": 10, "python": 10},
+   "time_limit_ms": {"java": 100, "python": 1500},
  },
  "tests": [
    {"in": {"nums": [1, 2, 3, 4]}, "out": [24, 12, 8, 6], "visible": True},
@@ -224,6 +225,21 @@ class Solution {
             answer[i] *= suffix
             suffix *= nums[i]
         return answer""",
+ },
+ "slow": {
+   "note": 'Correct O(n^2): recomputes every product from scratch.',
+   "java": """class Solution {
+    public int[] productExceptSelf(int[] nums) {
+        int n = nums.length;
+        int[] ans = new int[n];
+        for (int i = 0; i < n; i++) {
+            int p = 1;
+            for (int j = 0; j < n; j++) if (j != i) p *= nums[j];
+            ans[i] = p;
+        }
+        return ans;
+    }
+}""",
  },
  "wrong": {
    "note": "Uses total-product-divided-by-element, which throws on any zero and is banned "
@@ -451,6 +467,7 @@ class Solution {
    "kind": "function", "entry": "longestConsecutive",
    "args": ["nums"], "arg_types": {"nums": "int[]"},
    "compare": "exact", "timeout": {"java": 10, "python": 10},
+   "time_limit_ms": {"java": 200, "python": 1500},
  },
  "tests": [
    {"in": {"nums": [100, 4, 200, 1, 3, 2]}, "out": 4, "visible": True},
@@ -463,7 +480,7 @@ class Solution {
    {"in": {"nums": [1, 2, 0, 1]}, "out": 3},
    # Stress: a long run buried in scattered noise. O(n^2) cannot finish this.
    {"in": {"nums": list(range(3_000_000, 3_002_011))
-                   + list(range(0, 2_000_000, 17))[:100000]},
+                   + list(range(0, 2_000_000, 17))[:100000 - 2011]},
     "out": 2011},
  ],
  "hints": [
@@ -508,6 +525,24 @@ class Solution {
                 length += 1
             best = max(best, length)
         return best""",
+ },
+ "slow": {
+   "note": 'Correct but walks up from every element with a linear scan for each step.',
+   "java": """class Solution {
+    public int longestConsecutive(int[] nums) {
+        int best = 0;
+        for (int x : nums) {
+            int len = 1;
+            while (contains(nums, x + len)) len++;
+            best = Math.max(best, len);
+        }
+        return best;
+    }
+    private boolean contains(int[] a, int v) {
+        for (int y : a) if (y == v) return true;
+        return false;
+    }
+}""",
  },
  "wrong": {
    "note": "Sorts and counts runs but treats a duplicate as extending the run, so "
