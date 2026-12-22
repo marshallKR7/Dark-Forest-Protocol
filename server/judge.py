@@ -151,6 +151,9 @@ def _run_java(spec, tests, code, workdir, timeout):
                                        encoding="utf-8")
     for fname, body in spills.items():
         (workdir / fname).write_text(body, encoding="utf-8")
+    extra = java_runner.extra_sources(spec)
+    for fname, body in extra.items():
+        (workdir / fname).write_text(body, encoding="utf-8")
     out = workdir / "out"
     out.mkdir(exist_ok=True)
 
@@ -158,7 +161,8 @@ def _run_java(spec, tests, code, workdir, timeout):
     # uses the platform default, i.e. cp1252 on Windows).
     c = subprocess.run(
         [JAVAC, "-nowarn", "-encoding", "UTF-8", "-cp", str(JAR), "-d", str(out),
-         str(workdir / f"{cls}.java"), str(workdir / "Main.java")],
+         str(workdir / f"{cls}.java"), str(workdir / "Main.java"),
+         *(str(workdir / f) for f in extra)],
         capture_output=True, text=True, timeout=90, **UTF8)
     if c.returncode:
         return "", c.stderr, False, True

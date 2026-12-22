@@ -522,7 +522,104 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* --------------------------------------------------------- linked list
+     Chapter 6: in-place reversal (input.head = array) or Floyd's cycle detection
+     (input.head = {vals, pos}). */
+  function linkedList({ head }) {
+    if (head && !Array.isArray(head)) return floyd(head.vals || [], head.pos ?? -1);
+    return reverseList((head || []).slice(0, 12));
+  }
+
+  const chain = (vals) => vals.length ? vals.join(' → ') : '∅';
+
+  function reverseList(a) {
+    const frames = [];
+    frames.push({
+      row: row(a.map(v => cell(v, 'idle')), 'original chain'),
+      pointers: a.length ? [{ i: 0, label: 'curr' }] : [],
+      banner: { text: `reversed: ∅    remaining: ${chain(a)}`, tone: 'note' },
+      note: 'Each node only knows its successor. Walk forward with prev = null and curr = head, '
+          + 'turning one pointer around per step.',
+    });
+    for (let i = 0; i < a.length; i++) {
+      const reversed = a.slice(0, i + 1).reverse();
+      const remaining = a.slice(i + 1);
+      frames.push({
+        row: row(a.map((v, j) => cell(v, j === i ? 'active' : j < i ? 'hit' : 'idle')), 'original chain'),
+        pointers: [
+          ...(i + 1 < a.length ? [{ i: i + 1, label: 'next', tone: 'cyan' }] : []),
+          { i, label: 'curr' },
+        ],
+        banner: { text: `reversed: ${chain(reversed)}    remaining: ${chain(remaining)}`, tone: 'inwin' },
+        note: `Save next = <b>${remaining[0] ?? 'null'}</b>, point <b>${a[i]}</b>.next back at `
+            + `<b>${i ? a[i - 1] : 'null'}</b>, then prev = ${a[i]}, curr = ${remaining[0] ?? 'null'}.`,
+      });
+    }
+    frames.push({
+      row: row([...a].reverse().map(v => cell(v, 'hit')), 'reversed chain'),
+      pointers: a.length ? [{ i: 0, label: 'prev' }] : [],
+      banner: { text: 'curr is null → return prev, the new head', tone: 'hit' },
+      note: 'Return <b>prev</b>. The old head is now the tail, pointing at null. O(n) time, O(1) space.',
+    });
+    return frames;
+  }
+
+  function floyd(vals, pos) {
+    const a = vals.slice(0, 12);
+    const n = a.length;
+    const nxt = (i) => (i === n - 1 ? (pos >= 0 && pos < n ? pos : -1) : i + 1);
+    const frames = [];
+    const cap = pos >= 0 ? `tail links back to index ${pos}` : 'no cycle';
+    const paint = (s, f, met) => a.map((v, j) => cell(v,
+      met && j === s ? 'hit' : j === s ? 'active' : j === f ? 'inwin' : j >= pos && pos >= 0 ? 'note' : 'idle'));
+
+    if (n === 0) {
+      return [{ row: row([], 'empty list'), banner: { text: 'head is null → no cycle', tone: 'miss' },
+                note: 'An empty list cannot loop. Return <b>false</b>.' }];
+    }
+    let s = 0, f = 0;
+    frames.push({
+      row: row(paint(s, f, false), cap),
+      pointers: n ? [{ i: 0, label: 'slow+fast' }] : [],
+      note: 'Two runners from the head: slow moves one node per step, fast moves two. No '
+          + 'memory of visited nodes is needed.',
+    });
+    for (let step = 1; step <= 3 * n + 2; step++) {
+      if (f < 0 || nxt(f) < 0) {
+        frames.push({
+          row: row(paint(s, -1, false), cap),
+          banner: { text: 'fast fell off the end → no cycle', tone: 'miss' },
+          note: 'A list with an end cannot loop. Return <b>false</b>.',
+        });
+        return frames;
+      }
+      s = nxt(s);
+      f = nxt(nxt(f));
+      const met = s === f && f >= 0;
+      frames.push({
+        row: row(paint(s, f, met), cap),
+        pointers: met ? [{ i: s, label: 'meet' }]
+          : [{ i: s, label: 'slow' }, ...(f >= 0 ? [{ i: f, label: 'fast', tone: 'cyan' }] : [])],
+        banner: met ? { text: `slow and fast meet at index ${s} → cycle`, tone: 'hit' } : null,
+        note: met ? 'Inside a loop the gap closes by one node per step, so they cannot pass each '
+                  + 'other without meeting. Return <b>true</b>.'
+                  : `Step ${step}: slow at index ${s}, fast at ${f < 0 ? 'the end' : 'index ' + f}.`,
+      });
+      if (met) return frames;
+      if (f < 0) {
+        frames.push({
+          row: row(paint(s, -1, false), cap),
+          banner: { text: 'fast fell off the end → no cycle', tone: 'miss' },
+          note: 'A list with an end cannot loop. Return <b>false</b>.',
+        });
+        return frames;
+      }
+    }
+    return frames;
+  }
+
   return {
+    'linked-list': linkedList,
     'binary-search': binarySearch,
     'hash-set-scan': hashSetScan,
     'hash-map-complement': hashMapComplement,

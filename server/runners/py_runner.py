@@ -31,16 +31,23 @@ def emit(obj):
     sys.stdout.flush()
 
 
-def load_solution(path):
-    """Exec the user's module with the harness names pre-injected."""
+def load_solution(path, spec=None):
+    """Exec the user's module with the harness names pre-injected.
+
+    LeetCode calls both the graph node and the random-pointer node `Node`, so the
+    alias follows the problem: node_class "random" maps it to RandomNode.
+    """
     src = open(path, encoding="utf-8").read()
+    node = harness.RandomNode if (spec or {}).get("node_class") == "random" else harness.GraphNode
     mod = {
         "__name__": "solution",
         "ListNode": harness.ListNode,
         "TreeNode": harness.TreeNode,
         "GraphNode": harness.GraphNode,
-        "Node": harness.GraphNode,
+        "Node": node,
         "RandomNode": harness.RandomNode,
+        "Optional": __import__("typing").Optional,
+        "List": __import__("typing").List,
     }
     exec(compile(src, "solution.py", "exec"), mod)
     return mod
@@ -122,7 +129,7 @@ def main():
     runner = RUNNERS[spec.get("kind", "function")]
 
     try:
-        mod = load_solution(job["code"])
+        mod = load_solution(job["code"], spec)
     except BaseException:
         emit({"fatal": "compile", "message": traceback.format_exc(limit=3)})
         return

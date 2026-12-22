@@ -126,7 +126,7 @@ public final class Json {
         for (RandomNode c = head; c != null && i <= MAX_NODES; c = c.next) idx.put(c, i++);
         List<Object> out = new ArrayList<>();
         for (RandomNode c = head; c != null; c = c.next) {
-            out.add(List.of(c.val, c.random == null ? -1 : idx.getOrDefault(c.random, -1)));
+            out.add(Arrays.asList(c.val, c.random == null ? null : idx.get(c.random)));
         }
         w(out, sb);
     }

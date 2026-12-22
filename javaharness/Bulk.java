@@ -127,6 +127,24 @@ public final class Bulk {
         }
     }
 
+    /**
+     * An array of linked lists: first line is the list count, then one
+     * comma-separated line per list. The explicit count matters — empty lists at
+     * either end are blank lines, which intGrid's strip() would silently drop.
+     */
+    public static ListNode[] lists(String name) {
+        String[] lines = read(name).split("\n", -1);
+        int k = Integer.parseInt(lines[0].strip());
+        ListNode[] out = new ListNode[k];
+        for (int i = 0; i < k; i++) {
+            String[] parts = split(lines[i + 1]);
+            int[] vals = new int[parts.length];
+            for (int j = 0; j < parts.length; j++) vals[j] = Integer.parseInt(parts[j].strip());
+            out[i] = ListNode.build(vals);
+        }
+        return out;
+    }
+
     public static List<Integer> intList(String name) {
         List<Integer> out = new ArrayList<>();
         for (int v : ints(name)) out.add(v);

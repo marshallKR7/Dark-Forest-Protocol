@@ -250,6 +250,30 @@ def _args_block(spec, test, indent="            ", spills=None, tid=0):
         if t is None:
             raise KeyError(f"arg {name!r} has no arg_type")
         val = raw.get(name)
+        if t == "random_list" and spec.get("node_class") == "random":
+            pairs = [[p[0], -1 if p[1] is None else p[1]] for p in (val or [])]
+            if spills is not None and 2 * len(pairs) > SPILL_THRESHOLD:
+                fname = f"bulk_{tid}_{name}.txt"
+                spills[fname] = _spill_body("int[][]", pairs)
+                src = f'Bulk.intGrid("{fname}")'
+            else:
+                src = lit("int[][]", pairs)
+            lines.append(f"{indent}Node {name} = __buildRandom({src});")
+            names.append(name)
+            continue
+        if t == "linked_cyclic" and spills is not None and len(val.get("vals", [])) > SPILL_THRESHOLD:
+            fname = f"bulk_{tid}_{name}.txt"
+            spills[fname] = ",".join(str(x) for x in val["vals"])
+            lines.append(f'{indent}ListNode {name} = ListNode.buildCyclic(Bulk.ints("{fname}"), '
+                         f'{val.get("pos", -1)});')
+            names.append(name)
+            continue
+        if t == "linked[]" and spills is not None and (_cells(val) + len(val)) > SPILL_THRESHOLD:
+            fname = f"bulk_{tid}_{name}.txt"
+            spills[fname] = f"{len(val)}\n" + "\n".join(",".join(str(x) for x in r) for r in val)
+            lines.append(f'{indent}ListNode[] {name} = Bulk.lists("{fname}");')
+            names.append(name)
+            continue
         if spills is not None and t in BULK_READER and _cells(val) > SPILL_THRESHOLD:
             fname = f"bulk_{tid}_{name}.txt"
             spills[fname] = _spill_body(t, val)
@@ -273,14 +297,17 @@ def _test_method(spec, test, i, spills=None):
 
     if kind == "design" and spills is not None and len(test["ops"]) > DESIGN_SPILL_OPS:
         # Long op sequences are what make a design problem's complexity testable,
-        # and they cannot be inlined (javac's 64 KB method limit). Spill them and
-        # run them through one loop; the file is parsed before the timer starts.
+        # and they cannot be inlined (javac's 64 KB method limit). Spill them;
+        # parsing, method resolution and argument coercion all happen in
+        # OpsRunner.prepare BEFORE the timer, so the clock measures only the
+        # user's calls.
         cls = spec["design_class"]
         fname = f"bulk_{i}_ops.txt"
         spills[fname] = "\n".join(_op_line(op, args) for op, args in zip(test["ops"], test["args"]))
         body.append(f'            List<Object[]> __dfOps = Bulk.ops("{fname}");')
+        body.append(f'            OpsRunner.Plan __dfPlan = OpsRunner.prepare({cls}.class, "{cls}", __dfOps);')
         body.append("            long __dfT = System.nanoTime();")
-        body.append(f'            List<Object> __dfOuts = OpsRunner.run({cls}.class, "{cls}", __dfOps);')
+        body.append("            List<Object> __dfOuts = OpsRunner.execute(__dfPlan);")
         body.append("            double __dfMs = (System.nanoTime() - __dfT) / 1e6;")
         body.append(_emit(i, "__dfOuts", "__dfMs", spec))
 
@@ -326,11 +353,17 @@ def _test_method(spec, test, i, spills=None):
         else:
             body.append(f"            var __dfR = __dfSol.{entry}({call});")
             probe = spec.get("alias_probe")
-            if probe:
+            target = order[spec.get('alias_probe_arg', 0)] if probe else None
+            if probe == "random_list" and spec.get("node_class") == "random":
+                body.append(f"            __poisonRandom({target});")
+            elif probe:
                 cls = {"graph": "GraphNode", "random_list": "RandomNode"}[probe]
-                body.append(f"            {cls}.poison({order[spec.get('alias_probe_arg', 0)]});")
+                body.append(f"            {cls}.poison({target});")
             body.append("            double __dfMs = (System.nanoTime() - __dfT) / 1e6;")
-            body.append(_emit(i, "__dfR", "__dfMs", spec))
+            result = ("__serRandom(__dfR)"
+                      if spec.get("ret") == "random_list" and spec.get("node_class") == "random"
+                      else "__dfR")
+            body.append(_emit(i, result, "__dfMs", spec))
 
     body += [
         "        } catch (Throwable e) {",
@@ -350,6 +383,63 @@ def _emit(i, value, ms, spec=None):
     return (f'            System.out.println("{{\\"i\\":{i},\\"ok\\":true,\\"ms\\":" '
             f'+ {ms} + ",\\"v\\":" + {writer}({value}) + "}}");\n'
             "            System.out.flush();")
+
+
+# LeetCode names the random-pointer node `Node` (val, next, random). The harness
+# jar cannot ship a class by that name (Clone Graph's node is also `Node`), so for
+# problems declaring node_class "random" the judge writes LeetCode's exact
+# definition beside the solution, and Main.java builds/serialises/poisons it via
+# the helpers below. A pasted LeetCode solution then compiles unchanged.
+RANDOM_NODE_JAVA = """class Node {
+    int val;
+    Node next;
+    Node random;
+
+    public Node(int val) {
+        this.val = val;
+        this.next = null;
+        this.random = null;
+    }
+}
+"""
+
+RANDOM_NODE_HELPERS = """
+    static Node __buildRandom(int[][] pairs) {
+        if (pairs.length == 0) return null;
+        Node[] ns = new Node[pairs.length];
+        for (int i = 0; i < pairs.length; i++) ns[i] = new Node(pairs[i][0]);
+        for (int i = 0; i < pairs.length; i++) {
+            if (i + 1 < pairs.length) ns[i].next = ns[i + 1];
+            ns[i].random = pairs[i][1] < 0 ? null : ns[pairs[i][1]];
+        }
+        return ns[0];
+    }
+
+    /** [[val, randomIndex-or-null], ...]. A random pointer that leaves the returned
+     *  list (e.g. back into the original) serialises as null and fails the compare. */
+    static List<Object> __serRandom(Node head) {
+        Map<Node, Integer> idx = new IdentityHashMap<>();
+        int i = 0;
+        for (Node c = head; c != null && i <= 100000; c = c.next) idx.put(c, i++);
+        List<Object> out = new ArrayList<>();
+        int guard = 0;
+        for (Node c = head; c != null && guard++ <= 100000; c = c.next)
+            out.add(Arrays.asList(c.val, c.random == null ? null : idx.get(c.random)));
+        return out;
+    }
+
+    static void __poisonRandom(Node head) {
+        Set<Node> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Node c = head; c != null && seen.add(c); c = c.next) c.val = -c.val;
+    }
+"""
+
+
+def extra_sources(spec):
+    """Generated source files to compile alongside Solution.java and Main.java."""
+    if spec.get("node_class") == "random":
+        return {"Node.java": RANDOM_NODE_JAVA}
+    return {}
 
 
 def generate_main(spec, tests, spills=None):
@@ -375,6 +465,7 @@ public class Main {{
         System.out.flush();
     }}
 
+{RANDOM_NODE_HELPERS if spec.get("node_class") == "random" else ""}
 {chr(10).join(methods)}
 }}
 """

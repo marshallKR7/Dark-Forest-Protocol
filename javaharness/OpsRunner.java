@@ -30,34 +30,82 @@ public final class OpsRunner {
     }
 
     /**
-     * Runs a whole op-sequence read from a bulk file. Used for long sequences,
-     * which cannot be inlined into Main.java (javac caps a method at 64 KB of
-     * bytecode) and which are what make a design problem's complexity testable.
-     * Method lookups are cached so the dispatch cost stays flat per call.
+     * A long op-sequence with everything except the user's own calls done up
+     * front: each op's method or constructor resolved, its arguments coerced,
+     * its void-ness known.
+     *
+     * Why the split matters: the judge times the op loop, and a design
+     * problem's complexity can only be enforced if that timing measures the
+     * user's code. Resolving and coercing inside the loop cost ~0.35 us/op —
+     * a class whose methods do nothing took ~55 ms for 150k ops, as much as a
+     * correct LRU cache — so the harness, not the solution, dominated the clock.
      */
-    public static List<Object> run(Class<?> cls, String ctorName, List<Object[]> ops)
-            throws Exception {
-        List<Object> outs = new ArrayList<>(ops.size());
+    public static final class Plan {
+        final Constructor<?>[] ctors;
+        final Method[] methods;
+        final Object[][] args;
+        final boolean[] isVoid;
+
+        Plan(int n) {
+            ctors = new Constructor<?>[n];
+            methods = new Method[n];
+            args = new Object[n][];
+            isVoid = new boolean[n];
+        }
+    }
+
+    /** Untimed: resolve and coerce every op of a bulk sequence. */
+    public static Plan prepare(Class<?> cls, String ctorName, List<Object[]> ops) throws Exception {
+        Plan p = new Plan(ops.size());
         Map<String, Method> cache = new HashMap<>();
-        Object obj = null;
-        for (Object[] op : ops) {
+        for (int i = 0; i < ops.size(); i++) {
+            Object[] op = ops.get(i);
             String name = (String) op[0];
-            Object[] args = Arrays.copyOfRange(op, 1, op.length);
+            Object[] raw = Arrays.copyOfRange(op, 1, op.length);
             if (name.equals(ctorName)) {
-                obj = construct(cls, args);
-                outs.add(null);
+                Constructor<?> c = findCtor(cls, raw.length);
+                p.ctors[i] = c;
+                p.args[i] = coerce(c.getParameterTypes(), raw);
                 continue;
             }
-            String key = name + "/" + args.length;
-            Method m = cache.get(key);
+            Method m = cache.get(name + "/" + raw.length);
             if (m == null) {
-                m = find(obj.getClass(), name, args.length);
-                cache.put(key, m);
+                m = find(cls, name, raw.length);
+                cache.put(name + "/" + raw.length, m);
             }
-            Object r = m.invoke(obj, coerce(m.getParameterTypes(), args));
-            outs.add(m.getReturnType() == void.class ? null : r);
+            p.methods[i] = m;
+            p.args[i] = coerce(m.getParameterTypes(), raw);
+            p.isVoid[i] = m.getReturnType() == void.class;
+        }
+        return p;
+    }
+
+    /** Timed: nothing but the user's constructor and method calls. */
+    public static List<Object> execute(Plan p) throws Exception {
+        int n = p.args.length;
+        List<Object> outs = new ArrayList<>(n);
+        Object obj = null;
+        for (int i = 0; i < n; i++) {
+            if (p.ctors[i] != null) {
+                obj = p.ctors[i].newInstance(p.args[i]);
+                outs.add(null);
+            } else {
+                Object r = p.methods[i].invoke(obj, p.args[i]);
+                outs.add(p.isVoid[i] ? null : r);
+            }
         }
         return outs;
+    }
+
+    private static Constructor<?> findCtor(Class<?> cls, int arity) throws NoSuchMethodException {
+        for (Constructor<?> c : cls.getDeclaredConstructors()) {
+            if (c.getParameterCount() == arity) {
+                c.setAccessible(true);
+                return c;
+            }
+        }
+        throw new NoSuchMethodException(
+            cls.getSimpleName() + " has no constructor taking " + arity + " argument(s)");
     }
 
     /** Most-derived match first, so a subclass override wins over its parent. */

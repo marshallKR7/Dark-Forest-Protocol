@@ -215,7 +215,9 @@ def ser_random(head):
         c = c.next
     out, c = [], head
     while c:
-        out.append([c.val, -1 if c.random is None else idx.get(id(c.random), -1)])
+        # null (not -1) for a missing random pointer, as LeetCode prints it; a pointer
+        # that leaves the returned list (back into the original) also reads null.
+        out.append([c.val, None if c.random is None else idx.get(id(c.random))])
         c = c.next
     return out
 

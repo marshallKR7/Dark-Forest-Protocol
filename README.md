@@ -36,13 +36,13 @@ with CodeMirror vendored in. The launcher builds the small Java harness on first
 | | |
 |---|---|
 | Chapters | 18, following NeetCode's own topic order |
-| Problems | 150 records, **33 fully authored and playable** (Chapters 1–5) |
-| Test cases | 292 across the authored problems, including stress cases |
+| Problems | 150 records, **44 fully authored and playable** (Chapters 1–6) |
+| Test cases | 381 across the authored problems, including stress cases |
 | Languages | Java 17 (default) and Python 3.13 |
 | Dependencies | **none** — Python stdlib + vendored CodeMirror |
 | Network | never needed after setup |
 
-Chapters 6–18 are visible on the map with their story hooks. Their problems are
+Chapters 7–18 are visible on the map with their story hooks. Their problems are
 marked *awaiting transmission* and link out to NeetCode, and they deliberately do
 **not** block progress — clearing Chapter 3 opens what follows regardless.
 
@@ -218,8 +218,16 @@ Two declarations the validator now insists on:
   whatever the implementation returns, as on LeetCode. Otherwise an int-returning
   `pop()`, or an LRU cache inheriting `HashMap.put`, is marked wrong.
 
-Long design op sequences (more than 200 ops) spill to a file and run through
-`OpsRunner.run`, so a design problem's complexity can be stress-tested too.
+Long design op sequences (more than 200 ops) spill to a file. `OpsRunner.prepare`
+resolves every method and coerces every argument *before* the timer starts, and
+`OpsRunner.execute` runs only the user's calls — before that split, harness
+dispatch cost ~55 ms per 150k ops, as much as a correct LRU cache, and swamped
+the timing.
+
+LeetCode names both the random-pointer node and the graph node `Node`. Problems
+declare `"node_class": "random"` and the judge compiles LeetCode's exact `Node`
+definition beside the solution, so a pasted LeetCode answer runs unchanged in
+both languages.
 
 ---
 
