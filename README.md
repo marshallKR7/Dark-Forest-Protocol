@@ -36,13 +36,13 @@ with CodeMirror vendored in. The launcher builds the small Java harness on first
 | | |
 |---|---|
 | Chapters | 18, following NeetCode's own topic order |
-| Problems | 150 records, **26 fully authored and playable** (Chapters 1–4) |
-| Test cases | 216 across the authored problems, including stress cases |
+| Problems | 150 records, **33 fully authored and playable** (Chapters 1–5) |
+| Test cases | 292 across the authored problems, including stress cases |
 | Languages | Java 17 (default) and Python 3.13 |
 | Dependencies | **none** — Python stdlib + vendored CodeMirror |
 | Network | never needed after setup |
 
-Chapters 5–18 are visible on the map with their story hooks. Their problems are
+Chapters 6–18 are visible on the map with their story hooks. Their problems are
 marked *awaiting transmission* and link out to NeetCode, and they deliberately do
 **not** block progress — clearing Chapter 3 opens what follows regardless.
 
@@ -208,6 +208,18 @@ Two hard-won rules:
 - **Prove complexity enforcement with a slow fixture.** Give stress-sensitive
   problems a correct brute force under `"slow"` and a `time_limit_ms`. Chapter 4's
   brute forces passed the old suite-level timeout until that check existed.
+
+Two declarations the validator now insists on:
+
+- `"limits"` — the problem's constraints as data (`"nums.length": [1, 10000]`,
+  `"nums[i]": [-9999, 9999]`). Every test input is checked against them; four
+  problems shipped or nearly shipped out-of-range stress data before this existed.
+- `"void_ops"` on design problems — ops the interface declares `void` report null
+  whatever the implementation returns, as on LeetCode. Otherwise an int-returning
+  `pop()`, or an LRU cache inheriting `HashMap.put`, is marked wrong.
+
+Long design op sequences (more than 200 ops) spill to a file and run through
+`OpsRunner.run`, so a design problem's complexity can be stress-tested too.
 
 ---
 

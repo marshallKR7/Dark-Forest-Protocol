@@ -435,7 +435,95 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ------------------------------------------------------- binary search
+     Chapter 5: classic search (input.target) or rotated-array minimum (no target) */
+  function binarySearch({ nums, target }) {
+    const a = (nums || []).slice(0, 18);
+    return target === undefined || target === null ? rotatedMin(a) : classicSearch(a, target);
+  }
+
+  function classicSearch(a, target) {
+    let lo = 0, hi = a.length - 1;
+    const frames = [];
+    const cap = `sorted · target = ${target}`;
+    const paint = (mid, found) => a.map((v, j) => cell(v,
+      j === mid ? (found ? 'hit' : 'active') : (j < lo || j > hi) ? 'done' : 'inwin'));
+
+    frames.push({
+      row: row(a.map(v => cell(v, 'inwin')), cap),
+      window: { lo, hi },
+      pointers: [{ i: lo, label: 'lo' }, { i: hi, label: 'hi', tone: 'cyan' }],
+      note: 'If the target is present, it is inside the bracket [lo, hi]. Every comparison '
+          + 'throws away half of that bracket.',
+    });
+
+    while (lo <= hi) {
+      const mid = lo + ((hi - lo) >> 1);
+      const v = a[mid];
+      const found = v === target;
+      frames.push({
+        row: row(paint(mid, found), cap),
+        window: { lo, hi },
+        pointers: [{ i: lo, label: 'lo' }, { i: mid, label: 'mid', tone: 'violet' },
+                   { i: hi, label: 'hi', tone: 'cyan' }],
+        banner: found ? { text: `a[${mid}] = ${v} → found`, tone: 'hit' }
+                      : { text: `a[${mid}] = ${v} ${v < target ? '<' : '>'} ${target}`, tone: 'active' },
+        note: found ? `Found at index <b>${mid}</b> after ${frames.length} look(s).`
+            : v < target ? `Everything up to mid is too small. Discard it: <b>lo = ${mid + 1}</b>.`
+            : `Everything from mid onward is too big. Discard it: <b>hi = ${mid - 1}</b>.`,
+      });
+      if (found) return frames;
+      if (v < target) lo = mid + 1; else hi = mid - 1;
+    }
+
+    frames.push({
+      row: row(a.map(v => cell(v, 'done')), cap),
+      banner: { text: 'lo passed hi → the target is not present', tone: 'miss' },
+      note: 'The bracket is empty. Return <b>-1</b>.',
+    });
+    return frames;
+  }
+
+  function rotatedMin(a) {
+    let lo = 0, hi = a.length - 1;
+    const frames = [];
+    const cap = 'rotated sorted array';
+    frames.push({
+      row: row(a.map(v => cell(v, 'inwin')), cap),
+      window: { lo, hi },
+      pointers: [{ i: lo, label: 'lo' }, { i: hi, label: 'hi', tone: 'cyan' }],
+      note: 'Two sorted runs back to back. The minimum is where the second run starts. '
+          + 'Compare mid with the RIGHT end of the bracket.',
+    });
+
+    while (lo < hi) {
+      const mid = lo + ((hi - lo) >> 1);
+      const goRight = a[mid] > a[hi];
+      frames.push({
+        row: row(a.map((v, j) => cell(v, j === mid ? 'active'
+                                       : (j < lo || j > hi) ? 'done' : 'inwin')), cap),
+        window: { lo, hi },
+        pointers: [{ i: lo, label: 'lo' }, { i: mid, label: 'mid', tone: 'violet' },
+                   { i: hi, label: 'hi', tone: 'cyan' }],
+        banner: { text: `a[mid] = ${a[mid]} ${goRight ? '>' : '<='} a[hi] = ${a[hi]}`, tone: 'active' },
+        note: goRight
+          ? 'mid is still in the first run, so the drop is to its right: <b>lo = mid + 1</b>.'
+          : 'mid is already in the second run, so the minimum is at mid or left of it: <b>hi = mid</b>.',
+      });
+      if (goRight) lo = mid + 1; else hi = mid;
+    }
+
+    frames.push({
+      row: row(a.map((v, j) => cell(v, j === lo ? 'hit' : 'done')), cap),
+      pointers: [{ i: lo, label: 'min' }],
+      banner: { text: `minimum = ${a[lo]} at index ${lo}`, tone: 'hit' },
+      note: 'lo and hi met at the first element of the second run.',
+    });
+    return frames;
+  }
+
   return {
+    'binary-search': binarySearch,
     'hash-set-scan': hashSetScan,
     'hash-map-complement': hashMapComplement,
     'char-count': charCount,

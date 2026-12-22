@@ -45,6 +45,49 @@ def vector(result, n):
             if i in by_i else "missing" for i in range(n)]
 
 
+def _flatten(v):
+    if isinstance(v, list):
+        for x in v:
+            yield from _flatten(x)
+    else:
+        yield v
+
+
+def check_limits(problem, errors):
+    """Every test input must respect the problem's own stated constraints.
+
+    Hand-checking this failed four times (Two Sum, Longest Consecutive, a 2D
+    matrix and a rotated array all shipped or nearly shipped out-of-range data),
+    so the constraints are also declared as data and verified here:
+      "x.length": [lo, hi]   length of argument x
+      "x[i]":     [lo, hi]   every scalar inside x (nested lists flattened)
+      "x":        [lo, hi]   a scalar argument
+    """
+    pid = problem["id"]
+    for key, (lo, hi) in (problem.get("limits") or {}).items():
+        for ti, t in enumerate(problem.get("tests") or []):
+            args = t.get("in")
+            if not isinstance(args, dict):
+                continue
+            if key.endswith(".length"):
+                v = args.get(key[:-len(".length")])
+                if v is not None and not lo <= len(v) <= hi:
+                    errors.append(f"{pid}: test {ti} has {key} = {len(v)}, outside [{lo}, {hi}]")
+            elif key.endswith("[i]"):
+                v = args.get(key[:-len("[i]")])
+                if v is None:
+                    continue
+                bad = [x for x in _flatten(v) if isinstance(x, (int, float))
+                       and not isinstance(x, bool) and not lo <= x <= hi]
+                if bad:
+                    errors.append(f"{pid}: test {ti} has {key} values outside [{lo}, {hi}] "
+                                  f"(e.g. {bad[0]}, {len(bad)} in total)")
+            else:
+                v = args.get(key)
+                if isinstance(v, (int, float)) and not isinstance(v, bool) and not lo <= v <= hi:
+                    errors.append(f"{pid}: test {ti} has {key} = {v}, outside [{lo}, {hi}]")
+
+
 def check(problem, errors, warnings):
     pid = problem["id"]
 
@@ -52,6 +95,8 @@ def check(problem, errors, warnings):
     if missing:
         errors.append(f"{pid}: missing {', '.join(missing)}")
         return None
+
+    check_limits(problem, errors)
 
     spec, tests = problem["judge"], problem["tests"]
     n = len(tests)
@@ -70,6 +115,24 @@ def check(problem, errors, warnings):
             errors.append(f"{pid}: complexity.{key} missing (needed for the declare bonus)")
     if not (problem["story"] or {}).get("reward"):
         errors.append(f"{pid}: story.reward missing (no lore fragment to unlock)")
+
+    # Design problems must declare the ops their interface makes void. Without
+    # that, a correct implementation whose void op returns something (an
+    # int-returning pop(), HashMap.put's previous value) is marked wrong.
+    if spec.get("kind") == "design":
+        cls = spec.get("design_class")
+        seen, always_null = set(), {}
+        for t in tests:
+            for op, out in zip(t.get("ops", []), t.get("out", [])):
+                if op == cls:
+                    continue
+                seen.add(op)
+                always_null[op] = always_null.get(op, True) and out is None
+        undeclared = sorted(op for op in seen
+                            if always_null.get(op) and op not in set(spec.get("void_ops") or ()))
+        if undeclared:
+            errors.append(f"{pid}: design ops {undeclared} always expect null but are not in "
+                          f"judge.void_ops — a correct solution returning a value would fail")
 
     n_visible = sum(1 for t in tests if t.get("visible"))
     n_examples = len((problem["spec"] or {}).get("examples") or [])

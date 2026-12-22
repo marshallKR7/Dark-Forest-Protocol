@@ -341,7 +341,7 @@ class Solution {
    "python": "class MinStack:\n\n    def __init__(self):\n        pass\n\n    def push(self, val: int) -> None:\n        pass\n\n    def pop(self) -> None:\n        pass\n\n    def top(self) -> int:\n        pass\n\n    def getMin(self) -> int:\n        pass",
  },
  "judge": {
-   "kind": "design", "design_class": "MinStack",
+   "kind": "design", "design_class": "MinStack", "void_ops": ["push", "pop"],
    "compare": "exact", "timeout": {"java": 8, "python": 8},
  },
  "tests": [

@@ -15,7 +15,7 @@ CONTENT = ROOT / "content"
 REF = ROOT / "reference"
 
 CONTENT_FIELDS = ("story", "spec", "starters", "judge", "tests",
-                  "hints", "complexity", "viz", "viz_input")
+                  "hints", "complexity", "viz", "viz_input", "limits")
 
 
 def _scalar(x):

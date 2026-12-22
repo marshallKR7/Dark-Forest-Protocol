@@ -182,6 +182,31 @@ def _arraylist(inner):
     return f"new ArrayList<>(List.of({inner}))" if inner else "new ArrayList<>()"
 
 
+# Design tests with more ops than this run from a spilled file via OpsRunner.run.
+DESIGN_SPILL_OPS = 200
+
+
+def _op_token(v):
+    """One tagged op argument, matching Bulk.arg() on the Java side."""
+    if v is None:
+        return "n"
+    if isinstance(v, bool):
+        return "b1" if v else "b0"
+    if isinstance(v, int):
+        return f"i{v}"
+    if isinstance(v, float):
+        return f"d{v!r}"
+    if isinstance(v, str):
+        return "s" + _esc_line(v)
+    if isinstance(v, list) and all(isinstance(x, int) and not isinstance(x, bool) for x in v):
+        return "a" + ",".join(str(x) for x in v)
+    raise TypeError(f"cannot encode {v!r} as a spilled op argument")
+
+
+def _op_line(op, args):
+    return "\t".join([op] + [_op_token(a) for a in args])
+
+
 def boxed(v):
     """Object literal for design-problem op arguments."""
     if v is None:
@@ -246,7 +271,20 @@ def _test_method(spec, test, i, spills=None):
     entry = spec.get("entry")
     body = [f"    static void t{i}() {{", "        try {"]
 
-    if kind == "design":
+    if kind == "design" and spills is not None and len(test["ops"]) > DESIGN_SPILL_OPS:
+        # Long op sequences are what make a design problem's complexity testable,
+        # and they cannot be inlined (javac's 64 KB method limit). Spill them and
+        # run them through one loop; the file is parsed before the timer starts.
+        cls = spec["design_class"]
+        fname = f"bulk_{i}_ops.txt"
+        spills[fname] = "\n".join(_op_line(op, args) for op, args in zip(test["ops"], test["args"]))
+        body.append(f'            List<Object[]> __dfOps = Bulk.ops("{fname}");')
+        body.append("            long __dfT = System.nanoTime();")
+        body.append(f'            List<Object> __dfOuts = OpsRunner.run({cls}.class, "{cls}", __dfOps);')
+        body.append("            double __dfMs = (System.nanoTime() - __dfT) / 1e6;")
+        body.append(_emit(i, "__dfOuts", "__dfMs", spec))
+
+    elif kind == "design":
         cls = spec["design_class"]
         body.append("            List<Object> __dfOuts = new ArrayList<>();")
         body.append("            Object __dfObj = null;")

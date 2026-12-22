@@ -83,6 +83,50 @@ public final class Bulk {
         return read(name);
     }
 
+    /**
+     * A design-problem op sequence: one op per line, tab-separated, first token
+     * the op name, every argument tagged with its type —
+     *   iN int/long · dN double · sTEXT string (\t \n \\ escaped) · b1/b0 boolean
+     *   n null · a1,2,3 int[]
+     * Each returned row is {opName, arg0, arg1, ...}.
+     */
+    public static List<Object[]> ops(String name) {
+        String body = read(name);
+        List<Object[]> out = new ArrayList<>();
+        for (String line : body.split("\n", -1)) {
+            if (line.isEmpty()) continue;
+            String[] tok = line.split("\t", -1);
+            Object[] row = new Object[tok.length];
+            row[0] = tok[0];
+            for (int i = 1; i < tok.length; i++) row[i] = arg(tok[i]);
+            out.add(row);
+        }
+        return out;
+    }
+
+    private static Object arg(String t) {
+        char tag = t.charAt(0);
+        String v = t.substring(1);
+        switch (tag) {
+            case 'i': {
+                long x = Long.parseLong(v);
+                return (x >= Integer.MIN_VALUE && x <= Integer.MAX_VALUE) ? (Object) (int) x : (Object) x;
+            }
+            case 'd': return Double.parseDouble(v);
+            case 's': return unescape(v);
+            case 'b': return v.equals("1");
+            case 'n': return null;
+            case 'a': {
+                if (v.isEmpty()) return new int[0];
+                String[] parts = v.split(",");
+                int[] arr = new int[parts.length];
+                for (int i = 0; i < parts.length; i++) arr[i] = Integer.parseInt(parts[i]);
+                return arr;
+            }
+            default: throw new IllegalArgumentException("unknown op-arg tag '" + tag + "'");
+        }
+    }
+
     public static List<Integer> intList(String name) {
         List<Integer> out = new ArrayList<>();
         for (int v : ints(name)) out.add(v);

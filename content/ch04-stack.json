@@ -186,6 +186,7 @@
       "judge": {
         "kind": "design",
         "design_class": "MinStack",
+        "void_ops": ["push","pop"],
         "compare": "exact",
         "timeout": {
           "java": 8,
