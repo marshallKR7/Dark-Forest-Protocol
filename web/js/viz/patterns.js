@@ -850,7 +850,359 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ------------------------------------------------ backtracking search tree
+     Every Chapter 9 mission. The whole search runs first, so each node keeps
+     one position from the first frame to the last; a frame then shows the part
+     of the tree the search has reached. Word Search and N-Queens search a
+     board instead, so they draw the board. */
+  function backtrackTree(input) {
+    if (input.mode === 'word') return wordSearchViz(input);
+    if (input.mode === 'queens') return queensViz(input);
+    const M = BT_MODES[input.mode];
+    if (!M) return [{ note: `unknown backtracking mode ${input.mode}` }];
+
+    const nodes = [];
+    const events = [];
+    const add = (val, parent, depth, state) => {
+      const nd = { id: nodes.length, val, parent, depth, kids: [], state };
+      nodes.push(nd);
+      if (parent != null) nodes[parent].kids.push(nd.id);
+      return nd.id;
+    };
+    const found = [];
+    const go = (st, id, depth) => {
+      const answer = M.answer(st);
+      events.push({ type: 'enter', id, path: M.path(st) });
+      if (answer) {
+        found.push(M.show(st));
+        events.push({ type: 'record', id, path: M.path(st), result: found.length - 1 });
+        if (M.stopAtAnswer !== false) return;
+      }
+      for (const ch of M.choices(st)) {
+        const cid = add(ch.label, id, depth + 1, ch.next ? null : 'miss');
+        if (!ch.next) {
+          events.push({ type: 'prune', id: cid, parent: id, path: M.path(st), why: ch.why });
+          continue;
+        }
+        go(ch.next, cid, depth + 1);
+        events.push({ type: 'undo', id, path: M.path(st), label: ch.label });
+      }
+    };
+    go(M.start(input), add(M.rootLabel || '·', null, 0, null), 0);
+
+    // Leaves take consecutive slots; a parent sits midway over its children.
+    let slot = 0;
+    const place = id => {
+      const nd = nodes[id];
+      if (!nd.kids.length) { nd.x = slot++; return; }
+      nd.kids.forEach(place);
+      nd.x = (nodes[nd.kids[0]].x + nodes[nd.kids[nd.kids.length - 1]].x) / 2;
+    };
+    place(0);
+
+    const seen = new Set();
+    const hits = new Set();
+    const frames = [{
+      tree: { caption: 'search tree', slots: slot, nodes: [] },
+      side: { title: M.sideTitle || 'found', entries: [] },
+      banner: { text: M.title, tone: 'note' },
+      note: M.intro,
+    }];
+    const pathIds = id => {
+      const out = new Set();
+      for (let c = id; c != null; c = nodes[c].parent) out.add(c);
+      return out;
+    };
+    let shown = 0;
+    for (const ev of events) {
+      if (ev.type === 'undo') continue;
+      seen.add(ev.id);
+      if (ev.type === 'record') hits.add(ev.id);
+      if (ev.type === 'record') shown = ev.result + 1;
+      const cur = ev.type === 'prune' ? ev.parent : ev.id;
+      const onPath = pathIds(cur);
+      frames.push({
+        tree: {
+          caption: 'search tree', slots: slot,
+          nodes: nodes.filter(nd => seen.has(nd.id)).map(nd => ({
+            id: nd.id, val: nd.val, depth: nd.depth, order: nd.x, parent: nd.parent,
+            // The live path outranks "recorded": in Subsets every node is an
+            // answer, and green everywhere would hide where the search is.
+            state: nd.state === 'miss' ? 'miss'
+              : nd.id === cur ? (hits.has(nd.id) ? 'hit' : 'active')
+              : onPath.has(nd.id) ? 'inwin'
+              : hits.has(nd.id) ? 'hit' : 'idle',
+          })),
+        },
+        row: row(ev.path.length ? ev.path.map(v => cell(v, 'inwin')) : [cell('—', 'idle')], M.pathCaption || 'path'),
+        side: {
+          title: `${M.sideTitle || 'found'} · ${shown}`,
+          entries: found.slice(0, shown).map((k, i) => ({ k, tone: ev.type === 'record' && i === ev.result ? 'hit' : 'idle' })),
+        },
+        banner: ev.type === 'record' ? { text: `record ${found[ev.result]}`, tone: 'hit' }
+          : ev.type === 'prune' ? { text: `cut ${nodes[ev.id].val}: ${ev.why}`, tone: 'miss' }
+          : { text: ev.id === 0 ? 'start with nothing chosen' : `choose ${nodes[ev.id].val}`, tone: 'active' },
+        note: ev.type === 'record' ? M.recordNote(found[ev.result])
+          : ev.type === 'prune' ? `<b>${nodes[ev.id].val}</b> is cut before it is explored: ${ev.why}. `
+            + 'Nothing below it is ever generated — that is the whole saving of backtracking.'
+          : ev.id === 0 ? M.intro
+          : M.enterNote(ev.path),
+      });
+    }
+    frames.push({
+      tree: frames[frames.length - 1].tree,
+      side: { title: `${M.sideTitle || 'found'} · ${found.length}`, entries: found.map(k => ({ k, tone: 'hit' })) },
+      banner: { text: `search complete — ${found.length} found`, tone: 'note' },
+      note: M.outro(found.length),
+    });
+    return frames;
+  }
+
+  const fmtList = a => `[${a.join(',')}]`;
+  const sortedNums = a => a.slice().sort((x, y) => x - y);
+
+  const BT_MODES = {
+    subsets: {
+      title: 'every node is a subset',
+      intro: 'Each step picks one more element from the ones to the <b>right</b> of the last pick, '
+        + 'so every set is built in exactly one order and none repeats. Every node — the root included — is a subset.',
+      start: ({ nums }) => ({ a: nums.slice(0, 5), i: 0, path: [] }),
+      answer: () => true, stopAtAnswer: false,
+      path: st => st.path, show: st => fmtList(st.path),
+      choices: st => st.a.slice(st.i).map((v, k) => ({ label: v, next: { a: st.a, i: st.i + k + 1, path: [...st.path, v] } })),
+      enterNote: p => `Path is now ${fmtList(p)}. Only elements after <b>${p[p.length - 1]}</b> may be added next.`,
+      recordNote: r => `${r} is a subset — record a <b>copy</b> of the path, because the path itself keeps changing.`,
+      outro: n => `${n} subsets = 2<sup>n</sup>. O(n · 2<sup>n</sup>) time: 2<sup>n</sup> nodes, and copying each costs up to n.`,
+    },
+    subsets2: {
+      title: 'sorted, duplicate siblings skipped',
+      intro: 'Sort first so equal values sit together. At any one level, a value equal to the sibling just tried '
+        + 'would rebuild the same subsets, so it is skipped — but going <b>deeper</b> with an equal value is fine.',
+      start: ({ nums }) => ({ a: sortedNums(nums).slice(0, 6), i: 0, path: [] }),
+      answer: () => true, stopAtAnswer: false,
+      path: st => st.path, show: st => fmtList(st.path),
+      choices: st => st.a.slice(st.i).map((v, k) => {
+        const j = st.i + k;
+        return j > st.i && st.a[j] === st.a[j - 1]
+          ? { label: v, why: `same value as the sibling before it` }
+          : { label: v, next: { a: st.a, i: j + 1, path: [...st.path, v] } };
+      }),
+      enterNote: p => `Path ${fmtList(p)}. The skip rule compares with the previous <i>sibling</i> (j > start), not the previous index.`,
+      recordNote: r => `${r} recorded. It cannot appear twice: its only possible build order is the one taken.`,
+      outro: n => `${n} distinct subsets. Using j > 0 instead of j > start would also cut [2,2]-style subsets.`,
+    },
+    combo: {
+      title: 'reuse allowed, sorted, stop past the target',
+      intro: 'Candidates are sorted. A pick may reuse the same candidate (the next level starts at the same index), '
+        + 'but never an earlier one — that is what stops [2,3] and [3,2] both appearing. Once a candidate overshoots, every larger one does too.',
+      start: ({ nums, target }) => ({ a: sortedNums(nums), i: 0, rem: target, path: [] }),
+      answer: st => st.rem === 0,
+      path: st => st.path, show: st => fmtList(st.path), sideTitle: 'combinations',
+      choices: st => {
+        const out = [];
+        for (let j = st.i; j < st.a.length; j++) {
+          if (st.a[j] > st.rem) { out.push({ label: st.a[j], why: `${st.a[j]} > ${st.rem} remaining, and so is everything after it` }); break; }
+          out.push({ label: st.a[j], next: { a: st.a, i: j, rem: st.rem - st.a[j], path: [...st.path, st.a[j]] } });
+        }
+        return out;
+      },
+      enterNote: p => `Path ${fmtList(p)}, sum ${p.reduce((s, v) => s + v, 0)}. The next pick starts at the same candidate — it may be reused.`,
+      recordNote: r => `${r} hits the target exactly. Record a copy and back up.`,
+      outro: n => `${n} combinations. Sorting is what makes the early <b>break</b> correct.`,
+    },
+    combo2: {
+      title: 'each charge once, duplicates skipped',
+      intro: 'Sorted, each element used at most once (the next level starts one index later). '
+        + 'Equal values side by side would produce the same combination twice, so a repeat <b>sibling</b> is skipped.',
+      start: ({ nums, target }) => ({ a: sortedNums(nums), i: 0, rem: target, path: [] }),
+      answer: st => st.rem === 0,
+      path: st => st.path, show: st => fmtList(st.path), sideTitle: 'combinations',
+      choices: st => {
+        const out = [];
+        for (let j = st.i; j < st.a.length; j++) {
+          if (j > st.i && st.a[j] === st.a[j - 1]) { out.push({ label: st.a[j], why: 'same value as the sibling before it' }); continue; }
+          if (st.a[j] > st.rem) { out.push({ label: st.a[j], why: `${st.a[j]} > ${st.rem} remaining` }); break; }
+          out.push({ label: st.a[j], next: { a: st.a, i: j + 1, rem: st.rem - st.a[j], path: [...st.path, st.a[j]] } });
+        }
+        return out;
+      },
+      enterNote: p => `Path ${fmtList(p)}, sum ${p.reduce((s, v) => s + v, 0)}.`,
+      recordNote: r => `${r} sums to the target. Its duplicate twin was never generated, so no set is needed to dedupe.`,
+      outro: n => `${n} unique combinations, found without ever building a duplicate.`,
+    },
+    perm: {
+      title: 'any unused element may come next',
+      intro: 'Order matters now, so every level may pick <b>any</b> element not already on the path. '
+        + 'A boolean used[] array (or swapping in place) tracks what is taken.',
+      start: ({ nums }) => ({ a: nums.slice(0, 4), path: [] }),
+      answer: st => st.path.length === st.a.length,
+      path: st => st.path, show: st => fmtList(st.path), sideTitle: 'permutations',
+      choices: st => st.a.filter(v => !st.path.includes(v)).map(v => ({ label: v, next: { a: st.a, path: [...st.path, v] } })),
+      enterNote: p => `Path ${fmtList(p)}. Mark it used, recurse, then unmark it on the way back up.`,
+      recordNote: r => `${r} uses every element — a full permutation.`,
+      outro: n => `${n} permutations = n!. O(n · n!) time.`,
+    },
+    parens: {
+      title: 'open while you can, close while you may',
+      intro: 'Build the string one character at a time. An "(" is allowed while fewer than n are open; '
+        + 'a ")" only while it has an unmatched "(" to close. No invalid prefix is ever built.',
+      rootLabel: '·',
+      start: ({ n }) => ({ n: Math.min(n, 3), open: 0, close: 0, s: '' }),
+      answer: st => st.s.length === 2 * st.n,
+      path: st => st.s.split(''), show: st => st.s, sideTitle: 'strings', pathCaption: 'prefix',
+      choices: st => {
+        const out = [];
+        if (st.open < st.n) out.push({ label: '(', next: { ...st, open: st.open + 1, s: st.s + '(' } });
+        if (st.close < st.open) out.push({ label: ')', next: { ...st, close: st.close + 1, s: st.s + ')' } });
+        return out;
+      },
+      enterNote: p => {
+        const o = p.filter(c => c === '(').length, c = p.length - o;
+        return `Prefix "${p.join('')}": ${o} open, ${c} closed. ${o === c ? 'Nothing to close, so only "(" is legal.' : ''}`;
+      },
+      recordNote: r => `"${r}" is complete and balanced by construction.`,
+      outro: n => `${n} strings — the nth Catalan number.`,
+    },
+    partition: {
+      title: 'cut a palindrome off the front, recurse on the rest',
+      intro: 'At each level, try every prefix of what remains. Only a palindromic prefix may be cut; '
+        + 'when nothing remains, the pieces on the path are one partition.',
+      start: ({ s }) => ({ s: s.slice(0, 6), i: 0, path: [] }),
+      answer: st => st.i === st.s.length,
+      path: st => st.path, show: st => fmtList(st.path.map(p => `"${p}"`)), sideTitle: 'partitions', pathCaption: 'pieces',
+      choices: st => {
+        const out = [];
+        for (let j = st.i + 1; j <= st.s.length; j++) {
+          const piece = st.s.slice(st.i, j);
+          out.push(piece === piece.split('').reverse().join('')
+            ? { label: piece, next: { s: st.s, i: j, path: [...st.path, piece] } }
+            : { label: piece, why: `"${piece}" is not a palindrome` });
+        }
+        return out;
+      },
+      enterNote: p => `Pieces so far: ${p.map(x => `"${x}"`).join(' ')}.`,
+      recordNote: r => `The whole string is used up: ${r} is a partition.`,
+      outro: n => `${n} partitions. O(n · 2<sup>n</sup>) worst case — "aaaa…" makes every cut legal.`,
+    },
+    letters: {
+      title: 'one letter per digit',
+      intro: 'Depth i picks a letter for digit i. The tree has one level per digit and branches 3 or 4 ways.',
+      start: ({ digits }) => ({ d: digits.slice(0, 3), i: 0, s: '' }),
+      answer: st => st.d.length > 0 && st.i === st.d.length,
+      path: st => st.s.split(''), show: st => st.s, sideTitle: 'combinations', pathCaption: 'letters',
+      choices: st => st.i >= st.d.length ? [] : PHONE[st.d[st.i]].split('').map(c => ({ label: c, next: { ...st, i: st.i + 1, s: st.s + c } })),
+      enterNote: p => `"${p.join('')}" — next digit gets its letters.`,
+      recordNote: r => `"${r}" has a letter for every digit.`,
+      outro: n => `${n} combinations. Empty input returns an empty list, not [""] — there is no combination of nothing.`,
+    },
+  };
+  const PHONE = { 2: 'abc', 3: 'def', 4: 'ghi', 5: 'jkl', 6: 'mno', 7: 'pqrs', 8: 'tuv', 9: 'wxyz' };
+
+  function wordSearchViz({ board, word }) {
+    const R = board.length, C = board[0].length;
+    const frames = [];
+    const path = [];
+    let found = false;
+    const snap = (cur, curState, banner, note) => {
+      const on = new Set(path.map(([r, c]) => r * C + c));
+      frames.push({
+        grid: {
+          caption: 'board',
+          cells: board.map((rw, r) => rw.map((ch, c) => cell(ch,
+            cur && cur[0] === r && cur[1] === c ? curState : on.has(r * C + c) ? 'inwin' : 'idle'))),
+        },
+        row: row(word.split('').map((ch, i) => cell(ch, i < path.length ? 'hit' : 'idle')), 'word'),
+        banner, note,
+      });
+    };
+    snap(null, null, { text: `find "${word}"`, tone: 'note' },
+         'Try every cell as a start. From a matching cell, step to a neighbour that matches the next letter, '
+         + 'marking cells on the path so none is used twice. A dead end unmarks the cell and backs up.');
+    const dfs = (r, c, i) => {
+      if (frames.length > 70) return false;
+      if (r < 0 || c < 0 || r >= R || c >= C) return false;
+      if (path.some(([pr, pc]) => pr === r && pc === c)) {
+        snap([r, c], 'miss', { text: `(${r},${c}) is already on the path`, tone: 'miss' },
+             'A cell may be used once per path. Marking it (e.g. overwrite with \'#\') makes this an O(1) check.');
+        return false;
+      }
+      if (board[r][c] !== word[i]) {
+        snap([r, c], 'miss', { text: `(${r},${c}) is ${board[r][c]}, need ${word[i]}`, tone: 'miss' },
+             `Wrong letter — this branch is abandoned immediately.`);
+        return false;
+      }
+      path.push([r, c]);
+      snap([r, c], i === word.length - 1 ? 'hit' : 'active',
+           { text: `${board[r][c]} at (${r},${c}) matches letter ${i}`, tone: 'active' },
+           i === word.length - 1 ? 'Every letter matched along one path.' : `Matched ${i + 1} of ${word.length}. Look at the four neighbours for "${word[i + 1]}".`);
+      if (i === word.length - 1) return true;
+      for (const [dr, dc] of [[-1, 0], [0, 1], [1, 0], [0, -1]]) {
+        if (dfs(r + dr, c + dc, i + 1)) return true;
+      }
+      path.pop();
+      snap([r, c], 'miss', { text: `dead end at (${r},${c}) — unmark and back up`, tone: 'miss' },
+           'No neighbour continued the word. Unmark this cell so other paths may use it.');
+      return false;
+    };
+    outer: for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+      if (board[r][c] !== word[0]) continue;
+      if (dfs(r, c, 0)) { found = true; break outer; }
+    }
+    snap(null, null, { text: found ? `"${word}" found → true` : `"${word}" not found → false`, tone: found ? 'hit' : 'miss' },
+         'O(m · n · 3<sup>L</sup>): each start cell, then at most 3 new directions per letter (one is where we came from).');
+    return frames;
+  }
+
+  function queensViz({ n }) {
+    n = Math.min(n, 5);
+    const cols = [];
+    const frames = [];
+    const sols = [];
+    const attacked = (r, c) => cols.some((qc, qr) => qc === c || qr - qc === r - c || qr + qc === r + c);
+    const snap = (cur, state, banner, note) => frames.push({
+      grid: {
+        caption: `${n} × ${n} board`,
+        cells: Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) =>
+          cur && cur[0] === r && cur[1] === c ? cell(state === 'miss' ? '×' : 'Q', state)
+          : cols[r] === c ? cell('Q', 'hit')
+          : r >= cols.length && attacked(r, c) ? cell('·', 'done') : cell('', 'idle'))),
+      },
+      row: row(Array.from({ length: n }, (_, r) => cell(r < cols.length ? cols[r] : '–', r < cols.length ? 'hit' : 'idle')), 'queen column per row'),
+      side: { title: `boards · ${sols.length}`, entries: sols.map(s => ({ k: fmtList(s), tone: 'idle' })) },
+      banner, note,
+    });
+    snap(null, null, { text: 'one queen per row', tone: 'note' },
+         'Place queens row by row. A column, a "\\" diagonal (r − c) and a "/" diagonal (r + c) can each hold one queen, '
+         + 'so three sets answer "is this square attacked?" in O(1).');
+    const go = r => {
+      if (frames.length > 90) return;
+      if (r === n) {
+        sols.push(cols.slice());
+        snap(null, null, { text: `board ${sols.length} complete`, tone: 'hit' },
+             `All ${n} rows hold a queen and none attack each other. Record the board, then keep searching.`);
+        return;
+      }
+      for (let c = 0; c < n; c++) {
+        if (attacked(r, c)) {
+          snap([r, c], 'miss', { text: `(${r},${c}) is attacked`, tone: 'miss' },
+               'Attacked by a queen above — this square is never explored. Everything below it is pruned with it.');
+          continue;
+        }
+        cols.push(c);
+        snap([r, c], 'active', { text: `queen at (${r},${c})`, tone: 'active' },
+             `Row ${r}, column ${c} is safe. Add it to the three sets and move to row ${r + 1}.`);
+        go(r + 1);
+        cols.pop();
+      }
+    };
+    go(0);
+    snap(null, null, { text: `${sols.length} boards`, tone: 'note' },
+         `${n} queens: ${sols.length} solution(s). Checking whole boards would test n<sup>n</sup> placements; pruning visits a tiny fraction.`);
+    return frames;
+  }
+
   return {
+    'backtrack-tree': backtrackTree,
     'heap': heapPattern,
     'tree-traversal': treeTraversal,
     'linked-list': linkedList,

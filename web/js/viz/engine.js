@@ -60,9 +60,12 @@ const VizEngine = (() => {
 
     const dpr = Math.min(devicePixelRatio || 1, 2);
     const w = cv.parentElement.clientWidth;
+    const sideW = f.side ? Math.min(190, Math.max(130, w * 0.28)) : 0;
+    const mainW = w - sideW - (sideW ? 16 : 0);
     const rows = (f.row ? 1 : 0) + (f.row2 ? 1 : 0);
     const treeDepth = f.tree ? Math.max(0, ...f.tree.nodes.map(n => n.depth)) + 1 : 0;
-    const h = 120 + rows * 46 + (treeDepth ? treeDepth * 52 + 10 : 0);
+    const h = 120 + rows * 46 + (treeDepth ? treeDepth * 52 + 10 : 0)
+      + (f.grid ? gridLayout(f.grid, mainW - 28).height : 0);
     cv.width = w * dpr;
     cv.height = h * dpr;
     cv.style.width = w + 'px';
@@ -70,13 +73,11 @@ const VizEngine = (() => {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    const sideW = f.side ? Math.min(190, Math.max(130, w * 0.28)) : 0;
-    const mainW = w - sideW - (sideW ? 16 : 0);
-
     let y = 20;
     if (f.banner) { drawBanner(f.banner, 14, y, mainW - 28); y += 30; }
 
     if (f.tree) y = drawTree(f.tree, 14, y, mainW - 28);
+    if (f.grid) y = drawGrid(f.grid, 14, y, mainW - 28);
     y = drawRow(f.row, 14, y, mainW - 28, f.pointers, f.window);
     if (f.row2) y = drawRow(f.row2, 14, y + 10, mainW - 28, f.pointers2, null);
 
@@ -176,8 +177,49 @@ const VizEngine = (() => {
     return y + ((pointers || []).length ? 14 : 0);
   }
 
-  /* A binary tree: x from in-order rank, y from depth, so no two nodes overlap
-     and the drawing reads like the textbook picture. Returns the y below it. */
+  /* A 2-D board of cells (Word Search, N-Queens). Square cells, row-major. */
+  function gridLayout(grid, w) {
+    const cells = grid.cells || [];
+    const cols = Math.max(1, ...cells.map(r => r.length));
+    const gap = 4;
+    const cs = Math.max(18, Math.min(40, (w - gap * (cols - 1)) / cols));
+    return { cells, gap, cs, height: (grid.caption ? 14 : 0) + cells.length * (cs + gap) + 12 };
+  }
+
+  function drawGrid(grid, x, y, w) {
+    const { cells, gap, cs, height } = gridLayout(grid, w);
+    const top = y;
+    if (grid.caption) {
+      ctx.fillStyle = '#43506b';
+      ctx.font = MONO_SM;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(grid.caption.toUpperCase(), x, y);
+      y += 14;
+    }
+    cells.forEach((r, ri) => r.forEach((it, ci) => {
+      const cx = x + ci * (cs + gap), cy = y + ri * (cs + gap);
+      const t = TONE[it.state] || TONE.idle;
+      ctx.fillStyle = t.fill;
+      ctx.strokeStyle = t.stroke;
+      ctx.lineWidth = it.state === 'active' ? 1.8 : 1;
+      rr(cx, cy, cs, cs, 3);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = t.text;
+      ctx.font = MONO;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(it.text), cx + cs / 2, cy + cs / 2 + 1);
+    }));
+    return top + height;
+  }
+
+  /* A tree: x from a precomputed rank, y from depth, so no two nodes overlap
+     and the drawing reads like the textbook picture. Binary trees rank by
+     in-order position over n nodes; an n-ary search tree passes `slots` (its
+     leaf count) and fractional ranks so parents sit centred over children.
+     Returns the y below it. */
   function drawTree(tree, x, y, w) {
     const nodes = tree.nodes || [];
     if (tree.caption) {
@@ -195,7 +237,7 @@ const VizEngine = (() => {
       ctx.fillText('(empty tree)', x, y + 10);
       return y + 34;
     }
-    const n = nodes.length;
+    const n = tree.slots || nodes.length;
     const r = Math.max(10, Math.min(16, w / (n * 2.4)));
     const step = n > 1 ? (w - 2 * r) / (n - 1) : 0;
     const pos = new Map(nodes.map(nd => [nd.id, {

@@ -1,0 +1,18 @@
+import java.util.*;
+
+class Solution {
+    public List<List<Integer>> subsets(int[] nums) {
+        List<List<Integer>> res = new ArrayList<>();
+        build(nums, 0, new ArrayList<>(), res);
+        return res;
+    }
+
+    private void build(int[] nums, int start, List<Integer> path, List<List<Integer>> res) {
+        res.add(path);
+        for (int i = start; i < nums.length; i++) {
+            path.add(nums[i]);
+            build(nums, i + 1, path, res);
+            path.remove(path.size() - 1);
+        }
+    }
+}

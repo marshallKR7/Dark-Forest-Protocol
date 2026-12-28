@@ -69,18 +69,6 @@ def longest_palindrome_substring(expected, actual, test):
             and len(actual) == len(expected))
 
 
-def palindrome_partition_sets(expected, actual, test):
-    if not isinstance(actual, list):
-        return False
-    return {tuple(x) for x in actual} == {tuple(x) for x in expected}
-
-
-def n_queens_boards(expected, actual, test):
-    if not isinstance(actual, list):
-        return False
-    return {tuple(b) for b in actual} == {tuple(b) for b in expected}
-
-
 def k_closest_points(expected, actual, test):
     """Ties at the k-th distance make any of them correct.
 
@@ -119,8 +107,6 @@ VALIDATORS = {
     "topological_order": topological_order,
     "alien_order": alien_order,
     "longest_palindrome_substring": longest_palindrome_substring,
-    "palindrome_partition_sets": palindrome_partition_sets,
-    "n_queens_boards": n_queens_boards,
     "k_closest_points": k_closest_points,
     "median_stream": median_stream,
     "word_break_any": word_break_any,
