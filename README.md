@@ -36,13 +36,13 @@ with CodeMirror vendored in. The launcher builds the small Java harness on first
 | | |
 |---|---|
 | Chapters | 18, following NeetCode's own topic order |
-| Problems | 150 records, **76 fully authored and playable** (Chapters 1–9) |
-| Test cases | 696 across the authored problems, including stress cases |
+| Problems | 150 records, **79 fully authored and playable** (Chapters 1–10) |
+| Test cases | 731 across the authored problems, including stress cases |
 | Languages | Java 17 (default) and Python 3.13 |
 | Dependencies | **none** — Python stdlib + vendored CodeMirror |
 | Network | never needed after setup |
 
-Chapters 10–18 are visible on the map with their story hooks. Their problems are
+Chapters 11–18 are visible on the map with their story hooks. Their problems are
 marked *awaiting transmission* and link out to NeetCode, and they deliberately do
 **not** block progress — clearing the last authored chapter opens what follows regardless.
 
@@ -75,9 +75,10 @@ This is the part that keeps you interview-ready rather than merely finished.
 **Visualizers** — canvas animations of the *reference* algorithm on the example
 input: hash-set scan, complement lookup, character tally, prefix/suffix sweep,
 bucket-by-count, converging pointers, sliding window, stack scan, binary search,
-linked-list pointers, tree traversal, heap, and the backtracking search tree (with
-pruned branches marked, or the board itself for Word Search and N-Queens). Free
-once you've solved the problem.
+linked-list pointers, tree traversal, heap, the backtracking search tree (with
+pruned branches marked, or the board itself for Word Search and N-Queens), and the
+trie (inserts, wildcard search, and board-plus-trie for Word Search II). Free once
+you've solved the problem.
 
 **Earned tracks** — clearing a mission unlocks one curated track, chosen for that
 story beat. Buttons open it in the Spotify desktop app (`spotify:` URI) or on the

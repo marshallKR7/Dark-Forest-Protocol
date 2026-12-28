@@ -1201,7 +1201,260 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ------------------------------------------------------------------ trie
+     Implement Trie, Add and Search Words, Word Search II. The finished trie
+     is laid out once — leaves take consecutive slots, parents centre over
+     their children — so a node never moves; each frame shows the nodes that
+     exist so far. Violet marks a node where a word ends. */
+  function buildTrie(words) {
+    const nodes = [{ id: 0, ch: '·', parent: null, depth: 0, kids: new Map() }];
+    for (const w of words) {
+      let cur = 0;
+      for (const ch of w) {
+        if (!nodes[cur].kids.has(ch)) {
+          nodes.push({ id: nodes.length, ch, parent: cur, depth: nodes[cur].depth + 1, kids: new Map() });
+          nodes[cur].kids.set(ch, nodes.length - 1);
+        }
+        cur = nodes[cur].kids.get(ch);
+      }
+    }
+    let slot = 0;
+    const place = id => {
+      const nd = nodes[id];
+      const kids = [...nd.kids.keys()].sort().map(k => nd.kids.get(k));
+      if (!kids.length) { nd.x = slot++; return; }
+      kids.forEach(place);
+      nd.x = (nodes[kids[0]].x + nodes[kids[kids.length - 1]].x) / 2;
+    };
+    place(0);
+    return { nodes, slots: Math.max(1, slot) };
+  }
+
+  function trieTree(T, exists, stateOf, caption) {
+    return {
+      caption: caption || 'trie', slots: T.slots,
+      nodes: T.nodes.filter(n => exists.has(n.id)).map(n => ({
+        id: n.id, val: n.ch, depth: n.depth, order: n.x, parent: n.parent, state: stateOf(n),
+      })),
+    };
+  }
+
+  function triePattern(input) {
+    if (input.mode === 'wild') return trieWildViz(input);
+    if (input.mode === 'board') return trieBoardViz(input);
+    return trieOpsViz(input);
+  }
+
+  function trieOpsViz({ ops, args }) {
+    const T = buildTrie(ops.map((op, i) => (op === 'insert' ? args[i][0] : '')).filter(Boolean));
+    const exists = new Set([0]);
+    const ends = new Set();
+    const log = [];
+    const frames = [];
+    const push = (word, at, path, cur, curState, banner, note) => frames.push({
+      tree: trieTree(T, exists, n => n.id === cur ? curState
+        : path.has(n.id) ? 'inwin' : ends.has(n.id) ? 'note' : 'idle'),
+      row: row(word.split('').map((c, i) => cell(c, i < at ? 'hit' : i === at ? 'active' : 'idle')), 'word'),
+      side: { title: 'calls', entries: log.map((k, i) => ({
+        k, tone: i !== log.length - 1 ? 'idle' : k.endsWith('false') ? 'miss' : 'hit' })) },
+      banner, note,
+    });
+    frames.push({
+      tree: trieTree(T, exists, () => 'idle'),
+      side: { title: 'calls', entries: [] },
+      banner: { text: 'empty trie: just the root', tone: 'note' },
+      note: 'Every edge is one letter; the path from the root spells a prefix. A node where an inserted word '
+        + 'ends is marked (violet here) — that flag is the only difference between a word and a prefix.',
+    });
+    ops.forEach((op, k) => {
+      if (op !== 'insert' && op !== 'search' && op !== 'startsWith') return;
+      const w = args[k][0];
+      const path = new Set([0]);
+      let cur = 0;
+      for (let i = 0; i < w.length; i++) {
+        const nxt = T.nodes[cur].kids.get(w[i]);
+        if (op === 'insert') {
+          const fresh = !exists.has(nxt);
+          exists.add(nxt);
+          path.add(nxt);
+          cur = nxt;
+          push(w, i, path, cur, fresh ? 'hit' : 'active',
+               { text: `insert "${w}": ${fresh ? 'create' : 'follow'} '${w[i]}'`, tone: fresh ? 'hit' : 'active' },
+               fresh ? `No child '${w[i]}' yet, so create it. Shared beginnings are stored once — only new letters cost space.`
+                     : `'${w[i]}' already exists — some earlier word shares this prefix. Just walk down.`);
+          continue;
+        }
+        if (nxt == null || !exists.has(nxt)) {
+          log.push(`${op}("${w}") → false`);
+          push(w, i, path, cur, 'miss', { text: `${op}("${w}"): no child '${w[i]}' → false`, tone: 'miss' },
+               `The walk falls off the trie at '${w[i]}': no stored word continues this way. O(L) — the size of the trie never mattered.`);
+          return;
+        }
+        path.add(nxt);
+        cur = nxt;
+        push(w, i, path, cur, 'active', { text: `${op}("${w}"): follow '${w[i]}'`, tone: 'active' },
+             `Follow the edge for '${w[i]}'.`);
+      }
+      if (op === 'insert') {
+        ends.add(cur);
+        log.push(`insert("${w}")`);
+        push(w, w.length, path, cur, 'note', { text: `mark "${w}" as a word`, tone: 'note' },
+             `The last node of "${w}" gets the end-of-word flag.`);
+      } else if (op === 'startsWith') {
+        log.push(`startsWith("${w}") → true`);
+        push(w, w.length, path, cur, 'hit', { text: `startsWith("${w}") → true`, tone: 'hit' },
+             'The whole prefix is a path in the trie, so some inserted word starts with it. No flag needed.');
+      } else {
+        const ok = ends.has(cur);
+        log.push(`search("${w}") → ${ok}`);
+        push(w, w.length, path, cur, ok ? 'hit' : 'miss',
+             { text: `search("${w}") → ${ok}`, tone: ok ? 'hit' : 'miss' },
+             ok ? `The walk ends on a node flagged as a word.`
+                : `The path exists, but its last node is not flagged: "${w}" is only a prefix of something inserted.`);
+      }
+    });
+    return frames;
+  }
+
+  function trieWildViz({ words, queries }) {
+    const T = buildTrie(words);
+    const exists = new Set(T.nodes.map(n => n.id));
+    const ends = new Set();
+    for (const w of words) {
+      let cur = 0;
+      for (const ch of w) cur = T.nodes[cur].kids.get(ch);
+      ends.add(cur);
+    }
+    const frames = [{
+      tree: trieTree(T, exists, n => (ends.has(n.id) ? 'note' : 'idle')),
+      side: { title: 'searches', entries: [] },
+      banner: { text: `added ${words.map(w => `"${w}"`).join(', ')}`, tone: 'note' },
+      note: 'addWord is an ordinary trie insert. The new part is search: a letter follows one edge, but a dot '
+        + 'may match any letter, so it must try every child.',
+    }];
+    const log = [];
+    for (const q of queries) {
+      const dead = new Set();
+      const path = [0];
+      const snap = (cur, state, banner, note, at) => frames.push({
+        tree: trieTree(T, exists, n => n.id === cur ? state : path.includes(n.id) ? 'inwin'
+          : dead.has(n.id) ? 'miss' : ends.has(n.id) ? 'note' : 'idle'),
+        row: row(q.split('').map((c, i) => cell(c, i < at ? 'hit' : i === at ? 'active' : 'idle')), 'pattern'),
+        side: { title: 'searches', entries: log.map(k => ({ k, tone: 'idle' })) },
+        banner, note,
+      });
+      const match = (i, id) => {
+        if (frames.length > 70) return false;
+        if (i === q.length) {
+          const ok = ends.has(id);
+          if (!ok) dead.add(id);
+          snap(id, ok ? 'hit' : 'miss', { text: ok ? 'pattern used up on a word node' : 'used up, but not on a word', tone: ok ? 'hit' : 'miss' },
+               ok ? 'Every position matched and the node is flagged as a word.' : 'All letters matched, but no word ends here. Back up.', i);
+          return ok;
+        }
+        const kids = q[i] === '.' ? [...T.nodes[id].kids.keys()].sort() : [q[i]];
+        for (const ch of kids) {
+          const nxt = T.nodes[id].kids.get(ch);
+          if (nxt == null) {
+            snap(id, 'miss', { text: `no child '${ch}'`, tone: 'miss' }, `Nothing stored continues with '${ch}' here.`, i);
+            continue;
+          }
+          path.push(nxt);
+          snap(nxt, 'active', { text: q[i] === '.' ? `'.' tries '${ch}'` : `follow '${ch}'`, tone: 'active' },
+               q[i] === '.' ? `The dot branches: try child '${ch}', and if that fails, the next child.` : `Letter '${ch}' follows exactly one edge.`, i);
+          if (match(i + 1, nxt)) return true;
+          path.pop();
+          dead.add(nxt);
+        }
+        return false;
+      };
+      const ok = match(0, 0);
+      log.push(`search("${q}") → ${ok}`);
+      frames.push({
+        tree: trieTree(T, exists, n => (ends.has(n.id) ? 'note' : 'idle')),
+        side: { title: 'searches', entries: log.map((k, i) => ({ k, tone: i === log.length - 1 ? (ok ? 'hit' : 'miss') : 'idle' })) },
+        banner: { text: `search("${q}") → ${ok}`, tone: ok ? 'hit' : 'miss' },
+        note: ok ? 'Found — the search stops at the first full match.' : 'Every branch failed, so no added word fits.',
+      });
+    }
+    return frames;
+  }
+
+  function trieBoardViz({ board, words }) {
+    const T = buildTrie(words);
+    const exists = new Set(T.nodes.map(n => n.id));
+    const wordAt = new Map();
+    words.forEach(w => {
+      let cur = 0;
+      for (const ch of w) cur = T.nodes[cur].kids.get(ch);
+      wordAt.set(cur, w);
+    });
+    const R = board.length, C = board[0].length;
+    const found = [];
+    const cells = [];         // board path
+    const tpath = [0];        // trie path
+    const frames = [];
+    const snap = (banner, note, curState) => {
+      const on = new Set(cells.map(([r, c]) => r * C + c));
+      const last = cells[cells.length - 1];
+      const cur = tpath[tpath.length - 1];
+      frames.push({
+        tree: trieTree(T, exists, n => n.id === cur && cur !== 0 ? curState
+          : tpath.includes(n.id) && n.id !== 0 ? 'inwin' : wordAt.has(n.id) ? 'note' : 'idle'),
+        grid: {
+          caption: 'board',
+          cells: board.map((rw, r) => rw.map((ch, c) => cell(ch,
+            last && last[0] === r && last[1] === c ? curState : on.has(r * C + c) ? 'inwin' : 'idle'))),
+        },
+        row: row(cells.length ? cells.map(([r, c]) => cell(board[r][c], 'inwin')) : [cell('—', 'idle')], 'spelled so far'),
+        side: { title: `found · ${found.length}`, entries: found.map(k => ({ k, tone: 'hit' })) },
+        banner, note,
+      });
+    };
+    snap({ text: `${words.length} words in one trie`, tone: 'note' },
+         'Every word goes into one trie first. Then one DFS from each cell walks the board and the trie together: '
+         + 'a step is allowed only if the trie has a child for that letter, so every word sharing the prefix is searched at once.', 'idle');
+    const dfs = (r, c) => {
+      if (frames.length > 80) return;
+      const node = tpath[tpath.length - 1];
+      cells.push([r, c]);
+      const w = wordAt.get(node);
+      if (w) {
+        found.push(w);
+        wordAt.delete(node);
+        snap({ text: `"${w}" found`, tone: 'hit' },
+             `This trie node ends a word. Record "${w}" and clear it, so another path to the same word is not reported twice.`, 'hit');
+      } else {
+        snap({ text: `step to '${board[r][c]}' at (${r},${c})`, tone: 'active' },
+             'The trie still has a child for this letter, so some word could continue here.', 'active');
+      }
+      const saved = board[r][c];
+      for (const [nr, nc] of [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]]) {
+        if (nr < 0 || nc < 0 || nr >= R || nc >= C) continue;
+        if (cells.some(([pr, pc]) => pr === nr && pc === nc)) continue;
+        const nxt = T.nodes[node].kids.get(board[nr][nc]);
+        if (nxt == null) continue;
+        tpath.push(nxt);
+        dfs(nr, nc);
+        tpath.pop();
+      }
+      cells.pop();
+      void saved;
+    };
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+      const first = T.nodes[0].kids.get(board[r][c]);
+      if (first == null) continue;
+      tpath.push(first);
+      dfs(r, c);
+      tpath.pop();
+    }
+    snap({ text: `done — ${found.length} of ${words.length} words on the board`, tone: 'note' },
+         'Cells whose letter starts no word were never searched at all. A per-word search would have re-walked shared prefixes once per word.', 'idle');
+    return frames;
+  }
+
   return {
+    'trie': triePattern,
     'backtrack-tree': backtrackTree,
     'heap': heapPattern,
     'tree-traversal': treeTraversal,
