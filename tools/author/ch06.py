@@ -323,8 +323,7 @@ MISSIONS = [
    "l1 : l2. Forgetting that leftover is the usual bug. Return dummy.next.",
  ],
  "complexity": {"time": "O(n + m)", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "linked-list", "viz_input": {"mode": "merge", "l1": [1, 2, 4, 9], "l2": [1, 3, 4]},
  "reference": {
    "java": """class Solution {
     public ListNode mergeTwoLists(ListNode list1, ListNode list2) {
@@ -532,8 +531,7 @@ MISSIONS = [
    "what the 50,000-node case is there for.",
  ],
  "complexity": {"time": "O(n)", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "linked-list", "viz_input": {"mode": "reorder", "head": [1, 2, 3, 4, 5, 6, 7]},
  "reference": {
    "java": """class Solution {
     public void reorderList(ListNode head) {
@@ -666,8 +664,7 @@ MISSIONS = [
    "what makes removing the head itself (n == length) work without a special case.",
  ],
  "complexity": {"time": "O(n)", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "linked-list", "viz_input": {"mode": "nth", "head": [1, 2, 3, 4, 5], "n": 2},
  "reference": {
    "java": """class Solution {
     public ListNode removeNthFromEnd(ListNode head, int n) {
@@ -773,8 +770,7 @@ MISSIONS = [
    "back into the original, which the judge checks for.",
  ],
  "complexity": {"time": "O(n)", "space": "O(n)"},
- "viz": None,
- "viz_input": None,
+ "viz": "linked-list", "viz_input": {"mode": "random", "nodes": [[7, None], [13, 0], [11, 4], [10, 2], [1, 0]]},
  "reference": {
    "java": """import java.util.*;
 
@@ -872,8 +868,7 @@ class Solution {
    "beyond 18 digits in Java; these numbers have up to 100.",
  ],
  "complexity": {"time": "O(max(m, n))", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "linked-list", "viz_input": {"mode": "add", "l1": [2, 4, 9], "l2": [5, 6, 4, 9]},
  "reference": {
    "java": """class Solution {
     public ListNode addTwoNumbers(ListNode l1, ListNode l2) {
@@ -990,8 +985,7 @@ class Solution {
    "twice, which [3,3,3,3,3] exists to show. Brute-force pairs is O(n^2).",
  ],
  "complexity": {"time": "O(n)", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "linked-list", "viz_input": {"mode": "dup", "nums": [1, 3, 4, 2, 2]},
  "reference": {
    "java": """class Solution {
     public int findDuplicate(int[] nums) {
@@ -1124,8 +1118,7 @@ class Solution {
    "LinkedHashMap(capacity, 0.75f, true) with removeEldestEntry does all of this for you.",
  ],
  "complexity": {"time": "O(1)", "space": "O(capacity)"},
- "viz": None,
- "viz_input": None,
+ "viz": "linked-list", "viz_input": {"mode": "lru", "capacity": 2, "ops": ["LRUCache", "put", "put", "get", "put", "get", "put", "get", "get", "get"], "args": [[2], [1, 1], [2, 2], [1], [3, 3], [2], [4, 4], [1], [3], [4]]},
  "reference": {
    "java": """import java.util.*;
 
@@ -1323,8 +1316,7 @@ class LRUCache {
    "index, since ListNode objects do not compare.",
  ],
  "complexity": {"time": "O(N log k)", "space": "O(k)"},
- "viz": None,
- "viz_input": None,
+ "viz": "linked-list", "viz_input": {"mode": "mergek", "lists": [[1, 4, 5], [1, 3, 4], [2, 6]]},
  "reference": {
    "java": """import java.util.*;
 
@@ -1457,8 +1449,7 @@ class Solution:
    "the old first node becomes the new groupPrev. O(n) time, O(1) space.",
  ],
  "complexity": {"time": "O(n)", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "linked-list", "viz_input": {"mode": "kgroup", "head": [1, 2, 3, 4, 5, 6, 7, 8], "k": 3},
  "reference": {
    "java": """class Solution {
     public ListNode reverseKGroup(ListNode head, int k) {

@@ -130,7 +130,7 @@
       "neetcode": "https://neetcode.io/problems/merge-two-sorted-linked-lists",
       "neetcode_slug": "merge-two-sorted-linked-lists",
       "authored": true,
-      "viz": null,
+      "viz": "linked-list",
       "story": {
         "title": "Two Logs",
         "brief": "<p>Your director's outbound log and the next relay's inbound log. Each is already sorted by time. Interleaved into one timeline they should tell one continuous story: sent, received, sent, received.</p><p>Splice them together \u2014 by relinking the entries you already have, not by copying them into something new.</p>",
@@ -243,7 +243,11 @@
         "time": "O(n + m)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "merge",
+        "l1": [1,2,4,9],
+        "l2": [1,3,4]
+      },
       "limits": {
         "list1.length": [0,50],
         "list2.length": [0,50],
@@ -423,7 +427,7 @@
       "neetcode": "https://neetcode.io/problems/reorder-linked-list",
       "neetcode_slug": "reorder-linked-list",
       "authored": true,
-      "viz": null,
+      "viz": "linked-list",
       "story": {
         "title": "Cross-Verification",
         "brief": "<p>Counter-intelligence wants the chain re-sequenced so that every relay is checked by the relay farthest from it: first, last, second, second-to-last, and so on inward. A relay that edits a message cannot also be the one that verifies it.</p><p>The chain must be rewired in place \u2014 the relays themselves cannot be replaced, only re-pointed.</p>",
@@ -520,7 +524,10 @@
         "time": "O(n)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "reorder",
+        "head": [1,2,3,4,5,6,7]
+      },
       "limits": {
         "head.length": [1,50000],
         "head[i]": [1,1000]
@@ -537,7 +544,7 @@
       "neetcode": "https://neetcode.io/problems/remove-node-from-end-of-linked-list",
       "neetcode_slug": "remove-node-from-end-of-linked-list",
       "authored": true,
-      "viz": null,
+      "viz": "linked-list",
       "story": {
         "title": "Cut the Link",
         "brief": "<p>You know which relay is compromised by its position: n links from the end of the chain. Route around it \u2014 cut it out, so its predecessor forwards straight to its successor.</p><p>The chain is long and walking it is noticed. Do it in one pass, without measuring the chain first.</p>",
@@ -650,7 +657,11 @@
         "time": "O(n)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "nth",
+        "head": [1,2,3,4,5],
+        "n": 2
+      },
       "limits": {
         "head.length": [1,30],
         "head[i]": [0,100],
@@ -667,7 +678,7 @@
       "neetcode": "https://neetcode.io/problems/copy-linked-list-with-random-pointer",
       "neetcode_slug": "copy-linked-list-with-random-pointer",
       "authored": true,
-      "viz": null,
+      "viz": "linked-list",
       "story": {
         "title": "Provenance",
         "brief": "<p>Each report in the chain carries two pointers: the next report in sequence, and a provenance pointer to whichever report it was derived from \u2014 anywhere in the chain, or nowhere.</p><p>Before anyone else touches them, you need a complete copy for the archive: new reports, with every next and every provenance pointer reproduced \u2014 but pointing <em>into the copy</em>. A single pointer back into the originals contaminates the evidence, and the originals are about to be destroyed.</p>",
@@ -831,7 +842,16 @@
         "time": "O(n)",
         "space": "O(n)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "random",
+        "nodes": [
+          [7,null],
+          [13,0],
+          [11,4],
+          [10,2],
+          [1,0]
+        ]
+      },
       "limits": {
         "head.length": [0,1000],
         "head[i]": [-10000,10000]
@@ -847,7 +867,7 @@
       "neetcode": "https://neetcode.io/problems/add-two-numbers",
       "neetcode_slug": "add-two-numbers",
       "authored": true,
-      "viz": null,
+      "viz": "linked-list",
       "story": {
         "title": "Two Halves of a Name",
         "brief": "<p>Personnel numbers in the old archive were split for safety: two digit chains, each stored least significant digit first, filed in different buildings. Added together they give the real number.</p><p>The numbers are too long for any register you are allowed to use. Add them the way you were taught as a child \u2014 digit by digit, carrying.</p>",
@@ -960,7 +980,11 @@
         "time": "O(max(m, n))",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "add",
+        "l1": [2,4,9],
+        "l2": [5,6,4,9]
+      },
       "limits": {
         "l1.length": [1,100],
         "l2.length": [1,100],
@@ -978,7 +1002,7 @@
       "neetcode": "https://neetcode.io/problems/find-duplicate-integer",
       "neetcode_slug": "find-duplicate-integer",
       "authored": true,
-      "viz": null,
+      "viz": "linked-list",
       "story": {
         "title": "The Double Identity",
         "brief": "<p>The building's access log holds n + 1 badge swipes, each carrying an identity number between 1 and n. That is one swipe too many: by pigeonhole, some identity was used at least twice \u2014 in two places, by one dead man.</p><p>The log is evidence. You may not reorder it, may not mark it, and the forensic terminal gives you a handful of registers, nothing more.</p><p>Read the log as a map: every swipe points at another position.</p>",
@@ -1085,7 +1109,10 @@
         "time": "O(n)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "dup",
+        "nums": [1,3,4,2,2]
+      },
       "limits": {
         "nums.length": [2,100001],
         "nums[i]": [1,100000]
@@ -1102,7 +1129,7 @@
       "neetcode": "https://neetcode.io/problems/lru-cache",
       "neetcode_slug": "lru-cache",
       "authored": true,
-      "viz": null,
+      "viz": "linked-list",
       "story": {
         "title": "The Wallbreaker's Memory",
         "brief": "<p>A Wallbreaker's only weapon is attention: what they keep coming back to tells you what they are protecting. You are building the tool that watches.</p><p>It is a memory with a fixed number of slots. Every time an item is read or written it becomes the most recent; when a new item arrives and the slots are full, the item untouched for longest is forgotten. Every operation has to be instant \u2014 the traffic is hundreds of thousands of items an hour.</p>",
@@ -1202,7 +1229,23 @@
         "time": "O(1)",
         "space": "O(capacity)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "lru",
+        "capacity": 2,
+        "ops": ["LRUCache","put","put","get","put","get","put","get","get","get"],
+        "args": [
+          [2],
+          [1,1],
+          [2,2],
+          [1],
+          [3,3],
+          [2],
+          [4,4],
+          [1],
+          [3],
+          [4]
+        ]
+      },
       "wrong_note": "Evicts in insertion order (FIFO): a get never refreshes recency, so the example evicts 1 instead of 2.",
       "slow_note": "Correct LRU, but finds a key's place in the recency list by linear search: O(capacity) per operation."
     },
@@ -1215,7 +1258,7 @@
       "neetcode": "https://neetcode.io/problems/merge-k-sorted-linked-lists",
       "neetcode_slug": "merge-k-sorted-linked-lists",
       "authored": true,
-      "viz": null,
+      "viz": "linked-list",
       "story": {
         "title": "Every Log at Once",
         "brief": "<p>One relay log tells you what one link saw. You have all of them \u2014 thousands of logs, each sorted by time \u2014 and you need the single global timeline of the entire chain, every event from every link, in order.</p><p>Merging them two at a time drags the growing timeline through every merge. At any moment, the next event in the global timeline is simply the earliest <em>head</em> among all the logs. Keep those heads where the earliest is always on top.</p>",
@@ -1371,7 +1414,14 @@
         "time": "O(N log k)",
         "space": "O(k)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "mergek",
+        "lists": [
+          [1,4,5],
+          [1,3,4],
+          [2,6]
+        ]
+      },
       "limits": {
         "lists.length": [0,10000],
         "lists[i]": [-10000,10000]
@@ -1388,7 +1438,7 @@
       "neetcode": "https://neetcode.io/problems/reverse-nodes-in-k-group",
       "neetcode_slug": "reverse-nodes-in-k-group",
       "authored": true,
-      "viz": null,
+      "viz": "linked-list",
       "story": {
         "title": "The Cipher Blocks",
         "brief": "<p>You have the edited paragraph, and now you know how the edit was hidden: the original text was cut into blocks of k words and every complete block was written backwards. The final partial block, too short to reverse, was left as it was.</p><p>Undo it in place. The text is held as a chain of words in memory you are not allowed to double, so reverse each block by re-pointing, not by copying.</p>",
@@ -1509,7 +1559,11 @@
         "time": "O(n)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "kgroup",
+        "head": [1,2,3,4,5,6,7,8],
+        "k": 3
+      },
       "limits": {
         "head.length": [1,5000],
         "head[i]": [0,1000],

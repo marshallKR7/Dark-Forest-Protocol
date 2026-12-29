@@ -4327,6 +4327,220 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ============================================ chapter 6: the rest */
+
+  const chainRow = (vals, caption, stateOf) => row(vals.length ? vals.map((v, i) => cell(v, stateOf ? stateOf(i) : 'idle')) : [cell('∅', 'idle')], caption);
+
+  function mergeTwoViz({ l1, l2 }) {
+    let i = 0, j = 0;
+    const out = [];
+    const frames = [];
+    const snap = (banner, note) => frames.push({
+      row: chainRow(l1, 'list1', k => (k < i ? 'done' : k === i ? 'active' : 'idle')),
+      row2: chainRow(l2, 'list2', k => (k < j ? 'done' : k === j ? 'active' : 'idle')),
+      side: { title: 'merged', entries: out.length ? [{ k: out.join(' → '), tone: 'hit' }] : [] },
+      banner, note,
+    });
+    snap({ text: 'dummy → …', tone: 'note' }, 'A dummy head means the first real node needs no special case. Keep a tail pointer and splice the smaller head onto it.');
+    while (i < l1.length && j < l2.length) {
+      const fromA = l1[i] <= l2[j];
+      out.push(fromA ? l1[i] : l2[j]);
+      snap({ text: `${l1[i]} vs ${l2[j]} → take ${fromA ? l1[i] : l2[j]}`, tone: 'active' }, 'Relink the smaller node to the tail; no new nodes are created.');
+      if (fromA) i++; else j++;
+    }
+    const rest = i < l1.length ? l1.slice(i) : l2.slice(j);
+    out.push(...rest);
+    i = l1.length; j = l2.length;
+    snap({ text: rest.length ? `one list ran out → attach the rest (${rest.join(' → ')})` : 'both lists used up', tone: 'hit' }, 'The remainder is already sorted: link it in one step. O(n + m).');
+    return frames;
+  }
+
+  function reorderViz({ head }) {
+    const n = head.length;
+    const frames = [];
+    let slow = 0, fast = 0;
+    frames.push({ row: chainRow(head, 'list', k => (k === 0 ? 'active' : 'idle')), pointers: [{ i: 0, label: 'slow' }, { i: 0, label: 'fast', tone: 'cyan' }],
+                  banner: { text: 'step 1: find the middle', tone: 'note' }, note: 'Slow moves one node per step, fast moves two. When fast runs out, slow is at the middle.' });
+    while (fast + 2 < n || fast + 1 < n) {
+      if (fast + 1 >= n) break;
+      slow++; fast = Math.min(n - 1, fast + 2);
+      frames.push({ row: chainRow(head, 'list', k => (k === slow ? 'active' : k <= fast ? 'inwin' : 'idle')), pointers: [{ i: slow, label: 'slow' }, { i: fast, label: 'fast', tone: 'cyan' }],
+                    banner: { text: `slow at ${head[slow]}, fast at ${head[fast]}`, tone: 'active' }, note: 'Fast covers twice the distance.' });
+      if (fast === n - 1) break;
+    }
+    const mid = Math.floor((n - 1) / 2);
+    const first = head.slice(0, mid + 1), second = head.slice(mid + 1).reverse();
+    frames.push({ row: chainRow(first, 'first half'), row2: chainRow(second, 'second half, reversed', () => 'inwin'),
+                  banner: { text: 'step 2: cut after the middle and reverse the second half', tone: 'inwin' }, note: 'Reversal in place, as in Reverse Linked List.' });
+    const out = [];
+    for (let k = 0; k < first.length; k++) {
+      out.push(first[k]);
+      if (k < second.length) out.push(second[k]);
+      frames.push({ row: chainRow(first, 'first half', x => (x <= k ? 'done' : 'idle')), row2: chainRow(second, 'second half, reversed', x => (x <= k ? 'done' : 'inwin')),
+                    side: { title: 'reordered', entries: [{ k: out.join(' → '), tone: 'hit' }] },
+                    banner: { text: `weave: ${first[k]}${k < second.length ? ` then ${second[k]}` : ''}`, tone: 'active' }, note: 'Step 3: alternate one node from each half.' });
+    }
+    frames.push({ ...frames[frames.length - 1], banner: { text: out.join(' → '), tone: 'hit' }, note: 'Three linear passes, O(1) extra space.' });
+    return frames;
+  }
+
+  function nthViz({ head, n }) {
+    const vals = ['dummy', ...head];
+    const frames = [];
+    let fast = 0, slow = 0;
+    for (let k = 0; k <= n; k++) {
+      fast = k;
+      frames.push({ row: chainRow(vals, 'dummy + list', i => (i === fast ? 'active' : 'idle')), pointers: [{ i: slow, label: 'slow' }, { i: fast, label: 'fast', tone: 'cyan' }],
+                    banner: { text: `fast moves ahead: gap ${fast - slow}`, tone: 'active' }, note: `Open a gap of n + 1 = ${n + 1} nodes between the pointers.` });
+    }
+    while (fast < vals.length - 1) {
+      fast++; slow++;
+      frames.push({ row: chainRow(vals, 'dummy + list', i => (i === fast || i === slow ? 'active' : 'idle')), pointers: [{ i: slow, label: 'slow' }, { i: fast, label: 'fast', tone: 'cyan' }],
+                    banner: { text: 'move both', tone: 'inwin' }, note: 'The gap stays fixed. When fast reaches the last node, slow sits just before the node to remove.' });
+    }
+    const removed = vals[slow + 1];
+    const out = vals.filter((_, i) => i !== slow + 1).slice(1);
+    frames.push({ row: chainRow(vals, 'dummy + list', i => (i === slow + 1 ? 'miss' : i === slow ? 'hit' : 'idle')), pointers: [{ i: slow, label: 'slow' }],
+                  banner: { text: `slow.next = slow.next.next → removed ${removed}`, tone: 'hit' }, note: `Result: ${out.join(' → ') || '∅'}. One pass, and the dummy handles removing the head.` });
+    return frames;
+  }
+
+  function randomCopyViz({ nodes }) {
+    const frames = [];
+    const copied = [];
+    const label = i => (i == null ? 'null' : nodes[i][0]);
+    const orig = () => row(nodes.map(([v, r], i) => cell(`${v}→${label(r)}`, 'idle')), 'original (value → random)');
+    frames.push({ row: orig(), banner: { text: 'pass 1: one copy per node, in a map', tone: 'note' }, note: 'Random pointers can point forward, so a copy may be needed before it has been created. Make every copy first.' });
+    nodes.forEach(([v], i) => {
+      copied.push(`${v}'`);
+      frames.push({ row: orig(), row2: row(copied.map((c, k) => cell(c, k === i ? 'active' : 'inwin')), 'copies (old → new map)'),
+                    banner: { text: `map[${v}] = new node ${v}'`, tone: 'active' }, note: 'Copies have no pointers yet.' });
+    });
+    nodes.forEach(([v, r], i) => {
+      frames.push({ row: orig(), row2: row(copied.map((c, k) => cell(k <= i ? `${c}→${label(nodes[k][1])}'` : c, k === i ? 'hit' : k < i ? 'done' : 'inwin')), 'copies wired'),
+                    banner: { text: `${v}'.next = map[${label(i + 1 < nodes.length ? i + 1 : null)}], ${v}'.random = map[${label(r)}]`, tone: 'hit' },
+                    note: 'Pass 2: every pointer on the copy goes through the map, never to an original node.' });
+    });
+    frames.push({ ...frames[frames.length - 1], banner: { text: 'deep copy complete', tone: 'hit' }, note: 'O(n) time and O(n) for the map (or O(1) by interleaving copies into the original list).' });
+    return frames;
+  }
+
+  function addTwoViz({ l1, l2 }) {
+    const out = [];
+    let carry = 0;
+    const frames = [];
+    const n = Math.max(l1.length, l2.length);
+    for (let k = 0; k < n || carry; k++) {
+      const a = l1[k] || 0, b = l2[k] || 0, s = a + b + carry;
+      out.push(s % 10);
+      frames.push({ row: chainRow(l1, 'l1 (ones digit first)', i => (i === k ? 'active' : i < k ? 'done' : 'idle')),
+                    row2: chainRow(l2, 'l2 (ones digit first)', i => (i === k ? 'active' : i < k ? 'done' : 'idle')),
+                    side: { title: 'sum list', entries: [{ k: out.join(' → '), tone: 'hit' }, { k: 'carry', v: Math.floor(s / 10) }] },
+                    banner: { text: `${a} + ${b} + carry ${carry} = ${s} → digit ${s % 10}, carry ${Math.floor(s / 10)}`, tone: 'active' },
+                    note: 'Digits are stored ones-first, so this is grade-school addition from left to right. A missing digit counts as 0; a final carry adds a node.' });
+      carry = Math.floor(s / 10);
+    }
+    frames.push({ ...frames[frames.length - 1], banner: { text: `result: ${out.join(' → ')}`, tone: 'hit' }, note: 'O(max(m, n)).' });
+    return frames;
+  }
+
+  function duplicateViz({ nums }) {
+    const n = nums.length;
+    const at = ring(n, 0.5, 0.5, 0.4, 0.42);
+    const frames = [];
+    const graph = (slow, fast, extra) => ({ caption: 'each index points to the index nums[i]', h: 200,
+      nodes: nums.map((v, i) => ({ id: i, label: i, ...at[i], badge: `=${v}`, state: i === slow && i === fast ? 'hit' : i === slow ? 'active' : i === fast ? 'note' : extra && extra.includes(i) ? 'inwin' : 'idle' })),
+      edges: nums.map((v, i) => ({ a: i, b: v, dir: true, state: 'idle', off: nums[v] === i && v !== i ? 5 : 0 })) });
+    let slow = 0, fast = 0;
+    frames.push({ graph: graph(0, 0), banner: { text: 'read the array as a linked list', tone: 'note' }, note: 'Values lie in 1..n, so following i → nums[i] never leaves the array, and two indices pointing at the same value form a cycle. The duplicate is where the cycle begins.' });
+    do {
+      slow = nums[slow]; fast = nums[nums[fast]];
+      frames.push({ graph: graph(slow, fast), banner: { text: `slow → ${slow}, fast → ${fast}`, tone: 'active' }, note: 'Phase 1 (Floyd): slow takes one step, fast takes two, until they meet inside the cycle.' });
+    } while (slow !== fast);
+    let p = 0;
+    frames.push({ graph: graph(slow, p, [slow]), banner: { text: `met at ${slow}; restart one pointer at 0`, tone: 'inwin' }, note: 'Phase 2: one pointer from the start, one from the meeting point, both one step at a time.' });
+    while (p !== slow) {
+      p = nums[p]; slow = nums[slow];
+      frames.push({ graph: graph(slow, p), banner: { text: `pointers at ${p} and ${slow}`, tone: 'active' }, note: 'They meet exactly at the entrance to the cycle.' });
+    }
+    frames.push({ graph: graph(p, p), banner: { text: `duplicate = ${p}`, tone: 'hit' }, note: 'O(n) time, O(1) space, and the array is never modified.' });
+    return frames;
+  }
+
+  function lruViz({ capacity, ops, args }) {
+    let order = [];   // most recent first
+    const map = new Map();
+    const frames = [];
+    const outs = [];
+    for (let k = 1; k < ops.length; k++) {
+      const a = args[k];
+      let banner, note, hot = null;
+      if (ops[k] === 'put') {
+        const [key, val] = a;
+        if (map.has(key)) order = order.filter(x => x !== key);
+        map.set(key, val); order.unshift(key); hot = key;
+        let evicted = null;
+        if (order.length > capacity) { evicted = order.pop(); map.delete(evicted); }
+        banner = { text: `put(${key}, ${val})${evicted != null ? ` → evict ${evicted}` : ''}`, tone: evicted != null ? 'miss' : 'active' };
+        note = evicted != null ? `Over capacity: drop the least recently used key (${evicted}) from the tail of the list and from the map.` : 'Insert at the front (most recent) and record it in the map.';
+        outs.push('');
+      } else {
+        const key = a[0];
+        if (map.has(key)) { order = order.filter(x => x !== key); order.unshift(key); hot = key; }
+        const v = map.has(key) ? map.get(key) : -1;
+        banner = { text: `get(${key}) → ${v}`, tone: v === -1 ? 'miss' : 'hit' };
+        note = v === -1 ? 'Not in the map.' : 'Found through the map in O(1); move its node to the front because it was just used.';
+        outs.push(v);
+      }
+      frames.push({
+        row: row(order.length ? order.map(x => cell(`${x}:${map.get(x)}`, x === hot ? 'active' : 'inwin')) : [cell('∅', 'idle')], 'doubly linked list (most recent first)'),
+        side: { title: `calls (capacity ${capacity})`, entries: outs.map((o, i) => ({ k: `${ops[i + 1]}(${args[i + 1].join(',')})`, v: o, tone: i === outs.length - 1 ? 'hit' : 'idle' })) },
+        banner, note,
+      });
+    }
+    return frames;
+  }
+
+  function mergeKViz({ lists }) {
+    const h = makeHeap((x, y) => x[0] < y[0]);
+    const idx = lists.map(() => 0);
+    const out = [];
+    const frames = [];
+    lists.forEach((l, i) => { if (l.length) h.push([l[0], i]); });
+    const snap = (banner, note) => frames.push({
+      tree: heapTree(h.a.map(([v, i]) => `${v}·L${i}`), i => (i === 0 ? 'active' : 'idle'), 'min-heap of list heads (value·list)'),
+      row: row(out.length ? out.map(v => cell(v, 'hit')) : [cell('∅', 'idle')], 'merged'),
+      side: { title: 'lists', entries: lists.map((l, i) => ({ k: `L${i}`, v: l.slice(idx[i]).join(' → ') || '∅', tone: 'idle' })) },
+      banner, note,
+    });
+    snap({ text: `heap holds the head of each of ${lists.length} lists`, tone: 'note' }, 'The smallest remaining node is always one of the current heads, so keep only the heads in a heap.');
+    while (h.a.length && frames.length < 40) {
+      const [v, i] = h.pop();
+      out.push(v); idx[i]++;
+      if (idx[i] < lists[i].length) h.push([lists[i][idx[i]], i]);
+      snap({ text: `pop ${v} from L${i}${idx[i] < lists[i].length ? `, push its next node ${lists[i][idx[i]]}` : ''}`, tone: 'active' }, 'Each node passes through the heap once: O(N log k) for N nodes over k lists.');
+    }
+    snap({ text: `merged ${out.length} nodes`, tone: 'hit' }, 'Pairwise merging (divide and conquer) is the other O(N log k) approach.');
+    return frames;
+  }
+
+  function kGroupViz({ head, k }) {
+    let cur = head.slice();
+    const frames = [];
+    frames.push({ row: chainRow(cur, 'list'), banner: { text: `reverse every ${k} nodes`, tone: 'note' }, note: 'Check that k nodes remain before touching a group; a short final group stays as it is.' });
+    for (let s = 0; s + k <= cur.length; s += k) {
+      frames.push({ row: chainRow(cur, 'list', i => (i >= s && i < s + k ? 'active' : i < s ? 'done' : 'idle')), window: { lo: s, hi: s + k - 1 },
+                    banner: { text: `group ${s / k + 1}: ${cur.slice(s, s + k).join(' → ')}`, tone: 'active' }, note: 'Count ahead: there are k nodes, so this group gets reversed.' });
+      cur = [...cur.slice(0, s), ...cur.slice(s, s + k).reverse(), ...cur.slice(s + k)];
+      frames.push({ row: chainRow(cur, 'list', i => (i >= s && i < s + k ? 'hit' : i < s ? 'done' : 'idle')), window: { lo: s, hi: s + k - 1 },
+                    banner: { text: `reversed → ${cur.slice(s, s + k).join(' → ')}`, tone: 'hit' }, note: 'Reverse in place, then link the previous group\'s tail to this group\'s new head, and this group\'s new tail to whatever follows.' });
+    }
+    const leftover = cur.length % k;
+    frames.push({ row: chainRow(cur, 'list', i => (i >= cur.length - leftover ? 'idle' : 'done')), banner: { text: leftover ? `${leftover} node${leftover === 1 ? '' : 's'} left — fewer than ${k}, keep as is` : 'all groups reversed', tone: 'hit' },
+                  note: 'O(n) time, O(1) extra space.' });
+    return frames;
+  }
+
   return {
     'hashing': hashingPattern,
     'bits': bitsPattern,
@@ -4341,7 +4555,8 @@ const VIZ_PATTERNS = (() => {
     'backtrack-tree': backtrackTree,
     'heap': heapPattern,
     'tree-traversal': treeTraversal,
-    'linked-list': linkedList,
+    'linked-list': withModes(linkedList, { merge: mergeTwoViz, reorder: reorderViz, nth: nthViz, random: randomCopyViz,
+                                           add: addTwoViz, dup: duplicateViz, lru: lruViz, mergek: mergeKViz, kgroup: kGroupViz }),
     'binary-search': withModes(binarySearch, { matrix: matrixSearchViz, koko: kokoViz, rotated: rotatedSearchViz, timemap: timeMapViz, median: medianViz }),
     'hash-set-scan': hashSetScan,
     'hash-map-complement': hashMapComplement,
