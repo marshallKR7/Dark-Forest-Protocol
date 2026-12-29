@@ -333,8 +333,7 @@ MISSIONS = [
    "why it survives the first example you try.",
  ],
  "complexity": {"time": "O(log(m * n))", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "binary-search", "viz_input": {"mode": "matrix", "matrix": [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]], "target": 16},
  "reference": {
    "java": """class Solution {
     public boolean searchMatrix(int[][] matrix, int target) {
@@ -464,8 +463,7 @@ MISSIONS = [
    "10^13 hours. O(n log(max pile)).",
  ],
  "complexity": {"time": "O(n log m)", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "binary-search", "viz_input": {"mode": "koko", "piles": [3, 6, 7, 11], "h": 8},
  "reference": {
    "java": """class Solution {
     public int minEatingSpeed(int[] piles, int h) {
@@ -707,8 +705,7 @@ MISSIONS = [
    "happens on every two-element range.",
  ],
  "complexity": {"time": "O(log n)", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "binary-search", "viz_input": {"mode": "rotated", "nums": [4, 5, 6, 7, 0, 1, 2], "target": 0},
  "reference": {
    "java": """class Solution {
     public int search(int[] nums, int target) {
@@ -848,8 +845,7 @@ MISSIONS = [
    "case that makes the difference.",
  ],
  "complexity": {"time": "O(log n)", "space": "O(n)"},
- "viz": None,
- "viz_input": None,
+ "viz": "binary-search", "viz_input": {"mode": "timemap", "ops": ["TimeMap", "set", "get", "get", "set", "get", "get", "get"], "args": [[], ["foo", "bar", 1], ["foo", 1], ["foo", 3], ["foo", "bar2", 4], ["foo", 4], ["foo", 5], ["foo", 0]]},
  "reference": {
    "java": """import java.util.*;
 
@@ -1011,8 +1007,7 @@ class TimeMap {
    "follow-up question.",
  ],
  "complexity": {"time": "O(log(min(m, n)))", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "binary-search", "viz_input": {"mode": "median", "nums1": [1, 3, 8, 9, 15], "nums2": [7, 11, 18, 19, 21, 25]},
  "reference": {
    "java": """class Solution {
     public double findMedianSortedArrays(int[] nums1, int[] nums2) {

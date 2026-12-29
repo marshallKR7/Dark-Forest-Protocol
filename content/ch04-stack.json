@@ -161,7 +161,7 @@
       "neetcode": "https://neetcode.io/problems/minimum-stack",
       "neetcode_slug": "minimum-stack",
       "authored": true,
-      "viz": null,
+      "viz": "stack-scan",
       "story": {
         "title": "The Weakest Stage",
         "brief": "<p>Stages go onto the test stand in assembly order and come off in reverse. Between those moves, the stress rig fires \u2014 and it has to be tuned to the <em>weakest</em> stage currently on the stand, every single time.</p><p>The old rig software rescans the whole stack before each shot. With three thousand shots a day it has become the bottleneck of the entire program.</p><p>You need a stack that answers \"what is the weakest stage on me right now\" instantly, however much has been pushed and popped.</p>",
@@ -268,7 +268,20 @@
         "time": "O(1)",
         "space": "O(n)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "minstack",
+        "ops": ["MinStack","push","push","push","getMin","pop","top","getMin"],
+        "args": [
+          [],
+          [-2],
+          [0],
+          [-3],
+          [],
+          [],
+          [],
+          []
+        ]
+      },
       "wrong_note": "Tracks one global minimum that never recovers after the minimum is popped."
     },
     {
@@ -280,7 +293,7 @@
       "neetcode": "https://neetcode.io/problems/evaluate-reverse-polish-notation",
       "neetcode_slug": "evaluate-reverse-polish-notation",
       "authored": true,
-      "viz": null,
+      "viz": "stack-scan",
       "story": {
         "title": "The Burn Sequence",
         "brief": "<p>The detonation timing computer is older than the program. It was salvaged from a decommissioned tracking station, and it speaks only postfix: operands first, operator after, no parentheses anywhere.</p><p>Its programs compute the burn sequence \u2014 how many charges, how far apart, how long each sail stage has before the next shock arrives. Nobody alive wrote them.</p><p>Evaluate them by hand, and check the machine's arithmetic before you trust it with a human life.</p>",
@@ -389,7 +402,10 @@
         "time": "O(n)",
         "space": "O(n)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "rpn",
+        "tokens": ["4","13","5","/","+","3","-","2","*"]
+      },
       "wrong_note": "Floors instead of truncating, so 6 / -132 becomes -1 and example 3 returns 12."
     },
     {
@@ -529,7 +545,7 @@
       "neetcode": "https://neetcode.io/problems/car-fleet",
       "neetcode_slug": "car-fleet",
       "authored": true,
-      "viz": null,
+      "viz": "stack-scan",
       "story": {
         "title": "Convoy",
         "brief": "<p>A thousand nuclear charges have to be in position along the flight path before the probe passes. Tugs haul them out along a single narrow corridor, each starting at a different distance and running at its own speed.</p><p>No tug can overtake another in the corridor. A faster tug that catches a slower one simply falls in behind it, and from then on they move as one convoy at the slower speed. A tug that catches up exactly at the detonation line still counts as part of that convoy.</p><p>Mission control needs to know how many separate convoys will reach the line \u2014 each one is a separate detonation window to schedule.</p>",
@@ -650,7 +666,12 @@
         "time": "O(n log n)",
         "space": "O(n)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "fleet",
+        "target": 12,
+        "position": [10,8,0,5,3],
+        "speed": [2,4,1,1,3]
+      },
       "wrong_note": "Walks the cars in input order instead of sorting by position, so the 'who is ahead of whom' relationship is wrong: example 1 returns 2."
     },
     {
@@ -662,7 +683,7 @@
       "neetcode": "https://neetcode.io/problems/largest-rectangle-in-histogram",
       "neetcode_slug": "largest-rectangle-in-histogram",
       "authored": true,
-      "viz": null,
+      "viz": "stack-scan",
       "story": {
         "title": "The Sail Panel",
         "brief": "<p>The final stage needs one panel of sail \u2014 a single unbroken rectangle, because any seam would tear at the first shockwave.</p><p>The fabrication strip has come out of the vapour deposition chamber uneven. Measured along its length, the usable height of the film rises and falls bar by bar. Any rectangle you cut must sit inside every bar it spans, so it can be no taller than the shortest of them.</p><p>Find the largest panel the strip can give you. The strip is a hundred thousand bars long, and you do not get a second strip.</p>",
@@ -769,7 +790,10 @@
         "time": "O(n)",
         "space": "O(n)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "histogram",
+        "heights": [2,1,5,6,2,3]
+      },
       "wrong_note": "Takes the better of 'whole strip at the minimum height' and 'tallest single bar', missing every rectangle in between: [2,1,5,6,2,3] gives 6, not 10.",
       "slow_note": "Correct O(n^2): grows every span with a running minimum. Must time out."
     }

@@ -373,8 +373,7 @@ class Solution {
    "smaller value, popping one of two equal minimums breaks it.",
  ],
  "complexity": {"time": "O(1)", "space": "O(n)"},
- "viz": None,
- "viz_input": None,
+ "viz": "stack-scan", "viz_input": {"mode": "minstack", "ops": ["MinStack", "push", "push", "push", "getMin", "pop", "top", "getMin"], "args": [[], [-2], [0], [-3], [], [], [], []]},
  "reference": {
    "java": """import java.util.*;
 
@@ -523,8 +522,7 @@ class MinStack {
    "Python use int(a / b), because a // b floors.",
  ],
  "complexity": {"time": "O(n)", "space": "O(n)"},
- "viz": None,
- "viz_input": None,
+ "viz": "stack-scan", "viz_input": {"mode": "rpn", "tokens": ["4", "13", "5", "/", "+", "3", "-", "2", "*"]},
  "reference": {
    "java": """import java.util.*;
 
@@ -798,8 +796,7 @@ class Solution {
    "input order instead of position order is the classic bug.",
  ],
  "complexity": {"time": "O(n log n)", "space": "O(n)"},
- "viz": None,
- "viz_input": None,
+ "viz": "stack-scan", "viz_input": {"mode": "fleet", "target": 12, "position": [10, 8, 0, 5, 3], "speed": [2, 4, 1, 1, 3]},
  "reference": {
    "java": """import java.util.*;
 
@@ -917,8 +914,7 @@ class Solution {
    "height 0 so everything left on the stack is flushed at the end. O(n).",
  ],
  "complexity": {"time": "O(n)", "space": "O(n)"},
- "viz": None,
- "viz_input": None,
+ "viz": "stack-scan", "viz_input": {"mode": "histogram", "heights": [2, 1, 5, 6, 2, 3]},
  "reference": {
    "java": """import java.util.*;
 

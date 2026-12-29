@@ -154,7 +154,7 @@
       "neetcode": "https://neetcode.io/problems/search-2d-matrix",
       "neetcode_slug": "search-2d-matrix",
       "authored": true,
-      "viz": null,
+      "viz": "binary-search",
       "story": {
         "title": "The Star Plates",
         "brief": "<p>The catalogue's brightness readings are stored the old way \u2014 as plates. Each plate is a row of readings in rising order, and every plate begins above where the previous plate ended. Read end to end, the whole stack is one sorted list.</p><p>Analytics needs to know whether one particular magnitude was ever recorded. If it was, the third sun crossed a threshold nobody believed it could.</p><p>Treat the stack as what it really is.</p>",
@@ -324,7 +324,15 @@
         "time": "O(log(m * n))",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "matrix",
+        "matrix": [
+          [1,3,5,7],
+          [10,11,16,20],
+          [23,30,34,60]
+        ],
+        "target": 16
+      },
       "limits": {
         "matrix.length": [1,100],
         "matrix[i]": [-10000,10000],
@@ -341,7 +349,7 @@
       "neetcode": "https://neetcode.io/problems/eating-bananas",
       "neetcode_slug": "eating-bananas",
       "authored": true,
-      "viz": null,
+      "viz": "binary-search",
       "story": {
         "title": "Decryption Rate",
         "brief": "<p>The catalogue's deeper layers are encrypted, split into piles of blocks of wildly different sizes. The decryption farm works one pile at a time: each hour it chews through up to <em>k</em> blocks of a single pile, and if a pile has fewer left than that, the rest of the hour is wasted.</p><p>The faster the farm runs, the brighter its power signature \u2014 and a sophon watching the grid will notice anything bright. You have <em>h</em> hours before the maintenance window closes.</p><p>Find the slowest rate that still finishes in time.</p>",
@@ -478,7 +486,11 @@
         "time": "O(n log m)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "koko",
+        "piles": [3,6,7,11],
+        "h": 8
+      },
       "limits": {
         "piles.length": [1,10000],
         "piles[i]": [1,1000000000],
@@ -635,7 +647,7 @@
       "neetcode": "https://neetcode.io/problems/find-target-in-rotated-sorted-array",
       "neetcode_slug": "find-target-in-rotated-sorted-array",
       "authored": true,
-      "viz": null,
+      "viz": "binary-search",
       "story": {
         "title": "The Departure Entry",
         "brief": "<p>Somewhere in the same ring buffer is the entry that matters: the moment a single vessel left Trisolaris, flagged with the symbol for 'no'.</p><p>You have its timestamp from the decrypted layer. You need its position in the rotated log, so you can read what was recorded around it. One half of any range you look at is always properly sorted \u2014 that is enough.</p>",
@@ -782,7 +794,11 @@
         "time": "O(log n)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "rotated",
+        "nums": [4,5,6,7,0,1,2],
+        "target": 0
+      },
       "limits": {
         "nums.length": [1,5000],
         "nums[i]": [-10000,10000],
@@ -799,7 +815,7 @@
       "neetcode": "https://neetcode.io/problems/time-based-key-value-store",
       "neetcode_slug": "time-based-key-value-store",
       "authored": true,
-      "viz": null,
+      "viz": "binary-search",
       "story": {
         "title": "Sun States",
         "brief": "<p>To read the record properly you need the state of each sun at any moment \u2014 but the catalogue only logs a sun's state when it <em>changes</em>. Between changes, the last logged state holds.</p><p>Build a store: record a state for a sun at a timestamp, and answer \"what was this sun's state at time t\" with the most recent entry at or before t. Timestamps only ever increase as the log is written.</p><p>There are two hundred thousand queries waiting. Scanning a sun's history for each one will still be scanning when the fleet arrives.</p>",
@@ -895,7 +911,20 @@
         "time": "O(log n)",
         "space": "O(n)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "timemap",
+        "ops": ["TimeMap","set","get","get","set","get","get","get"],
+        "args": [
+          [],
+          ["foo","bar",1],
+          ["foo",1],
+          ["foo",3],
+          ["foo","bar2",4],
+          ["foo",4],
+          ["foo",5],
+          ["foo",0]
+        ]
+      },
       "wrong_note": "Returns the latest value for the key regardless of the query timestamp, so a query into the past gets the future.",
       "slow_note": "Correct, but scans the key's whole history on every get."
     },
@@ -908,7 +937,7 @@
       "neetcode": "https://neetcode.io/problems/median-of-two-sorted-arrays",
       "neetcode_slug": "median-of-two-sorted-arrays",
       "authored": true,
-      "viz": null,
+      "viz": "binary-search",
       "story": {
         "title": "The Midpoint",
         "brief": "<p>Two calendars, two catalogues \u2014 the human record of our own sun, and the Trisolaran record of it \u2014 each already sorted by epoch. To align them you need their combined midpoint: the median epoch across both.</p><p>Merging them would answer it, and analytics would accept that. You will not. The interviewers you are training for will ask what happens when each catalogue is a trillion entries long, and the honest answer is that you never needed most of them.</p>",
@@ -1042,7 +1071,11 @@
         "time": "O(log(min(m, n)))",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "median",
+        "nums1": [1,3,8,9,15],
+        "nums2": [7,11,18,19,21,25]
+      },
       "limits": {
         "nums1.length": [0,1000],
         "nums2.length": [0,1000],

@@ -4087,6 +4087,246 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ============================================ chapters 4-5: the rest */
+
+  function minStackViz({ ops, args }) {
+    const st = [], mins = [], out = [];
+    const frames = [];
+    const snap = (k, banner, note) => frames.push({
+      row: row(st.length ? st.map((v, i) => cell(v, i === st.length - 1 ? 'active' : 'idle')) : [cell('—', 'idle')], 'stack (bottom → top)'),
+      row2: row(mins.length ? mins.map((v, i) => cell(v, i === mins.length - 1 ? 'hit' : 'inwin')) : [cell('—', 'idle')], 'min so far, kept alongside'),
+      side: { title: 'calls', entries: ops.slice(1, k + 1).map((op, i) => ({ k: `${op}(${(args[i + 1] || []).join(',')})`, v: out[i] === null ? '' : out[i], tone: i === k - 1 ? 'hit' : 'idle' })) },
+      banner, note,
+    });
+    snap(0, { text: 'two stacks, pushed and popped together', tone: 'note' }, 'Next to every value, store the minimum of everything at or below it. getMin is then just a peek.');
+    for (let k = 1; k < ops.length; k++) {
+      const op = ops[k], a = args[k] || [];
+      if (op === 'push') {
+        st.push(a[0]); mins.push(mins.length ? Math.min(a[0], mins[mins.length - 1]) : a[0]); out.push(null);
+        snap(k, { text: `push ${a[0]} → min is now ${mins[mins.length - 1]}`, tone: 'active' }, 'The new minimum is min(value, previous minimum).');
+      } else if (op === 'pop') {
+        st.pop(); mins.pop(); out.push(null);
+        snap(k, { text: 'pop both stacks', tone: 'idle' }, 'The minimum below the removed value is already stored underneath it — nothing to recompute.');
+      } else if (op === 'top') {
+        out.push(st[st.length - 1]);
+        snap(k, { text: `top → ${st[st.length - 1]}`, tone: 'hit' }, 'Peek the value stack.');
+      } else {
+        out.push(mins[mins.length - 1]);
+        snap(k, { text: `getMin → ${mins[mins.length - 1]}`, tone: 'hit' }, 'Peek the min stack: O(1).');
+      }
+    }
+    return frames;
+  }
+
+  function rpnViz({ tokens }) {
+    const st = [];
+    const frames = [];
+    tokens.forEach((tk, i) => {
+      let banner, note;
+      if ('+-*/'.includes(tk) && tk.length === 1) {
+        const b = st.pop(), a = st.pop();
+        const v = tk === '+' ? a + b : tk === '-' ? a - b : tk === '*' ? a * b : Math.trunc(a / b);
+        st.push(v);
+        banner = { text: `${a} ${tk} ${b} = ${v}`, tone: 'hit' };
+        note = tk === '/' ? 'Pop the right operand first, then the left. Division truncates toward zero.' : 'Pop the right operand first, then the left, and push the result.';
+      } else {
+        st.push(+tk);
+        banner = { text: `push ${tk}`, tone: 'active' };
+        note = 'Numbers wait on the stack until an operator needs them.';
+      }
+      frames.push({
+        row: row(tokens.map((t2, k) => cell(t2, k === i ? 'active' : k < i ? 'done' : 'idle')), 'tokens'),
+        row2: row(st.map((v, k) => cell(v, k === st.length - 1 ? 'hit' : 'inwin')), 'stack'),
+        banner, note,
+      });
+    });
+    frames.push({ ...frames[frames.length - 1], banner: { text: `result: ${st[0]}`, tone: 'hit' }, note: 'One pass, O(n).' });
+    return frames;
+  }
+
+  function fleetViz({ target, position, speed }) {
+    const cars = position.map((p, i) => ({ p, s: speed[i], t: (target - p) / speed[i] })).sort((a, b) => b.p - a.p);
+    const fleets = [];
+    const frames = [];
+    const fmt = x => (Number.isInteger(x) ? x : x.toFixed(2));
+    cars.forEach((c, i) => {
+      const joins = fleets.length && c.t <= fleets[fleets.length - 1];
+      if (!joins) fleets.push(c.t);
+      frames.push({
+        row: row(cars.map((x, k) => cell(`${x.p}`, k === i ? 'active' : k < i ? 'done' : 'idle')), 'cars, closest to the target first (position)'),
+        row2: row(cars.map((x, k) => cell(fmt(x.t), k === i ? (joins ? 'inwin' : 'hit') : 'idle')), 'hours to reach the target alone'),
+        side: { title: `fleets · ${fleets.length}`, entries: fleets.map(t => ({ k: `arrives at ${fmt(t)}`, tone: 'hit' })) },
+        banner: joins ? { text: `car at ${c.p} catches the fleet ahead (${fmt(c.t)} ≤ ${fmt(fleets[fleets.length - 1])})`, tone: 'inwin' }
+                      : { text: `car at ${c.p} is slower → new fleet arriving at ${fmt(c.t)}`, tone: 'hit' },
+        note: 'Process cars from the front. A car that would arrive no later than the fleet ahead catches up and travels with it; otherwise it leads a new fleet.',
+      });
+    });
+    frames.push({ ...frames[frames.length - 1], banner: { text: `${fleets.length} fleets`, tone: 'hit' }, note: 'Sort plus one pass: O(n log n).' });
+    return frames;
+  }
+
+  function histogramViz({ heights }) {
+    const st = [];
+    let best = 0, bl = -1, bh = -1;
+    const frames = [];
+    const h = heights.concat([0]);
+    const snap = (i, banner, note, win) => frames.push({
+      row: row(heights.map((v, k) => cell(v, win && k >= win[0] && k <= win[1] ? 'hit' : k === i ? 'active' : st.some(e => e[0] === k) ? 'inwin' : 'idle')), 'bar heights'),
+      window: win ? { lo: win[0], hi: win[1] } : null,
+      row2: row(st.length ? st.map(([k, v]) => cell(`${v}@${k}`, 'inwin')) : [cell('—', 'idle')], 'stack (start index, height) — heights increasing'),
+      side: { title: 'best', entries: [{ k: 'area', v: best, tone: 'hit' }] },
+      banner, note,
+    });
+    for (let i = 0; i < h.length; i++) {
+      let start = i;
+      while (st.length && st[st.length - 1][1] > h[i]) {
+        const [k, v] = st.pop();
+        const area = v * (i - k);
+        if (area > best) { best = area; bl = k; bh = i - 1; }
+        snap(i, { text: `pop height ${v}: spans ${k}..${i - 1} → area ${area}`, tone: 'active' }, `A shorter bar at ${i} ends every taller rectangle still open. The popped bar could extend back to ${k}.`, [k, i - 1]);
+        start = k;
+      }
+      if (i < heights.length) {
+        st.push([start, h[i]]);
+        snap(i, { text: `push ${h[i]} starting at ${start}`, tone: 'inwin' }, 'It can extend left to where the last popped bar began.');
+      }
+    }
+    snap(-1, { text: `largest rectangle: ${best}`, tone: 'hit' }, 'Each bar is pushed and popped once: O(n).', bl >= 0 ? [bl, bh] : null);
+    return frames;
+  }
+
+  function matrixSearchViz({ matrix, target }) {
+    const R = matrix.length, C = matrix[0].length;
+    let lo = 0, hi = R * C - 1;
+    const frames = [];
+    const snap = (mid, banner, note) => frames.push({
+      grid: { caption: `matrix read as one sorted list of ${R * C}`, cells: matrix.map((rw, r) => rw.map((v, c) => {
+        const k = r * C + c;
+        return cell(v, k === mid ? (v === target ? 'hit' : 'active') : k >= lo && k <= hi ? 'inwin' : 'done');
+      })) },
+      side: { title: 'search range', entries: [{ k: 'lo', v: lo }, { k: 'hi', v: hi }] },
+      banner, note,
+    });
+    snap(-1, { text: `find ${target}`, tone: 'note' }, 'Rows are sorted and each row starts after the previous one ends, so index k maps to (k / cols, k % cols).');
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1, v = matrix[Math.floor(mid / C)][mid % C];
+      if (v === target) { snap(mid, { text: `matrix[${Math.floor(mid / C)}][${mid % C}] = ${v} → found`, tone: 'hit' }, 'O(log(m · n)).'); return frames; }
+      snap(mid, { text: `mid ${mid} → (${Math.floor(mid / C)},${mid % C}) = ${v} ${v < target ? '<' : '>'} ${target}`, tone: 'active' }, v < target ? 'Discard the left half.' : 'Discard the right half.');
+      if (v < target) lo = mid + 1; else hi = mid - 1;
+    }
+    snap(-1, { text: `${target} is not in the matrix`, tone: 'miss' }, 'The range emptied out.');
+    return frames;
+  }
+
+  function kokoViz({ piles, h }) {
+    let lo = 1, hi = Math.max(...piles), ans = hi;
+    const frames = [];
+    while (lo <= hi) {
+      const k = (lo + hi) >> 1;
+      const hours = piles.map(p => Math.ceil(p / k));
+      const total = hours.reduce((a, b) => a + b, 0);
+      const ok = total <= h;
+      if (ok) ans = k;
+      frames.push({
+        row: row(piles.map(p => cell(p, 'idle')), 'piles'),
+        row2: row(hours.map(x => cell(x, ok ? 'hit' : 'miss')), `hours per pile at speed ${k}`),
+        side: { title: 'speed range', entries: [{ k: 'lo', v: lo }, { k: 'hi', v: hi }, { k: 'best ok', v: ans, tone: 'hit' }] },
+        banner: { text: `speed ${k}: ${total} hours ${ok ? '≤' : '>'} ${h}`, tone: ok ? 'hit' : 'miss' },
+        note: ok ? 'Fast enough — try slower speeds to find the minimum.' : 'Too slow — every slower speed fails too, so go faster.',
+      });
+      if (ok) hi = k - 1; else lo = k + 1;
+    }
+    frames.push({ ...frames[frames.length - 1], banner: { text: `minimum speed: ${ans}`, tone: 'hit' }, note: 'Binary search over the ANSWER: O(n · log(max pile)).' });
+    return frames;
+  }
+
+  function rotatedSearchViz({ nums, target }) {
+    let lo = 0, hi = nums.length - 1;
+    const frames = [];
+    const snap = (mid, sortedSide, banner, note) => frames.push({
+      row: row(nums.map((v, k) => cell(v, k === mid ? (v === target ? 'hit' : 'active') : k < lo || k > hi ? 'done'
+        : sortedSide && k >= sortedSide[0] && k <= sortedSide[1] ? 'inwin' : 'idle')), 'rotated sorted array'),
+      pointers: [{ i: lo, label: 'lo' }, { i: hi, label: 'hi', tone: 'cyan' }, ...(mid >= 0 ? [{ i: mid, label: 'mid', tone: 'violet' }] : [])],
+      banner, note,
+    });
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (nums[mid] === target) { snap(mid, null, { text: `nums[${mid}] = ${target} → found`, tone: 'hit' }, 'O(log n).'); return frames; }
+      if (nums[lo] <= nums[mid]) {
+        const inLeft = nums[lo] <= target && target < nums[mid];
+        snap(mid, [lo, mid], { text: `left half [${lo}..${mid}] is sorted; ${target} ${inLeft ? 'is' : 'is not'} in it`, tone: 'active' }, 'At least one half of a rotated array is always sorted — and a sorted half can be checked with two comparisons.');
+        if (inLeft) hi = mid - 1; else lo = mid + 1;
+      } else {
+        const inRight = nums[mid] < target && target <= nums[hi];
+        snap(mid, [mid, hi], { text: `right half [${mid}..${hi}] is sorted; ${target} ${inRight ? 'is' : 'is not'} in it`, tone: 'active' }, 'At least one half of a rotated array is always sorted — and a sorted half can be checked with two comparisons.');
+        if (inRight) lo = mid + 1; else hi = mid - 1;
+      }
+    }
+    snap(-1, null, { text: `${target} not found → -1`, tone: 'miss' }, 'The range emptied out.');
+    return frames;
+  }
+
+  function timeMapViz({ ops, args }) {
+    const store = {};
+    const frames = [];
+    const out = [];
+    for (let k = 1; k < ops.length; k++) {
+      const a = args[k];
+      if (ops[k] === 'set') {
+        (store[a[0]] = store[a[0]] || []).push([a[2], a[1]]);
+        out.push(null);
+        frames.push({
+          row: row(store[a[0]].map(([t, v], i) => cell(`${t}:${v}`, i === store[a[0]].length - 1 ? 'active' : 'inwin')), `history of "${a[0]}" (timestamps increasing)`),
+          side: { title: 'calls', entries: out.map((o, i) => ({ k: `${ops[i + 1]}(${args[i + 1].join(',')})`, v: o ?? '', tone: 'idle' })) },
+          banner: { text: `set ${a[0]} = ${a[1]} at ${a[2]}`, tone: 'active' },
+          note: 'Timestamps only ever increase, so appending keeps each history sorted — no sorting needed.',
+        });
+      } else {
+        const hist = store[a[0]] || [];
+        let lo = 0, hi = hist.length - 1, res = '';
+        while (lo <= hi) { const m = (lo + hi) >> 1; if (hist[m][0] <= a[1]) { res = hist[m][1]; lo = m + 1; } else hi = m - 1; }
+        out.push(res);
+        frames.push({
+          row: row(hist.map(([t, v]) => cell(`${t}:${v}`, t <= a[1] ? (v === res && t === Math.max(...hist.filter(x => x[0] <= a[1]).map(x => x[0])) ? 'hit' : 'inwin') : 'done')), `history of "${a[0]}"`),
+          side: { title: 'calls', entries: out.map((o, i) => ({ k: `${ops[i + 1]}(${args[i + 1].join(',')})`, v: o ?? '', tone: i === out.length - 1 ? 'hit' : 'idle' })) },
+          banner: { text: `get(${a[0]}, ${a[1]}) → ${res === '' ? '""' : `"${res}"`}`, tone: res === '' ? 'miss' : 'hit' },
+          note: 'Binary search for the LAST timestamp ≤ the query: O(log n) per get.',
+        });
+      }
+    }
+    return frames;
+  }
+
+  function medianViz({ nums1, nums2 }) {
+    let A = nums1, B = nums2;
+    if (A.length > B.length) [A, B] = [B, A];
+    const total = A.length + B.length, half = Math.floor((total + 1) / 2);
+    let lo = 0, hi = A.length;
+    const frames = [];
+    while (lo <= hi) {
+      const i = (lo + hi) >> 1, j = half - i;
+      const Al = i > 0 ? A[i - 1] : -Infinity, Ar = i < A.length ? A[i] : Infinity;
+      const Bl = j > 0 ? B[j - 1] : -Infinity, Br = j < B.length ? B[j] : Infinity;
+      const ok = Al <= Br && Bl <= Ar;
+      const show = x => (x === Infinity ? '+∞' : x === -Infinity ? '−∞' : x);
+      frames.push({
+        row: row(A.map((v, k) => cell(v, k < i ? 'inwin' : 'note')), `shorter array: take ${i} on the left`),
+        row2: row(B.map((v, k) => cell(v, k < j ? 'inwin' : 'note')), `longer array: take ${j} on the left (${half} in total)`),
+        side: { title: 'cut', entries: [{ k: 'A left max', v: show(Al) }, { k: 'A right min', v: show(Ar) }, { k: 'B left max', v: show(Bl) }, { k: 'B right min', v: show(Br) }] },
+        banner: ok ? { text: 'every left value ≤ every right value → correct cut', tone: 'hit' }
+                   : { text: Al > Br ? `${show(Al)} > ${show(Br)}: take fewer from the short array` : `${show(Bl)} > ${show(Ar)}: take more from the short array`, tone: 'miss' },
+        note: 'Binary search on how many elements the shorter array contributes to the left half; the longer array supplies the rest.',
+      });
+      if (ok) {
+        const med = total % 2 ? Math.max(Al, Bl) : (Math.max(Al, Bl) + Math.min(Ar, Br)) / 2;
+        frames.push({ ...frames[frames.length - 1], banner: { text: `median = ${med}`, tone: 'hit' }, note: 'O(log(min(m, n))).' });
+        return frames;
+      }
+      if (Al > Br) hi = i - 1; else lo = i + 1;
+    }
+    return frames;
+  }
+
   return {
     'hashing': hashingPattern,
     'bits': bitsPattern,
@@ -4102,7 +4342,7 @@ const VIZ_PATTERNS = (() => {
     'heap': heapPattern,
     'tree-traversal': treeTraversal,
     'linked-list': linkedList,
-    'binary-search': binarySearch,
+    'binary-search': withModes(binarySearch, { matrix: matrixSearchViz, koko: kokoViz, rotated: rotatedSearchViz, timemap: timeMapViz, median: medianViz }),
     'hash-set-scan': hashSetScan,
     'hash-map-complement': hashMapComplement,
     'char-count': charCount,
@@ -4110,7 +4350,7 @@ const VIZ_PATTERNS = (() => {
     'bucket-count': bucketCount,
     'two-pointer': withModes(twoPointer, { threesum: threeSumViz, container: containerViz, rain: rainViz }),
     'sliding-window': withModes(slidingWindow, { stock: stockViz, replace: replaceViz, perm: permViz, minwin: minWindowViz, maxwin: maxWindowViz }),
-    'stack-scan': stackScan,
+    'stack-scan': withModes(stackScan, { minstack: minStackViz, rpn: rpnViz, fleet: fleetViz, histogram: histogramViz }),
   };
 })();
 
