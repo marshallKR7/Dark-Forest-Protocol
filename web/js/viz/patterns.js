@@ -4866,6 +4866,134 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ============================================ chapter 8: the rest */
+
+  function kClosestViz({ points, k }) {
+    const d = ([x, y]) => x * x + y * y;
+    const h = makeHeap((a, b) => d(a) > d(b));     // max-heap of the k closest so far
+    const frames = [];
+    const lab = p => `${p[0]},${p[1]}`;
+    const snap = (i, banner, note) => frames.push({
+      tree: heapTree(h.a.map(lab), j => (j === 0 ? 'note' : 'idle'), `max-heap of the ${k} closest so far (top = farthest of them)`),
+      row: row(points.map((p, j) => cell(`${lab(p)}`, j === i ? 'active' : j < i ? 'done' : 'idle')), 'points'),
+      side: { title: 'distance²', entries: h.a.map(p => ({ k: lab(p), v: d(p) })) },
+      banner, note,
+    });
+    points.forEach((p, i) => {
+      if (h.a.length < k) { h.push(p); snap(i, { text: `push (${lab(p)}), d² = ${d(p)}`, tone: 'active' }, `Fewer than ${k} kept: just add it.`); return; }
+      if (d(p) < d(h.a[0])) {
+        const out = h.pop(); h.push(p);
+        snap(i, { text: `(${lab(p)}) d² ${d(p)} beats the farthest kept (${lab(out)}, ${d(out)}) → swap`, tone: 'hit' }, 'The heap top is the worst of the k best; a closer point replaces it.');
+      } else {
+        snap(i, { text: `(${lab(p)}) d² ${d(p)} is no closer than ${d(h.a[0])} → skip`, tone: 'idle' }, 'Farther than every kept point.');
+      }
+    });
+    snap(points.length, { text: `closest ${k}: ${h.a.map(lab).join(' · ')}`, tone: 'hit' }, `O(n log k). No square roots needed — comparing x² + y² is enough.`);
+    return frames;
+  }
+
+  function kthLargestViz({ nums, k }) {
+    const h = makeHeap((a, b) => a < b);
+    const frames = [];
+    nums.forEach((x, i) => {
+      h.push(x);
+      let popped = null;
+      if (h.a.length > k) popped = h.pop();
+      frames.push({
+        tree: heapTree(h.a, j => (j === 0 ? 'note' : 'idle'), `min-heap of the ${k} largest so far`),
+        row: row(nums.map((v, j) => cell(v, j === i ? 'active' : j < i ? 'done' : 'idle')), 'nums'),
+        banner: popped == null ? { text: `push ${x}`, tone: 'active' } : { text: `push ${x}, pop the smallest (${popped})`, tone: popped === x ? 'idle' : 'hit' },
+        note: `Keep exactly ${k} values; the smallest of them sits on top and is the current k-th largest.`,
+      });
+    });
+    frames.push({ ...frames[frames.length - 1], banner: { text: `${k}-th largest = ${h.a[0]}`, tone: 'hit' }, note: 'O(n log k). Quickselect averages O(n).' });
+    return frames;
+  }
+
+  function taskViz({ tasks, n }) {
+    const counts = {};
+    tasks.forEach(t => { counts[t] = (counts[t] || 0) + 1; });
+    const h = makeHeap((a, b) => a[0] > b[0] || (a[0] === b[0] && a[1] < b[1]));
+    Object.entries(counts).forEach(([t, c]) => h.push([c, t]));
+    const cool = [];   // [readyTime, count, task]
+    const timeline = [];
+    const frames = [];
+    let time = 0;
+    while ((h.a.length || cool.length) && time < 40) {
+      time++;
+      let did = 'idle';
+      if (h.a.length) {
+        const [c, t] = h.pop();
+        did = t;
+        if (c > 1) cool.push([time + n, c - 1, t]);
+      }
+      timeline.push(did);
+      if (cool.length && cool[0][0] === time) { const [, c, t] = cool.shift(); h.push([c, t]); }
+      frames.push({
+        tree: heapTree(h.a.map(([c, t]) => `${t}×${c}`), j => (j === 0 ? 'note' : 'idle'), 'max-heap: tasks by remaining count'),
+        row: row(timeline.map((x, i) => cell(x === 'idle' ? '·' : x, i === timeline.length - 1 ? (x === 'idle' ? 'miss' : 'active') : x === 'idle' ? 'done' : 'inwin')), 'CPU timeline'),
+        side: { title: `cooling (n = ${n})`, entries: cool.map(([r, c, t]) => ({ k: `${t}×${c}`, v: `ready at ${r + 1}` })) },
+        banner: did === 'idle' ? { text: `t=${time}: everything is cooling → idle`, tone: 'miss' } : { text: `t=${time}: run ${did}`, tone: 'active' },
+        note: 'Always run the task with the most copies left — it is the one most likely to force idles later. After running, it waits n intervals before rejoining the heap.',
+      });
+    }
+    frames.push({ ...frames[frames.length - 1], banner: { text: `${timeline.length} intervals`, tone: 'hit' }, note: 'Closed form: max(len(tasks), (maxCount − 1)(n + 1) + numberOfTasksWithMaxCount).' });
+    return frames;
+  }
+
+  function twitterViz({ ops, args }) {
+    const tweets = {}, follows = {};
+    let clock = 0;
+    const frames = [];
+    for (let k = 1; k < ops.length; k++) {
+      const a = args[k];
+      if (ops[k] === 'postTweet') {
+        (tweets[a[0]] = tweets[a[0]] || []).push([clock++, a[1]]);
+        frames.push({ row: row(Object.entries(tweets).map(([u, ts]) => cell(`u${u}: ${ts.map(t => t[1]).join(',')}`, String(u) === String(a[0]) ? 'active' : 'idle')), 'tweets per user (oldest → newest)'),
+                      banner: { text: `user ${a[0]} posts tweet ${a[1]}`, tone: 'active' }, note: 'Each user keeps their own list, already in time order.' });
+      } else if (ops[k] === 'follow' || ops[k] === 'unfollow') {
+        follows[a[0]] = follows[a[0]] || new Set();
+        if (ops[k] === 'follow') follows[a[0]].add(a[1]); else follows[a[0]].delete(a[1]);
+        frames.push({ row: row([...follows[a[0]]].map(f => cell(`u${f}`, 'inwin')).concat(follows[a[0]].size ? [] : [cell('—', 'idle')]), `user ${a[0]} follows`),
+                      banner: { text: `${a[0]} ${ops[k]}s ${a[1]}`, tone: 'inwin' }, note: 'A set of followees per user.' });
+      } else {
+        const who = [a[0], ...(follows[a[0]] || [])];
+        const h = makeHeap((x, y) => x[0] > y[0]);
+        who.forEach(u => { const ts = tweets[u] || []; if (ts.length) h.push([...ts[ts.length - 1], u, ts.length - 1]); });
+        const feed = [];
+        while (h.a.length && feed.length < 10) {
+          const [t, id, u, i] = h.pop();
+          feed.push(id);
+          if (i > 0) h.push([...tweets[u][i - 1], u, i - 1]);
+        }
+        frames.push({ row: row(feed.length ? feed.map(id => cell(id, 'hit')) : [cell('∅', 'idle')], `news feed for user ${a[0]} (newest first)`),
+                      side: { title: 'merged from', entries: who.map(u => ({ k: `u${u}`, v: (tweets[u] || []).map(t => t[1]).join(',') || '—' })) },
+                      banner: { text: `getNewsFeed(${a[0]}) → [${feed.join(', ')}]`, tone: 'hit' },
+                      note: 'Merge the newest end of each followed user\'s list with a max-heap on time, stopping at 10: O(f log f) for f followees.' });
+      }
+    }
+    return frames;
+  }
+
+  function medianStreamViz({ nums }) {
+    const lo = makeHeap((a, b) => a > b), hi = makeHeap((a, b) => a < b);
+    const frames = [];
+    nums.forEach((x, i) => {
+      lo.push(x);
+      hi.push(lo.pop());
+      if (hi.a.length > lo.a.length) lo.push(hi.pop());
+      const med = lo.a.length > hi.a.length ? lo.a[0] : (lo.a[0] + hi.a[0]) / 2;
+      frames.push({
+        row: row(lo.a.length ? lo.a.map((v, j) => cell(v, j === 0 ? 'note' : 'inwin')) : [cell('—', 'idle')], 'lower half · max-heap (top = largest of the small ones)'),
+        row2: row(hi.a.length ? hi.a.map((v, j) => cell(v, j === 0 ? 'note' : 'idle')) : [cell('—', 'idle')], 'upper half · min-heap (top = smallest of the big ones)'),
+        side: { title: 'stream', entries: [{ k: 'added', v: nums.slice(0, i + 1).join(',') }, { k: 'median', v: med, tone: 'hit' }] },
+        banner: { text: `addNum(${x}) → median ${med}`, tone: 'hit' },
+        note: 'Push into the low heap, move its top to the high heap, and move one back if the high side got bigger. The low side holds the extra element when the count is odd.',
+      });
+    });
+    return frames;
+  }
+
   return {
     'hashing': hashingPattern,
     'bits': bitsPattern,
@@ -4878,7 +5006,7 @@ const VIZ_PATTERNS = (() => {
     'graph-bfs': graphBfs,
     'trie': triePattern,
     'backtrack-tree': backtrackTree,
-    'heap': heapPattern,
+    'heap': withModes(heapPattern, { kclosest: kClosestViz, kth: kthLargestViz, tasks: taskViz, twitter: twitterViz, median: medianStreamViz }),
     'tree-traversal': withModes(treeTraversal, { invert: invertViz, depth: depthViz, diameter: diameterViz, balanced: balancedViz,
       same: sameViz, subtree: subtreeViz, lca: lcaViz, good: goodNodesViz, validate: validateViz, kth: kthViz,
       build: buildTreeViz, maxpath: maxPathViz, codec: codecTreeViz }),

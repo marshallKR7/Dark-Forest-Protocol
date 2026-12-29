@@ -30318,7 +30318,7 @@
       "neetcode": "https://neetcode.io/problems/k-closest-points-to-origin",
       "neetcode_slug": "k-closest-points-to-origin",
       "authored": true,
-      "viz": null,
+      "viz": "heap",
       "story": {
         "title": "Nearest Neighbours",
         "brief": "<p>In a dark forest the nearest neighbours are the most dangerous: they hear a broadcast first, and they could reach you first.</p><p>The order wants the <em>k</em> systems closest to Sol on the survey plane, by straight-line distance. You do not need them ranked among themselves \u2014 only exactly the k nearest.</p>",
@@ -30522,7 +30522,18 @@
         "time": "O(n log k)",
         "space": "O(k)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "kclosest",
+        "points": [
+          [3,3],
+          [5,-1],
+          [-2,4],
+          [1,1],
+          [0,2],
+          [-3,-3]
+        ],
+        "k": 3
+      },
       "limits": {
         "points.length": [1,10000],
         "points[i]": [-10000,10000],
@@ -30539,7 +30550,7 @@
       "neetcode": "https://neetcode.io/problems/kth-largest-element-in-an-array",
       "neetcode_slug": "kth-largest-element-in-an-array",
       "authored": true,
-      "viz": null,
+      "viz": "heap",
       "story": {
         "title": "Flattened Spectrum",
         "brief": "<p>A hundred thousand candidate frequencies, and the transmitter must use the <em>k</em>th strongest: loud enough to be heard, not so loud it can be traced home.</p><p>Someone has been jamming the catalogue. Whole stretches have been flattened to identical readings, and others re-ordered so they arrive already sorted. Sorting copes. A careless quickselect will not survive a catalogue built to break it.</p>",
@@ -30670,7 +30681,11 @@
         "time": "O(n log k)",
         "space": "O(k)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "kth",
+        "nums": [3,2,3,1,2,4,5,5,6],
+        "k": 4
+      },
       "limits": {
         "nums.length": [1,100000],
         "nums[i]": [-10000,10000],
@@ -30688,7 +30703,7 @@
       "neetcode": "https://neetcode.io/problems/task-scheduling",
       "neetcode_slug": "task-scheduling",
       "authored": true,
-      "viz": null,
+      "viz": "heap",
       "story": {
         "title": "Transmitter Cooldown",
         "brief": "<p>There is one transmitter. It sends one message per cycle, each addressed to a target class <code>A</code>\u2013<code>Z</code>, and after addressing a class it must wait at least <em>n</em> cycles before addressing that class again \u2014 otherwise the bursts interfere and the receiver hears only noise.</p><p>Idle cycles are allowed. What is the fewest cycles that gets every message out?</p>",
@@ -30835,7 +30850,11 @@
         "time": "O(n)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "tasks",
+        "tasks": ["A","A","A","B","B","B","C"],
+        "n": 2
+      },
       "limits": {
         "tasks.length": [1,10000],
         "n": [0,100]
@@ -30851,7 +30870,7 @@
       "neetcode": "https://neetcode.io/problems/design-twitter-feed",
       "neetcode_slug": "design-twitter-feed",
       "authored": true,
-      "viz": null,
+      "viz": "heap",
       "story": {
         "title": "The Back Channel",
         "brief": "<p>The key that signed the order has been posting. Inside the Council's network there is a back channel: accounts that follow one another and post short numbered bulletins.</p><p>To see what each account sees, build the channel yourself \u2014 posts, follows, unfollows, and each account's feed of the ten most recent bulletins from itself and everyone it follows, newest first.</p>",
@@ -91246,7 +91265,22 @@
         "time": "O(f log f) per feed",
         "space": "O(users + tweets)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "twitter",
+        "ops": ["Twitter","postTweet","postTweet","getNewsFeed","follow","postTweet","postTweet","getNewsFeed","unfollow","getNewsFeed"],
+        "args": [
+          [],
+          [1,5],
+          [1,3],
+          [1],
+          [1,2],
+          [2,6],
+          [1,9],
+          [1],
+          [1,2],
+          [1]
+        ]
+      },
       "wrong_note": "unfollow assumes the follower already has a follow set, and throws a NullPointerException for someone who never followed anyone."
     },
     {
@@ -91258,7 +91292,7 @@
       "neetcode": "https://neetcode.io/problems/find-median-in-a-data-stream",
       "neetcode_slug": "find-median-in-a-data-stream",
       "authored": true,
-      "viz": null,
+      "viz": "heap",
       "story": {
         "title": "The Deterrence Index",
         "brief": "<p>Deterrence is not a weapon. It is a number: the probability, as the enemy estimates it, that the Swordholder will really broadcast.</p><p>The order wants that number tracked live, as the <em>median</em> of every readiness reading ever taken \u2014 not the mean, which one panicked reading can drag, but the median. Readings arrive without pause, and the median must be ready the instant after any of them. Keep the history as one list and sort it on demand, and you will be sorting for the rest of your career.</p>",
@@ -91426,7 +91460,10 @@
         "time": "O(log n) add, O(1) median",
         "space": "O(n)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "median",
+        "nums": [5,15,1,3,8,7]
+      },
       "wrong_note": "Averages the two middle values with integer division, so 1.5 comes back as 1.",
       "slow_note": "Correct, but sorts the entire history on every findMedian."
     }

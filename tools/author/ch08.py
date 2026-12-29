@@ -579,7 +579,7 @@ class Solution {
    "Euclidean: |x| + |y| ranks (3,0) ahead of (2,2), which is wrong.",
  ],
  "complexity": {"time": "O(n log k)", "space": "O(k)"},
- "viz": None, "viz_input": None,
+ "viz": "heap", "viz_input": {"mode": "kclosest", "points": [[3, 3], [5, -1], [-2, 4], [1, 1], [0, 2], [-3, -3]], "k": 3},
  "reference": {
    "java": """import java.util.*;
 
@@ -675,7 +675,7 @@ class Solution {
    "Deduplicating first answers a different question.",
  ],
  "complexity": {"time": "O(n log k)", "space": "O(k)"},
- "viz": None, "viz_input": None,
+ "viz": "heap", "viz_input": {"mode": "kth", "nums": [3, 2, 3, 1, 2, 4, 5, 5, 6], "k": 4},
  "reference": {
    "java": """import java.util.*;
 
@@ -799,7 +799,7 @@ class Solution {
    "that max is the usual bug. A max-heap plus cooldown queue simulation also works.",
  ],
  "complexity": {"time": "O(n)", "space": "O(1)"},
- "viz": None, "viz_input": None,
+ "viz": "heap", "viz_input": {"mode": "tasks", "tasks": ["A", "A", "A", "B", "B", "B", "C"], "n": 2},
  "reference": {
    "java": """class Solution {
     public int leastInterval(char[] tasks, int n) {
@@ -916,7 +916,7 @@ class Solution:
    "Use a Set for follows. Each feed is O(f + 10 log f) for f followees.",
  ],
  "complexity": {"time": "O(f log f) per feed", "space": "O(users + tweets)"},
- "viz": None, "viz_input": None,
+ "viz": "heap", "viz_input": {"mode": "twitter", "ops": ["Twitter", "postTweet", "postTweet", "getNewsFeed", "follow", "postTweet", "postTweet", "getNewsFeed", "unfollow", "getNewsFeed"], "args": [[], [1, 5], [1, 3], [1], [1, 2], [2, 6], [1, 9], [1], [1, 2], [1]]},
  "reference": {
    "java": """import java.util.*;
 
@@ -1102,7 +1102,7 @@ class Twitter {
    "median; sorting on every findMedian is the slow version.",
  ],
  "complexity": {"time": "O(log n) add, O(1) median", "space": "O(n)"},
- "viz": None, "viz_input": None,
+ "viz": "heap", "viz_input": {"mode": "median", "nums": [5, 15, 1, 3, 8, 7]},
  "reference": {
    "java": """import java.util.*;
 
