@@ -376,7 +376,7 @@
       "neetcode": "https://neetcode.io/problems/anagram-groups",
       "neetcode_slug": "anagram-groups",
       "authored": true,
-      "viz": null,
+      "viz": "hashing",
       "story": {
         "title": "Forty Years of Intercepts",
         "brief": "<p>Nine hundred and six decoded intercepts. The section has been treating each one as a distinct message, which is why they have got nowhere.</p><p>You have seen the pattern now: the sender scrambles. Two intercepts built from the same symbols are the same message wearing a different order.</p><p>Collapse the archive. Group every intercept with its permutations, and the nine hundred messages will turn out to be a handful \u2014 repeated, patiently, for four decades, the way you would talk to something you were not sure could hear you.</p>",
@@ -494,6 +494,7 @@
         "space": "O(n * k)"
       },
       "viz_input": {
+        "mode": "anagram",
         "strs": ["eat","tea","tan","ate","nat","bat"]
       },
       "wrong_note": "Keys on the string's length instead of its contents, so unrelated words of equal length collapse into one group."
@@ -621,7 +622,7 @@
       "neetcode": "https://neetcode.io/problems/string-encode-and-decode",
       "neetcode_slug": "string-encode-and-decode",
       "authored": true,
-      "viz": null,
+      "viz": "hashing",
       "story": {
         "title": "Build the Channel",
         "brief": "<p>You have been reading someone else's protocol for a week. Now you need your own.</p><p>The uplink accepts exactly one string. You have a list of them, and the list must survive the round trip intact \u2014 every element, in order, including the empty ones, including any that happen to contain your delimiter.</p><p>That last clause is the whole problem. Any separator you pick can appear inside the payload. Pick a scheme where that cannot hurt you.</p>",
@@ -720,7 +721,8 @@
         "space": "O(n)"
       },
       "viz_input": {
-        "strs": ["neet","code","love","you"]
+        "mode": "codec",
+        "strs": ["neet","code","","4#you"]
       },
       "wrong_note": "Joins on a delimiter, so any payload containing that delimiter splits apart \u2014 and a trailing empty string vanishes."
     },
@@ -849,7 +851,7 @@
       "neetcode": "https://neetcode.io/problems/valid-sudoku",
       "neetcode_slug": "valid-sudoku",
       "authored": true,
-      "viz": null,
+      "viz": "hashing",
       "story": {
         "title": "The Lattice Checksum",
         "brief": "<p>The final intercept is not text. It is a nine-by-nine grid, partially filled, and the accompanying frame declares it a checksum.</p><p>The rule is stated plainly in the frame: within any row, any column, or any of the nine three-by-three blocks, no symbol may repeat. Blanks are permitted \u2014 the grid does not have to be complete, only <em>consistent</em>.</p><p>If it validates, the lattice is a genuine artefact of the sender's mathematics. If it does not, someone in this building forged it.</p>",
@@ -1010,7 +1012,20 @@
         "time": "O(1)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "sudoku",
+        "board": [
+          ["8","3",".",".","7",".",".",".","."],
+          ["6",".",".","1","9","5",".",".","."],
+          [".","9","8",".",".",".",".","6","."],
+          ["8",".",".",".","6",".",".",".","3"],
+          ["4",".",".","8",".","3",".",".","1"],
+          ["7",".",".",".","2",".",".",".","6"],
+          [".","6",".",".",".",".","2","8","."],
+          [".",".",".","4","1","9",".",".","5"],
+          [".",".",".",".","8",".",".","7","9"]
+        ]
+      },
       "wrong_note": "Checks rows and columns but never the 3x3 blocks, so a block-only duplicate passes."
     },
     {

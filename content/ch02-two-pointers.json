@@ -262,7 +262,7 @@
       "neetcode": "https://neetcode.io/problems/three-integer-sum",
       "neetcode_slug": "three-integer-sum",
       "authored": true,
-      "viz": null,
+      "viz": "two-pointer",
       "story": {
         "title": "The Third Body",
         "brief": "<p>Two objects were wrong. There are three.</p><p>The third was hidden inside the combined gravitational signature of the other two \u2014 and it is only detectable because three bodies whose momentum vectors sum to zero form a closed system. That is what you are looking for in the tracking data: every triple that sums to zero.</p><p>Distinct triples only. The same three bodies found in a different order are not a discovery, and duplicate readings must not produce duplicate answers.</p>",
@@ -389,7 +389,10 @@
         "time": "O(n^2)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "threesum",
+        "nums": [-1,0,1,2,-1,-4]
+      },
       "wrong_note": "Skips the inner duplicate advance, so [0,0,0,0] reports [0,0,0] twice.",
       "slow_note": "Correct O(n^3) triple loop with a set for de-duplication."
     },
@@ -402,7 +405,7 @@
       "neetcode": "https://neetcode.io/problems/max-water-container",
       "neetcode_slug": "max-water-container",
       "authored": true,
-      "viz": null,
+      "viz": "two-pointer",
       "story": {
         "title": "The Widest Sail",
         "brief": "<p>Twelve objects in formation, and now you know what they are: a radiation sail under construction, assembled in vacuum.</p><p>The tracking data gives you the height of every strut. A sail is spanned between two struts, and the radiation it can catch is its <em>width</em> \u2014 the distance between them \u2014 times its usable <em>height</em>, which is the shorter of the two. A tall strut paired with a short one wastes everything above the short one.</p><p>Find the maximum area they can span. Trying every pair is O(n\u00b2) and there are a hundred thousand struts.</p>",
@@ -503,7 +506,10 @@
         "time": "O(n)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "container",
+        "height": [1,8,6,2,5,4,8,3,7]
+      },
       "wrong_note": "Moves the taller pointer, which discards width without ever raising the limiting height \u2014 [4,3,2,1,4] returns 4 instead of 16.",
       "slow_note": "Correct O(n^2): tries every pair of lines."
     },
@@ -516,7 +522,7 @@
       "neetcode": "https://neetcode.io/problems/trapping-rain-water",
       "neetcode_slug": "trapping-rain-water",
       "authored": true,
-      "viz": null,
+      "viz": "two-pointer",
       "story": {
         "title": "What the Hull Holds",
         "brief": "<p>The sail is a decoy. Behind it, the real hull profile has finally resolved \u2014 and it is not smooth. It is a ridge line of peaks and troughs.</p><p>Every trough between two higher peaks will hold coolant. The total volume tells you the ship's thermal capacity, and thermal capacity tells you crew count.</p><p>Column by column: the water above any column is bounded by the tallest peak to its left and the tallest to its right \u2014 whichever is shorter \u2014 minus the column's own height. Every naive version of this recomputes those maxima. Don't.</p>",
@@ -623,7 +629,10 @@
         "time": "O(n)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "rain",
+        "height": [0,1,0,2,1,0,1,3,2,1,2,1]
+      },
       "wrong_note": "Uses the global maximum as the bound for every column instead of the per-side maxima, so [4,2,0,3,2,5] returns 14 instead of 9.",
       "slow_note": "Correct O(n^2): rescans left and right maxima for every column."
     }

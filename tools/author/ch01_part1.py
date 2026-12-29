@@ -386,8 +386,7 @@ class Solution {
    "as a string — worth mentioning in an interview even if you code the sort.",
  ],
  "complexity": {"time": "O(n * k log k)", "space": "O(n * k)"},
- "viz": None,
- "viz_input": {"strs": ["eat", "tea", "tan", "ate", "nat", "bat"]},
+ "viz": "hashing", "viz_input": {"mode": "anagram", "strs": ["eat", "tea", "tan", "ate", "nat", "bat"]},
  "reference": {
    "java": """import java.util.*;
 

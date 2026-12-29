@@ -314,8 +314,7 @@ MISSIONS = [
    "triples. Breaking out early when nums[i] > 0 is a free speed-up. O(n^2) overall.",
  ],
  "complexity": {"time": "O(n^2)", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "two-pointer", "viz_input": {"mode": "threesum", "nums": [-1, 0, 1, 2, -1, -4]},
  "reference": {
    "java": """import java.util.*;
 
@@ -480,8 +479,7 @@ class Solution {
    "answer to 'why is this correct', which is what an interviewer will actually ask.",
  ],
  "complexity": {"time": "O(n)", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "two-pointer", "viz_input": {"mode": "container", "height": [1, 8, 6, 2, 5, 4, 8, 3, 7]},
  "reference": {
    "java": """class Solution {
     public int maxArea(int[] height) {
@@ -600,8 +598,7 @@ class Solution {
    "unknown maximum cannot matter.",
  ],
  "complexity": {"time": "O(n)", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "two-pointer", "viz_input": {"mode": "rain", "height": [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]},
  "reference": {
    "java": """class Solution {
     public int trap(int[] height) {

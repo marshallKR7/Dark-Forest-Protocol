@@ -3784,7 +3784,311 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ============================================ chapters 1-3: the rest
+     Modes added to the Ch1-3 visualizers for problems that had none. */
+
+  const withModes = (base, modes) => input =>
+    (input && input.mode && modes[input.mode] ? modes[input.mode](input) : base(input));
+
+  /* ---- Chapter 1 ---- */
+  function hashingPattern(input) {
+    return { anagram: anagramViz, codec: codecViz, sudoku: sudokuViz }[input.mode](input);
+  }
+
+  function anagramViz({ strs }) {
+    const groups = new Map();
+    const frames = [];
+    const snap = (i, banner, note) => frames.push({
+      row: row(strs.map((w, k) => cell(w, k === i ? 'active' : k < i ? 'done' : 'idle')), 'words'),
+      side: { title: 'key → group', entries: [...groups].map(([k, ws]) => ({ k, v: ws.join(' '), tone: i >= 0 && i < strs.length && k === [...strs[i]].sort().join('') ? 'hit' : 'idle' })) },
+      banner, note,
+    });
+    snap(-1, { text: 'one canonical key per word', tone: 'note' }, 'Anagrams contain the same letters, so sorting the letters gives every member of a group the same key.');
+    strs.forEach((w, i) => {
+      const key = [...w].sort().join('');
+      const fresh = !groups.has(key);
+      if (fresh) groups.set(key, []);
+      groups.get(key).push(w);
+      snap(i, { text: `"${w}" → key "${key}"${fresh ? ' (new group)' : ''}`, tone: fresh ? 'inwin' : 'hit' },
+           fresh ? 'No word with these letters yet: start a group.' : `Same letters as ${groups.get(key).slice(0, -1).map(x => `"${x}"`).join(', ')} — same group.`);
+    });
+    snap(strs.length, { text: `${groups.size} groups`, tone: 'hit' }, 'One hash lookup per word: O(n · k log k). A 26-count tuple key makes it O(n · k).');
+    return frames;
+  }
+
+  function codecViz({ strs }) {
+    const parts = [];
+    const frames = [];
+    const enc = strs.map(w => `${w.length}#${w}`).join('');
+    strs.forEach((w, i) => {
+      parts.push(`${w.length}#${w}`);
+      frames.push({
+        row: row(strs.map((x, k) => cell(x === '' ? '""' : x, k === i ? 'active' : k < i ? 'done' : 'idle')), 'strings'),
+        row2: row(parts.map((p, k) => cell(p, k === i ? 'active' : 'inwin')), 'encoded so far'),
+        banner: { text: `encode "${w}" as ${w.length}#${w}`, tone: 'active' },
+        note: 'Length first, then a #, then the raw characters. The # only marks the end of the length — the string itself may contain anything, even # or digits.',
+      });
+    });
+    let i = 0;
+    const out = [];
+    while (i < enc.length) {
+      let j = i;
+      while (enc[j] !== '#') j++;
+      const len = +enc.slice(i, j);
+      const word = enc.slice(j + 1, j + 1 + len);
+      out.push(word);
+      frames.push({
+        row: row([...enc].map((ch, k) => cell(ch, k >= i && k < j ? 'note' : k > j && k <= j + len ? 'hit' : k < i ? 'done' : 'idle')), 'decoding the wire string'),
+        window: { lo: j + 1, hi: j + len },
+        row2: row(out.map(w => cell(w === '' ? '""' : w, 'hit')), 'decoded'),
+        banner: { text: `read length ${len}, then take exactly ${len} characters`, tone: 'hit' },
+        note: 'The decoder never looks for separators inside the string — it counts characters.',
+      });
+      i = j + 1 + len;
+    }
+    frames.push({ ...frames[frames.length - 1], banner: { text: `round trip: ${out.length} strings back`, tone: 'hit' }, note: 'O(total length) both ways.' });
+    return frames;
+  }
+
+  function sudokuViz({ board }) {
+    const rows = Array.from({ length: 9 }, () => new Set()), cols = Array.from({ length: 9 }, () => new Set()),
+          boxes = Array.from({ length: 9 }, () => new Set());
+    const frames = [];
+    let bad = null;
+    const snap = (r, c, banner, note) => frames.push({
+      grid: { caption: 'board · box = (r / 3) * 3 + c / 3',
+              cells: board.map((rw, i) => rw.map((v, j) => cell(v === '.' ? '' : v,
+                bad && ((i === bad[0] && j === bad[1]) || (i === bad[2] && j === bad[3])) ? 'miss'
+                : i === r && j === c ? 'active' : r >= 0 && (i === r || j === c || (Math.floor(i / 3) === Math.floor(r / 3) && Math.floor(j / 3) === Math.floor(c / 3))) ? 'inwin'
+                : 'idle'))) },
+      banner, note,
+    });
+    snap(-1, -1, { text: '27 sets: 9 rows, 9 columns, 9 boxes', tone: 'note' }, 'One pass over the filled cells. A digit may appear once per row, once per column and once per 3 × 3 box.');
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+      const v = board[r][c];
+      if (v === '.') continue;
+      const b = Math.floor(r / 3) * 3 + Math.floor(c / 3);
+      const where = rows[r].has(v) ? 'row' : cols[c].has(v) ? 'column' : boxes[b].has(v) ? 'box' : null;
+      if (where) {
+        for (let i = 0; i < 9 && !bad; i++) for (let j = 0; j < 9 && !bad; j++) {
+          if ((i !== r || j !== c) && board[i][j] === v && (i < r || (i === r && j < c))
+              && ((where === 'row' && i === r) || (where === 'column' && j === c)
+                  || (where === 'box' && Math.floor(i / 3) * 3 + Math.floor(j / 3) === b))) bad = [r, c, i, j];
+        }
+        snap(r, c, { text: `${v} already in this ${where} → invalid`, tone: 'miss' }, 'One duplicate is enough: return false immediately.');
+        return frames;
+      }
+      rows[r].add(v); cols[c].add(v); boxes[b].add(v);
+      if (frames.length < 40) snap(r, c, { text: `(${r},${c}) = ${v}: new to row ${r}, column ${c}, box ${b}`, tone: 'active' }, 'Record it in all three sets.');
+    }
+    snap(-1, -1, { text: 'no duplicates → valid', tone: 'hit' }, '81 cells, O(1) set checks each — constant work for a fixed 9 × 9 board.');
+    return frames;
+  }
+
+  /* ---- Chapter 2 ---- */
+  function threeSumViz({ nums }) {
+    const a = nums.slice().sort((x, y) => x - y);
+    const found = [];
+    const frames = [];
+    const snap = (i, lo, hi, banner, note) => frames.push({
+      row: row(a.map((v, k) => cell(v, k === i ? 'note' : k === lo || k === hi ? 'active' : k < i ? 'done' : 'idle')), 'sorted nums'),
+      pointers: [...(i >= 0 ? [{ i, label: 'i', tone: 'violet' }] : []), ...(lo >= 0 ? [{ i: lo, label: 'L' }] : []), ...(hi >= 0 ? [{ i: hi, label: 'R', tone: 'cyan' }] : [])],
+      side: { title: `triplets · ${found.length}`, entries: found.map(t => ({ k: `[${t.join(',')}]`, tone: 'hit' })) },
+      banner, note,
+    });
+    snap(-1, -1, -1, { text: 'sort first', tone: 'note' }, 'Fix one number, then find a pair summing to its negation with two pointers. Sorting makes both the pointers and the duplicate skipping work.');
+    for (let i = 0; i < a.length - 2 && frames.length < 60; i++) {
+      if (i > 0 && a[i] === a[i - 1]) { snap(i, -1, -1, { text: `skip duplicate ${a[i]}`, tone: 'idle' }, 'Same first number as before — it would produce the same triplets.'); continue; }
+      let lo = i + 1, hi = a.length - 1;
+      while (lo < hi && frames.length < 60) {
+        const s = a[i] + a[lo] + a[hi];
+        if (s === 0) {
+          found.push([a[i], a[lo], a[hi]]);
+          snap(i, lo, hi, { text: `${a[i]} + ${a[lo]} + ${a[hi]} = 0 → record`, tone: 'hit' }, 'Move both pointers, skipping equal values so the same triplet is not recorded twice.');
+          lo++; hi--;
+          while (lo < hi && a[lo] === a[lo - 1]) lo++;
+        } else if (s < 0) {
+          snap(i, lo, hi, { text: `sum ${s} < 0 → move L right`, tone: 'active' }, 'Too small: only a bigger left value can help.');
+          lo++;
+        } else {
+          snap(i, lo, hi, { text: `sum ${s} > 0 → move R left`, tone: 'active' }, 'Too big: only a smaller right value can help.');
+          hi--;
+        }
+      }
+    }
+    snap(-1, -1, -1, { text: `${found.length} unique triplets`, tone: 'hit' }, 'O(n log n) sort + O(n²) for the pointer sweeps.');
+    return frames;
+  }
+
+  function containerViz({ height }) {
+    let lo = 0, hi = height.length - 1, best = 0, bl = 0, bh = 0;
+    const frames = [];
+    const snap = (banner, note) => frames.push({
+      row: row(height.map((v, k) => cell(v, k === lo || k === hi ? 'active' : k === bl || k === bh ? 'hit' : k > lo && k < hi ? 'idle' : 'done')), 'wall heights'),
+      window: { lo, hi },
+      pointers: [{ i: lo, label: 'L' }, { i: hi, label: 'R', tone: 'cyan' }],
+      side: { title: 'best area', entries: [{ k: 'best', v: best, tone: 'hit' }, { k: 'walls', v: `${bl}, ${bh}`, tone: 'idle' }] },
+      banner, note,
+    });
+    while (lo < hi) {
+      const area = Math.min(height[lo], height[hi]) * (hi - lo);
+      if (area > best) { best = area; bl = lo; bh = hi; }
+      snap({ text: `min(${height[lo]}, ${height[hi]}) × ${hi - lo} = ${area}`, tone: area === best ? 'hit' : 'active' },
+           'The shorter wall limits the water. Moving the taller wall inward can only shrink the width without raising the limit — so move the shorter one.');
+      if (height[lo] < height[hi]) lo++; else hi--;
+    }
+    snap({ text: `largest container: ${best}`, tone: 'hit' }, 'Each step discards one wall forever: O(n).');
+    return frames;
+  }
+
+  function rainViz({ height }) {
+    let lo = 0, hi = height.length - 1, lmax = 0, rmax = 0, total = 0;
+    const water = height.map(() => 0);
+    const frames = [];
+    const snap = (k, banner, note) => frames.push({
+      row: row(height.map((v, i) => cell(v, i === k ? 'active' : i < lo || i > hi ? 'done' : 'idle')), 'elevation'),
+      row2: row(water.map((w, i) => cell(w || '', w ? 'inwin' : 'idle')), 'water trapped above each bar'),
+      pointers: [{ i: lo, label: 'L' }, { i: hi, label: 'R', tone: 'cyan' }],
+      side: { title: 'running', entries: [{ k: 'left max', v: lmax }, { k: 'right max', v: rmax }, { k: 'total', v: total, tone: 'hit' }] },
+      banner, note,
+    });
+    snap(-1, { text: 'two pointers, two running maxima', tone: 'note' }, 'Water above a bar = min(tallest to its left, tallest to its right) − its height.');
+    while (lo < hi) {
+      if (height[lo] < height[hi]) {
+        lmax = Math.max(lmax, height[lo]); water[lo] = lmax - height[lo]; total += water[lo];
+        snap(lo, { text: `left side: water ${water[lo]} at ${lo}`, tone: 'active' }, 'The right wall is taller, so the left maximum alone decides the water here.');
+        lo++;
+      } else {
+        rmax = Math.max(rmax, height[hi]); water[hi] = rmax - height[hi]; total += water[hi];
+        snap(hi, { text: `right side: water ${water[hi]} at ${hi}`, tone: 'active' }, 'The left wall is at least as tall, so the right maximum alone decides the water here.');
+        hi--;
+      }
+    }
+    snap(-1, { text: `${total} units trapped`, tone: 'hit' }, 'One pass, O(1) extra space.');
+    return frames;
+  }
+
+  /* ---- Chapter 3 ---- */
+  function stockViz({ prices }) {
+    let buy = 0, best = 0, bb = 0, bs = 0;
+    const frames = [];
+    prices.forEach((p, d) => {
+      if (p < prices[buy]) buy = d;
+      const profit = p - prices[buy];
+      if (profit > best) { best = profit; bb = buy; bs = d; }
+      frames.push({
+        row: row(prices.map((v, k) => cell(v, k === d ? 'active' : k === buy ? 'inwin' : k === bb || k === bs ? 'hit' : 'idle')), 'price per day'),
+        window: { lo: buy, hi: d },
+        pointers: [{ i: buy, label: 'buy', tone: 'cyan' }, { i: d, label: 'sell' }],
+        side: { title: 'best', entries: [{ k: 'profit', v: best, tone: 'hit' }] },
+        banner: { text: buy === d ? `new cheapest day: ${p}` : `sell at ${p}: profit ${profit}`, tone: buy === d ? 'inwin' : 'active' },
+        note: 'Keep the cheapest price seen so far; every later day is a candidate sell. A new minimum restarts the window.',
+      });
+    });
+    frames.push({ ...frames[frames.length - 1], banner: { text: `max profit ${best}`, tone: 'hit' }, note: 'O(n), O(1) space.' });
+    return frames;
+  }
+
+  function replaceViz({ s, k }) {
+    const count = {};
+    let lo = 0, maxf = 0, best = 0;
+    const frames = [];
+    for (let hi = 0; hi < s.length; hi++) {
+      count[s[hi]] = (count[s[hi]] || 0) + 1;
+      maxf = Math.max(maxf, count[s[hi]]);
+      let shrank = false;
+      while (hi - lo + 1 - maxf > k) { count[s[lo]]--; lo++; shrank = true; }
+      best = Math.max(best, hi - lo + 1);
+      frames.push({
+        row: row([...s].map((ch, i) => cell(ch, i === hi ? 'active' : i >= lo && i < hi ? 'inwin' : 'idle')), 's'),
+        window: { lo, hi },
+        side: { title: 'window', entries: [{ k: 'most frequent', v: maxf }, { k: 'to replace', v: hi - lo + 1 - maxf }, { k: 'best', v: best, tone: 'hit' }] },
+        banner: { text: shrank ? `too many replacements → shrink to ${hi - lo + 1}` : `window ${hi - lo + 1}: replace ${hi - lo + 1 - maxf} of ${k}`, tone: shrank ? 'miss' : 'active' },
+        note: 'Characters to replace = window length − count of its most frequent letter. Shrink from the left whenever that exceeds k.',
+      });
+    }
+    frames.push({ ...frames[frames.length - 1], banner: { text: `longest: ${best}`, tone: 'hit' }, note: 'Each index enters and leaves the window once: O(n).' });
+    return frames;
+  }
+
+  function permViz({ s1, s2 }) {
+    const need = {}, have = {};
+    for (const c of s1) need[c] = (need[c] || 0) + 1;
+    const frames = [];
+    const m = s1.length;
+    const same = () => Object.keys({ ...need, ...have }).every(c => (need[c] || 0) === (have[c] || 0));
+    for (let hi = 0; hi < s2.length; hi++) {
+      have[s2[hi]] = (have[s2[hi]] || 0) + 1;
+      if (hi >= m) have[s2[hi - m]]--;
+      const lo = Math.max(0, hi - m + 1);
+      const match = hi >= m - 1 && same();
+      frames.push({
+        row: row([...s2].map((ch, i) => cell(ch, i >= lo && i <= hi ? (match ? 'hit' : 'inwin') : 'idle')), 's2'),
+        window: { lo, hi },
+        side: { title: `counts (need from "${s1}")`, entries: Object.keys(need).map(c => ({ k: c, v: `${have[c] || 0}/${need[c]}`, tone: (have[c] || 0) === need[c] ? 'hit' : 'idle' })) },
+        banner: { text: match ? `"${s2.slice(lo, hi + 1)}" is a permutation → true` : `window "${s2.slice(lo, hi + 1)}"`, tone: match ? 'hit' : 'active' },
+        note: 'A fixed-size window slides one step: add the new letter, drop the one that fell out, compare the two count tables.',
+      });
+      if (match) return frames;
+    }
+    frames.push({ ...frames[frames.length - 1], banner: { text: 'no window matched → false', tone: 'miss' }, note: 'O(n · 26), or O(n) by tracking how many letters currently match.' });
+    return frames;
+  }
+
+  function minWindowViz({ s, t }) {
+    const need = {};
+    for (const c of t) need[c] = (need[c] || 0) + 1;
+    const have = {};
+    let formed = 0, lo = 0, best = [Infinity, 0, 0];
+    const req = Object.keys(need).length;
+    const frames = [];
+    const snap = (hi, banner, note, tone) => frames.push({
+      row: row([...s].map((ch, i) => cell(ch, i >= lo && i <= hi ? (tone || 'inwin') : best[0] < Infinity && i >= best[1] && i <= best[2] ? 'hit' : 'idle')), 's'),
+      window: hi >= lo ? { lo, hi } : null,
+      side: { title: 'need / have', entries: Object.keys(need).map(c => ({ k: c, v: `${have[c] || 0}/${need[c]}`, tone: (have[c] || 0) >= need[c] ? 'hit' : 'idle' })) },
+      banner, note,
+    });
+    for (let hi = 0; hi < s.length && frames.length < 50; hi++) {
+      const c = s[hi];
+      have[c] = (have[c] || 0) + 1;
+      if (need[c] && have[c] === need[c]) formed++;
+      if (formed < req) { snap(hi, { text: `expand to "${s.slice(lo, hi + 1)}"`, tone: 'active' }, 'Not every needed letter is covered yet: keep extending the right edge.'); continue; }
+      while (formed === req) {
+        if (hi - lo + 1 < best[0]) best = [hi - lo + 1, lo, hi];
+        snap(hi, { text: `covers "${t}": "${s.slice(lo, hi + 1)}" (best ${best[0]})`, tone: 'hit' }, 'Valid window — now shrink from the left to find the shortest one ending here.', 'hit');
+        const d = s[lo];
+        have[d]--;
+        if (need[d] && have[d] < need[d]) formed--;
+        lo++;
+      }
+    }
+    snap(-1, { text: best[0] < Infinity ? `minimum window: "${s.slice(best[1], best[2] + 1)}"` : 'no window → ""', tone: 'hit' }, 'Each pointer moves forward only: O(|s| + |t|).');
+    return frames;
+  }
+
+  function maxWindowViz({ nums, k }) {
+    const dq = [], out = [];
+    const frames = [];
+    nums.forEach((x, i) => {
+      while (dq.length && dq[0] <= i - k) dq.shift();
+      while (dq.length && nums[dq[dq.length - 1]] < x) dq.pop();
+      dq.push(i);
+      if (i >= k - 1) out.push(nums[dq[0]]);
+      frames.push({
+        row: row(nums.map((v, j) => cell(v, j === dq[0] ? 'hit' : dq.includes(j) ? 'inwin' : j === i ? 'active' : 'idle')), 'nums'),
+        window: { lo: Math.max(0, i - k + 1), hi: i },
+        row2: row(dq.map(j => cell(nums[j], j === dq[0] ? 'hit' : 'inwin')), 'deque (indices, values decreasing)'),
+        side: { title: 'maxima', entries: out.map(v => ({ k: v, tone: 'hit' })) },
+        banner: { text: i >= k - 1 ? `window max = ${nums[dq[0]]}` : `filling the first window`, tone: 'active' },
+        note: 'Smaller values behind a newcomer can never be a maximum again — pop them. The front is always the current maximum; drop it once it leaves the window.',
+      });
+    });
+    frames.push({ ...frames[frames.length - 1], banner: { text: `[${out.join(', ')}]`, tone: 'hit' }, note: 'Each index is pushed and popped at most once: O(n).' });
+    return frames;
+  }
+
   return {
+    'hashing': hashingPattern,
     'bits': bitsPattern,
     'geometry': geometryPattern,
     'intervals': intervalsPattern,
@@ -3804,8 +4108,8 @@ const VIZ_PATTERNS = (() => {
     'char-count': charCount,
     'prefix-suffix': prefixSuffix,
     'bucket-count': bucketCount,
-    'two-pointer': twoPointer,
-    'sliding-window': slidingWindow,
+    'two-pointer': withModes(twoPointer, { threesum: threeSumViz, container: containerViz, rain: rainViz }),
+    'sliding-window': withModes(slidingWindow, { stock: stockViz, replace: replaceViz, perm: permViz, minwin: minWindowViz, maxwin: maxWindowViz }),
     'stack-scan': stackScan,
   };
 })();

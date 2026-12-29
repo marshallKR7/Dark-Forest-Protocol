@@ -75,8 +75,7 @@ MISSIONS = [
    "search past the length header.",
  ],
  "complexity": {"time": "O(n)", "space": "O(n)"},
- "viz": None,
- "viz_input": {"strs": ["neet", "code", "love", "you"]},
+ "viz": "hashing", "viz_input": {"mode": "codec", "strs": ["neet", "code", "", "4#you"]},
  "reference": {
    "java": """import java.util.*;
 
@@ -361,8 +360,7 @@ class Solution {
    "return false the moment any insert finds it already present.",
  ],
  "complexity": {"time": "O(1)", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "hashing", "viz_input": {"mode": "sudoku", "board": [["8", "3", ".", ".", "7", ".", ".", ".", "."], ["6", ".", ".", "1", "9", "5", ".", ".", "."], [".", "9", "8", ".", ".", ".", ".", "6", "."], ["8", ".", ".", ".", "6", ".", ".", ".", "3"], ["4", ".", ".", "8", ".", "3", ".", ".", "1"], ["7", ".", ".", ".", "2", ".", ".", ".", "6"], [".", "6", ".", ".", ".", ".", "2", "8", "."], [".", ".", ".", "4", "1", "9", ".", ".", "5"], [".", ".", ".", ".", "8", ".", ".", "7", "9"]]},
  "reference": {
    "java": """import java.util.*;
 

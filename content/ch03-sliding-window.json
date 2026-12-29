@@ -14,7 +14,7 @@
       "neetcode": "https://neetcode.io/problems/buy-and-sell-crypto",
       "neetcode_slug": "buy-and-sell-crypto",
       "authored": true,
-      "viz": null,
+      "viz": "sliding-window",
       "story": {
         "title": "The Interception Window",
         "brief": "<p>The unfolding object's cross-section is changing minute by minute \u2014 the tracking log is a list of measured radii as it sheds dimensions.</p><p>An interceptor has to be committed at one moment and arrives at a later one. The payoff is the target's size on arrival minus its size at commit \u2014 you want to commit when it is small and arrive when it is large.</p><p>You cannot arrive before you commit. Find the single best pair, in one pass over the log.</p>",
@@ -115,7 +115,10 @@
         "time": "O(n)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "stock",
+        "prices": [7,1,5,3,6,4]
+      },
       "wrong_note": "Returns max minus min without checking order, so a falling series like [7,6,4,3,1] reports a profit of 6 instead of 0.",
       "slow_note": "Correct O(n^2): tries every buy/sell pair."
     },
@@ -251,7 +254,7 @@
       "neetcode": "https://neetcode.io/problems/longest-repeating-substring-with-replacement",
       "neetcode_slug": "longest-repeating-substring-with-replacement",
       "authored": true,
-      "viz": null,
+      "viz": "sliding-window",
       "story": {
         "title": "Dimensional Corrections",
         "brief": "<p>The holding pattern can be broken. Fleet engineering has k correction pulses \u2014 each one can force a single glyph in the sequence to become any other glyph you choose.</p><p>A stretch is <em>locked</em> when every glyph in it is identical. With k corrections spent optimally, find the longest stretch you can lock.</p><p>The insight that makes this cheap: inside any window, the number of corrections you need is the window's length minus the count of its most common glyph.</p>",
@@ -361,7 +364,11 @@
         "time": "O(n)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "replace",
+        "s": "AABABBA",
+        "k": 1
+      },
       "wrong_note": "Compares window length against k directly instead of length minus the most frequent count, so \"AAAA\" with k=0 returns 1 instead of 4.",
       "slow_note": "Correct O(n^2): grows a window from every start with fresh counts."
     },
@@ -374,7 +381,7 @@
       "neetcode": "https://neetcode.io/problems/permutation-string",
       "neetcode_slug": "permutation-string",
       "authored": true,
-      "viz": null,
+      "viz": "sliding-window",
       "story": {
         "title": "The Trisolaran Seal",
         "brief": "<p>Cryptography has the seal: a short fixed sequence of glyphs that every authentic Trisolaran instrument carries somewhere in its telemetry \u2014 in <em>any</em> order, but contiguous, and with exact multiplicities.</p><p>If the seal is in this object's telemetry, it is theirs and the intercept is an act of war. If it is absent, it belongs to someone else, and the question of who becomes considerably more frightening.</p><p>The window is a fixed length. That is a gift \u2014 you never have to resize it, only slide it.</p>",
@@ -487,7 +494,11 @@
         "time": "O(n)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "perm",
+        "s1": "ab",
+        "s2": "eidbaooo"
+      },
       "wrong_note": "Checks only that every character of s1 appears in the window, ignoring multiplicities \u2014 \"aab\" against \"abba\" wrongly returns true."
     },
     {
@@ -499,7 +510,7 @@
       "neetcode": "https://neetcode.io/problems/minimum-window-with-characters",
       "neetcode_slug": "minimum-window-with-characters",
       "authored": true,
-      "viz": null,
+      "viz": "sliding-window",
       "story": {
         "title": "The Firing Solution",
         "brief": "<p>The intercept command exists. It is buried in eighty thousand glyphs of fleet chatter, and it is only valid as a <em>contiguous</em> block that contains every glyph of the authorisation key \u2014 including repeats, at their exact multiplicities.</p><p>Any block containing the key will fire the interceptor. The <strong>shortest</strong> such block is the command; anything longer carries trailing chatter that the interceptor will read as targeting data and act on.</p><p>You have one transmission window. Find the minimum.</p>",
@@ -622,7 +633,11 @@
         "time": "O(n)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "minwin",
+        "s": "ADOBECODEBANC",
+        "t": "ABC"
+      },
       "wrong_note": "Treats t as a set, ignoring duplicate requirements, so s=\"a\", t=\"aa\" returns \"a\" instead of \"\".",
       "slow_note": "Correct O(n^2): restarts the scan from every left edge."
     },
@@ -635,7 +650,7 @@
       "neetcode": "https://neetcode.io/problems/sliding-window-maximum",
       "neetcode_slug": "sliding-window-maximum",
       "authored": true,
-      "viz": null,
+      "viz": "sliding-window",
       "story": {
         "title": "Peak Intensity",
         "brief": "<p>It turned to face us, and it is radiating.</p><p>The interceptor's shielding survives a burst only if it knows the <em>peak</em> intensity across every k-minute exposure window along its approach \u2014 not the average, the peak, for every window, in order.</p><p>There are a hundred thousand minutes of approach. Recomputing the maximum per window is O(n\u00b7k) and the interceptor arrives before you finish. You need each window's answer in amortised constant time, which means you must throw away readings you can prove will never be the maximum again.</p>",
@@ -752,7 +767,11 @@
         "time": "O(n)",
         "space": "O(k)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "maxwin",
+        "nums": [1,3,-1,-3,5,3,6,7],
+        "k": 3
+      },
       "wrong_note": "Never evicts indices that have fallen out of the window, so a stale maximum leaks forward \u2014 [9,8,7,6,5] with k=2 returns [9,9,9,9].",
       "slow_note": "Correct O(n*k): rescans every window; dies on the k=50000 case."
     }

@@ -182,8 +182,7 @@ MISSIONS = [
    "'sell strictly after buy'. O(n) time, O(1) space.",
  ],
  "complexity": {"time": "O(n)", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "sliding-window", "viz_input": {"mode": "stock", "prices": [7, 1, 5, 3, 6, 4]},
  "reference": {
    "java": """class Solution {
     public int maxProfit(int[] prices) {
@@ -408,8 +407,7 @@ class Solution {
    "a smaller maxCount can only produce a smaller answer — so a stale high value is safe.",
  ],
  "complexity": {"time": "O(n)", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "sliding-window", "viz_input": {"mode": "replace", "s": "AABABBA", "k": 1},
  "reference": {
    "java": """class Solution {
     public int characterReplacement(String s, int k) {
@@ -532,8 +530,7 @@ class Solution {
    "equal counts and adjust it as the two counts cross — that gives O(1) per slide.",
  ],
  "complexity": {"time": "O(n)", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "sliding-window", "viz_input": {"mode": "perm", "s1": "ab", "s2": "eidbaooo"},
  "reference": {
    "java": """class Solution {
     public boolean checkInclusion(String s1, String s2) {
@@ -666,8 +663,7 @@ class Solution {
    "what makes surplus characters free to drop.",
  ],
  "complexity": {"time": "O(n)", "space": "O(1)"},
- "viz": None,
- "viz_input": None,
+ "viz": "sliding-window", "viz_input": {"mode": "minwin", "s": "ADOBECODEBANC", "t": "ABC"},
  "reference": {
    "java": """import java.util.*;
 
@@ -834,8 +830,7 @@ class Solution {
    "loop.",
  ],
  "complexity": {"time": "O(n)", "space": "O(k)"},
- "viz": None,
- "viz_input": None,
+ "viz": "sliding-window", "viz_input": {"mode": "maxwin", "nums": [1, 3, -1, -3, 5, 3, 6, 7], "k": 3},
  "reference": {
    "java": """import java.util.*;
 
