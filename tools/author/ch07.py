@@ -458,7 +458,7 @@ MISSIONS = [
    "O(n) time, O(h) space.",
  ],
  "complexity": {"time": "O(n)", "space": "O(h)"},
- "viz": None, "viz_input": None,
+ "viz": "tree-traversal", "viz_input": {"mode": "invert", "root": [4, 2, 7, 1, 3, 6, 9]},
  "reference": {
    "java": """class Solution {
     public TreeNode invertTree(TreeNode root) {
@@ -530,7 +530,7 @@ MISSIONS = [
    "O(n) time.",
  ],
  "complexity": {"time": "O(n)", "space": "O(h)"},
- "viz": None, "viz_input": None,
+ "viz": "tree-traversal", "viz_input": {"mode": "depth", "root": [3, 9, 20, None, None, 15, 7]},
  "reference": {
    "java": """class Solution {
     public int maxDepth(TreeNode root) {
@@ -606,7 +606,7 @@ MISSIONS = [
    "Answer in edges, so a single node has diameter 0.",
  ],
  "complexity": {"time": "O(n)", "space": "O(h)"},
- "viz": None, "viz_input": None,
+ "viz": "tree-traversal", "viz_input": {"mode": "diameter", "root": [1, 2, 3, 4, 5, None, None, 8, None, None, 9]},
  "reference": {
    "java": """class Solution {
     private int best = 0;
@@ -715,7 +715,7 @@ MISSIONS = [
    "-1. O(n). Calling height() fresh at every node is O(n log n)–O(n^2).",
  ],
  "complexity": {"time": "O(n)", "space": "O(h)"},
- "viz": None, "viz_input": None,
+ "viz": "tree-traversal", "viz_input": {"mode": "balanced", "root": [1, 2, 2, 3, 3, None, None, 4, 4]},
  "reference": {
    "java": """class Solution {
     public boolean isBalanced(TreeNode root) {
@@ -809,7 +809,7 @@ MISSIONS = [
    "storage beyond the recursion.",
  ],
  "complexity": {"time": "O(n)", "space": "O(h)"},
- "viz": None, "viz_input": None,
+ "viz": "tree-traversal", "viz_input": {"mode": "same", "p": [1, 2, 3, 4], "q": [1, 2, 3, None, 4]},
  "reference": {
    "java": """class Solution {
     public boolean isSameTree(TreeNode p, TreeNode q) {
@@ -901,7 +901,7 @@ class Solution {
    "markers and doing a substring search gets O(m + n).",
  ],
  "complexity": {"time": "O(m * n)", "space": "O(h)"},
- "viz": None, "viz_input": None,
+ "viz": "tree-traversal", "viz_input": {"mode": "subtree", "root": [3, 4, 5, 1, 2], "subRoot": [4, 1, 2]},
  "reference": {
    "java": """class Solution {
     public boolean isSubtree(TreeNode root, TreeNode subRoot) {
@@ -1008,7 +1008,7 @@ class Solution {
    "well below the root without involving p itself.",
  ],
  "complexity": {"time": "O(h)", "space": "O(1)"},
- "viz": None, "viz_input": None,
+ "viz": "tree-traversal", "viz_input": {"mode": "lca", "root": [6, 2, 8, 0, 4, 7, 9, None, None, 3, 5], "p": 3, "q": 5},
  "reference": {
    "java": """class Solution {
     public TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q) {
@@ -1300,7 +1300,7 @@ class Solution {
    "the 10^5-deep chain needs either a deep stack or an explicit one.",
  ],
  "complexity": {"time": "O(n)", "space": "O(h)"},
- "viz": None, "viz_input": None,
+ "viz": "tree-traversal", "viz_input": {"mode": "good", "root": [3, 1, 4, 3, None, 1, 5]},
  "reference": {
    "java": """class Solution {
     public int goodNodes(TreeNode root) {
@@ -1398,7 +1398,7 @@ class Solution {
    "the sequence is strictly increasing also works. O(n).",
  ],
  "complexity": {"time": "O(n)", "space": "O(h)"},
- "viz": None, "viz_input": None,
+ "viz": "tree-traversal", "viz_input": {"mode": "validate", "root": [5, 4, 6, None, None, 3, 7]},
  "reference": {
    "java": """class Solution {
     public boolean isValidBST(TreeNode root) {
@@ -1504,7 +1504,7 @@ class Solution {
    "Walking right-to-left gives the kth LARGEST — the usual mix-up.",
  ],
  "complexity": {"time": "O(h + k)", "space": "O(h)"},
- "viz": None, "viz_input": None,
+ "viz": "tree-traversal", "viz_input": {"mode": "kth", "root": [5, 3, 6, 2, 4, None, None, 1], "k": 3},
  "reference": {
    "java": """import java.util.*;
 
@@ -1613,7 +1613,7 @@ class Solution {
    "order preorder lists them in. O(n) time.",
  ],
  "complexity": {"time": "O(n)", "space": "O(n)"},
- "viz": None, "viz_input": None,
+ "viz": "tree-traversal", "viz_input": {"mode": "build", "preorder": [3, 9, 20, 15, 7], "inorder": [9, 3, 15, 20, 7]},
  "reference": {
    "java": """import java.util.*;
 
@@ -1729,7 +1729,7 @@ class Solution {
    "ONE side upward: a path cannot fork. O(n).",
  ],
  "complexity": {"time": "O(n)", "space": "O(h)"},
- "viz": None, "viz_input": None,
+ "viz": "tree-traversal", "viz_input": {"mode": "maxpath", "root": [-10, 9, 20, None, None, 15, 7]},
  "reference": {
    "java": """class Solution {
     private int best = Integer.MIN_VALUE;
@@ -1846,7 +1846,7 @@ class Solution {
    "the original is checked afterwards.",
  ],
  "complexity": {"time": "O(n)", "space": "O(n)"},
- "viz": None, "viz_input": None,
+ "viz": "tree-traversal", "viz_input": {"mode": "codec", "root": [1, 2, 3, None, None, 4, 5]},
  "reference": {
    "java": """import java.util.*;
 

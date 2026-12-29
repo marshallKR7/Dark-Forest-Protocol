@@ -4541,6 +4541,331 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ============================================ chapter 7: the rest
+     A mutable tree (nodes with left/right ids) re-laid-out every frame, so
+     inversion and construction can change the shape as they go. */
+
+  function treeFrom(level) {
+    const nodes = buildTree(level).map(nd => ({ id: nd.id, val: nd.val, left: nd.left, right: nd.right }));
+    return { nodes, root: nodes.length ? 0 : null };
+  }
+
+  function layoutTree(T) {
+    const out = [];
+    let rank = 0;
+    const visit = (id, depth, parent) => {
+      if (id == null) return;
+      const nd = T.nodes[id];
+      visit(nd.left, depth + 1, id);
+      out.push({ id, val: nd.val, depth, order: rank++, parent });
+      visit(nd.right, depth + 1, id);
+    };
+    visit(T.root, 0, null);
+    return out;
+  }
+
+  function paintTree(T, stateOf, caption, labelOf) {
+    return { caption, nodes: layoutTree(T).map(nd => ({ ...nd, val: labelOf ? labelOf(nd.id) : nd.val, state: stateOf(nd.id) })) };
+  }
+
+  /* Two trees side by side in a graph frame (Same Tree, Subtree). */
+  function twoTrees(A, B, stateA, stateB, caption) {
+    const place = (T, x0, w, prefix, stateOf) => {
+      const lay = layoutTree(T);
+      const maxD = Math.max(1, ...lay.map(n => n.depth));
+      const n = Math.max(1, lay.length);
+      return {
+        nodes: lay.map(nd => ({ id: prefix + nd.id, label: nd.val, x: x0 + ((nd.order + 0.5) / n) * w, y: nd.depth / maxD, state: stateOf(nd.id) })),
+        edges: lay.filter(nd => nd.parent != null).map(nd => ({ a: prefix + nd.parent, b: prefix + nd.id, state: 'idle' })),
+      };
+    };
+    const a = place(A, 0, 0.44, 'a', stateA), b = place(B, 0.56, 0.44, 'b', stateB);
+    return { caption, h: 190, nodes: [...a.nodes, ...b.nodes], edges: [...a.edges, ...b.edges] };
+  }
+
+  function invertViz({ root }) {
+    const T = treeFrom(root);
+    const frames = [];
+    const done = new Set();
+    const snap = (cur, banner, note) => frames.push({ tree: paintTree(T, id => (id === cur ? 'active' : done.has(id) ? 'hit' : 'idle'), 'tree (mirrors as it goes)'), banner, note });
+    snap(null, { text: 'swap left and right at every node', tone: 'note' }, 'Inverting the whole tree = swapping the two children of every node; the order does not matter.');
+    const go = id => {
+      if (id == null) return;
+      const nd = T.nodes[id];
+      [nd.left, nd.right] = [nd.right, nd.left];
+      done.add(id);
+      snap(id, { text: `swap the children of ${nd.val}`, tone: 'active' }, 'Then invert both subtrees the same way (recursion, or a queue).');
+      go(nd.left); go(nd.right);
+    };
+    go(T.root);
+    snap(null, { text: 'mirrored', tone: 'hit' }, 'Every node visited once: O(n).');
+    return frames;
+  }
+
+  /* Generic post-order run: compute(id, leftResult, rightResult) -> {v, banner, note, tone}. */
+  function postOrderViz(T, compute, captionOf, labelFmt, finish) {
+    const res = new Map();
+    const frames = [];
+    const snap = (cur, banner, note, extra) => frames.push({
+      tree: paintTree(T, id => (id === cur ? 'active' : extra && extra.has(id) ? 'hit' : res.has(id) ? 'done' : 'idle'), captionOf(),
+                      id => (res.has(id) ? labelFmt(T.nodes[id].val, res.get(id)) : T.nodes[id].val)),
+      banner, note,
+    });
+    snap(null, { text: 'post-order: children first', tone: 'note' }, 'Each node can only answer once both of its subtrees have answered.');
+    const go = id => {
+      if (id == null) return undefined;
+      const nd = T.nodes[id];
+      const L = go(nd.left), R = go(nd.right);
+      const r = compute(id, L, R);
+      res.set(id, r.v);
+      snap(id, r.banner, r.note);
+      return r.v;
+    };
+    const top = go(T.root);
+    finish(snap, top, res);
+    return frames;
+  }
+
+  function depthViz({ root }) {
+    const T = treeFrom(root);
+    return postOrderViz(T, (id, L = 0, R = 0) => ({ v: 1 + Math.max(L, R), banner: { text: `depth(${T.nodes[id].val}) = 1 + max(${L}, ${R}) = ${1 + Math.max(L, R)}`, tone: 'active' },
+                                                    note: 'A missing child has depth 0.' }),
+      () => 'tree · label = value:depth', (v, d) => `${v}:${d}`,
+      (snap, top) => snap(null, { text: `maximum depth ${top || 0}`, tone: 'hit' }, 'O(n) time, O(height) recursion.'));
+  }
+
+  function diameterViz({ root }) {
+    const T = treeFrom(root);
+    let best = 0, at = null;
+    return postOrderViz(T, (id, L = 0, R = 0) => {
+      if (L + R > best) { best = L + R; at = id; }
+      return { v: 1 + Math.max(L, R), banner: { text: `${T.nodes[id].val}: path through it = ${L} + ${R} = ${L + R} edges (best ${best})`, tone: L + R === best ? 'hit' : 'active' },
+               note: 'The longest path through a node joins its two deepest branches. Return the height upward; keep the best diameter on the side.' };
+    }, () => 'tree · label = value:height', (v, h) => `${v}:${h}`,
+    (snap) => snap(null, { text: `diameter ${best} (through ${at != null ? T.nodes[at].val : '—'})`, tone: 'hit' }, 'One post-order pass: O(n).', new Set(at != null ? [at] : [])));
+  }
+
+  function balancedViz({ root }) {
+    const T = treeFrom(root);
+    let bad = null;
+    return postOrderViz(T, (id, L = 0, R = 0) => {
+      if (L === -1 || R === -1) return { v: -1, banner: { text: `${T.nodes[id].val}: a subtree is already unbalanced`, tone: 'miss' }, note: 'Pass the failure upward without more work.' };
+      if (Math.abs(L - R) > 1) { bad = id; return { v: -1, banner: { text: `${T.nodes[id].val}: heights ${L} and ${R} differ by more than 1`, tone: 'miss' }, note: 'Unbalanced here — mark it with -1.' }; }
+      return { v: 1 + Math.max(L, R), banner: { text: `${T.nodes[id].val}: heights ${L} and ${R} → ok, height ${1 + Math.max(L, R)}`, tone: 'active' }, note: 'Balanced at this node; report its height.' };
+    }, () => 'tree · label = value:height (-1 = unbalanced)', (v, h) => `${v}:${h}`,
+    (snap, top) => snap(bad, { text: top === -1 ? 'not balanced' : 'balanced', tone: top === -1 ? 'miss' : 'hit' }, 'Heights and the check in one pass: O(n), instead of recomputing heights at every node.'));
+  }
+
+  function sameViz({ p, q }) {
+    const A = treeFrom(p), B = treeFrom(q);
+    const frames = [];
+    const seenA = new Set(), seenB = new Set();
+    let curA = null, curB = null, verdict = null;
+    const snap = (banner, note) => frames.push({ graph: twoTrees(A, B, id => (id === curA ? (verdict === false ? 'miss' : 'active') : seenA.has(id) ? 'hit' : 'idle'),
+                                                                     id => (id === curB ? (verdict === false ? 'miss' : 'active') : seenB.has(id) ? 'hit' : 'idle'), 'p (left) · q (right)'), banner, note });
+    const go = (a, b) => {
+      if (verdict === false) return false;
+      if (a == null && b == null) return true;
+      curA = a; curB = b;
+      if (a == null || b == null || A.nodes[a].val !== B.nodes[b].val) {
+        verdict = false;
+        snap({ text: a == null || b == null ? 'one side has a node the other lacks → false' : `${A.nodes[a].val} ≠ ${B.nodes[b].val} → false`, tone: 'miss' }, 'Shape or value differs: stop.');
+        return false;
+      }
+      seenA.add(a); seenB.add(b);
+      snap({ text: `${A.nodes[a].val} = ${B.nodes[b].val}`, tone: 'active' }, 'Same value here; now compare left with left and right with right.');
+      return go(A.nodes[a].left, B.nodes[b].left) && go(A.nodes[a].right, B.nodes[b].right);
+    };
+    const ok = go(A.root, B.root);
+    curA = curB = null;
+    snap(ok ? { text: 'identical → true', tone: 'hit' } : { text: 'not the same tree', tone: 'miss' }, 'O(min(n, m)).');
+    return frames;
+  }
+
+  function subtreeViz({ root, subRoot }) {
+    const A = treeFrom(root), B = treeFrom(subRoot);
+    const frames = [];
+    const same = (a, b) => (a == null && b == null) || (a != null && b != null && A.nodes[a].val === B.nodes[b].val
+      && same(A.nodes[a].left, B.nodes[b].left) && same(A.nodes[a].right, B.nodes[b].right));
+    const under = (a, acc = new Set()) => { if (a != null) { acc.add(a); under(A.nodes[a].left, acc); under(A.nodes[a].right, acc); } return acc; };
+    let found = null;
+    const order = [];
+    const walk = a => { if (a == null) return; order.push(a); walk(A.nodes[a].left); walk(A.nodes[a].right); };
+    walk(A.root);
+    frames.push({ graph: twoTrees(A, B, () => 'idle', () => 'note', 'root (left) · subRoot (right)'), banner: { text: 'try every node of root as a starting point', tone: 'note' },
+                  note: 'At each node of root, run Same Tree against subRoot.' });
+    for (const a of order) {
+      const ok = same(a, B.root);
+      const span = under(a);
+      frames.push({ graph: twoTrees(A, B, id => (span.has(id) ? (ok ? 'hit' : id === a ? 'active' : 'inwin') : 'idle'), () => (ok ? 'hit' : 'note'), 'root (left) · subRoot (right)'),
+                    banner: { text: ok ? `the subtree at ${A.nodes[a].val} matches → true` : `subtree at ${A.nodes[a].val} differs`, tone: ok ? 'hit' : 'idle' },
+                    note: ok ? 'Every node and every missing child matches.' : 'Move on to the next node of root.' });
+      if (ok) { found = a; break; }
+    }
+    if (found == null) frames.push({ ...frames[frames.length - 1], banner: { text: 'no match → false', tone: 'miss' }, note: 'O(n · m) worst case.' });
+    return frames;
+  }
+
+  function lcaViz({ root, p, q }) {
+    const T = treeFrom(root);
+    const frames = [];
+    const path = [];
+    let cur = T.root;
+    const isPQ = id => T.nodes[id].val === p || T.nodes[id].val === q;
+    while (cur != null) {
+      const v = T.nodes[cur].val;
+      path.push(cur);
+      const dir = p < v && q < v ? 'left' : p > v && q > v ? 'right' : null;
+      frames.push({ tree: paintTree(T, id => (id === cur ? (dir ? 'active' : 'hit') : path.includes(id) ? 'inwin' : isPQ(id) ? 'note' : 'idle'), `BST · p = ${p}, q = ${q} in violet`),
+                    banner: dir ? { text: `${p} and ${q} are both ${dir === 'left' ? 'smaller' : 'larger'} than ${v} → go ${dir}`, tone: 'active' }
+                                : { text: `${v} splits them (or is one of them) → LCA = ${v}`, tone: 'hit' },
+                    note: dir ? 'In a BST both nodes lie in that subtree, so the answer does too.' : 'The first node where p and q fall on different sides is the lowest common ancestor. O(height).' });
+      if (!dir) break;
+      cur = T.nodes[cur][dir];
+    }
+    return frames;
+  }
+
+  function goodNodesViz({ root }) {
+    const T = treeFrom(root);
+    const good = new Set(), seen = new Set();
+    const frames = [];
+    const go = (id, mx) => {
+      if (id == null) return;
+      const v = T.nodes[id].val;
+      const ok = v >= mx;
+      if (ok) good.add(id);
+      seen.add(id);
+      frames.push({ tree: paintTree(T, x => (x === id ? (ok ? 'hit' : 'miss') : good.has(x) ? 'hit' : seen.has(x) ? 'done' : 'idle'), 'tree · green = good'),
+                    side: { title: `good · ${good.size}`, entries: [{ k: 'max on path', v: mx === -Infinity ? '−∞' : mx }] },
+                    banner: { text: ok ? `${v} ≥ max ${mx === -Infinity ? '−∞' : mx} on the path → good` : `${v} < ${mx} → not good`, tone: ok ? 'hit' : 'miss' },
+                    note: 'Carry the largest value seen from the root down to here; a node is good if nothing above it is bigger.' });
+      go(T.nodes[id].left, Math.max(mx, v));
+      go(T.nodes[id].right, Math.max(mx, v));
+    };
+    go(T.root, -Infinity);
+    frames.push({ ...frames[frames.length - 1], banner: { text: `${good.size} good nodes`, tone: 'hit' }, note: 'One DFS: O(n).' });
+    return frames;
+  }
+
+  function validateViz({ root }) {
+    const T = treeFrom(root);
+    const frames = [];
+    const ok = new Set();
+    let bad = null;
+    const fmt = x => (x === Infinity ? '+∞' : x === -Infinity ? '−∞' : x);
+    const go = (id, lo, hi) => {
+      if (id == null || bad != null) return;
+      const v = T.nodes[id].val;
+      const inside = lo < v && v < hi;
+      if (!inside) bad = id; else ok.add(id);
+      frames.push({ tree: paintTree(T, x => (x === bad ? 'miss' : x === id ? 'active' : ok.has(x) ? 'hit' : 'idle'), 'BST check · every node carries a (low, high) window'),
+                    banner: { text: inside ? `${v} in (${fmt(lo)}, ${fmt(hi)})` : `${v} is outside (${fmt(lo)}, ${fmt(hi)}) → invalid`, tone: inside ? 'active' : 'miss' },
+                    note: inside ? 'Going left lowers the upper bound to this value; going right raises the lower bound.' : 'Comparing only with the parent would miss this: the bound came from an ancestor higher up.' });
+      go(T.nodes[id].left, lo, v);
+      go(T.nodes[id].right, v, hi);
+    };
+    go(T.root, -Infinity, Infinity);
+    frames.push({ ...frames[frames.length - 1], banner: { text: bad == null ? 'valid BST' : 'not a valid BST', tone: bad == null ? 'hit' : 'miss' }, note: 'O(n).' });
+    return frames;
+  }
+
+  function kthViz({ root, k }) {
+    const T = treeFrom(root);
+    const frames = [];
+    const stack = [], visited = [];
+    let cur = T.root;
+    const snap = (hot, banner, note) => frames.push({
+      tree: paintTree(T, id => (id === hot ? 'active' : visited.includes(id) ? 'hit' : stack.includes(id) ? 'inwin' : 'idle'), 'BST · in-order = sorted order'),
+      row: row(visited.map(id => cell(T.nodes[id].val, 'hit')), `in-order so far (want #${k})`),
+      row2: row(stack.length ? stack.map(id => cell(T.nodes[id].val, 'inwin')) : [cell('—', 'idle')], 'stack'),
+      banner, note,
+    });
+    while (cur != null || stack.length) {
+      while (cur != null) { stack.push(cur); cur = T.nodes[cur].left; }
+      const id = stack.pop();
+      visited.push(id);
+      if (visited.length === k) { snap(id, { text: `#${k} in order: ${T.nodes[id].val}`, tone: 'hit' }, 'Stop as soon as the k-th node is visited: O(height + k).'); return frames; }
+      snap(id, { text: `visit ${T.nodes[id].val} (#${visited.length})`, tone: 'active' }, 'Go as far left as possible, visit, then turn right.');
+      cur = T.nodes[id].right;
+    }
+    return frames;
+  }
+
+  function buildTreeViz({ preorder, inorder }) {
+    const T = { nodes: [], root: null };
+    const frames = [];
+    const pos = new Map(inorder.map((v, i) => [v, i]));
+    let pre = 0;
+    // attach children as they are built so the drawing grows in place
+    const attach = (lo, hi, parent, side) => {
+      if (lo > hi) return;
+      const v = preorder[pre++];
+      const id = T.nodes.length;
+      T.nodes.push({ id, val: v, left: null, right: null });
+      if (parent == null) T.root = id; else T.nodes[parent][side] = id;
+      const m = pos.get(v);
+      frames.push({
+        tree: paintTree(T, x => (x === id ? 'active' : 'hit'), 'tree built so far'),
+        row: row(preorder.map((x, i) => cell(x, i === pre - 1 ? 'active' : i < pre - 1 ? 'done' : 'idle')), 'preorder (next root)'),
+        row2: row(inorder.map((x, i) => cell(x, i === m ? 'active' : i >= lo && i < m ? 'inwin' : i > m && i <= hi ? 'note' : 'idle')), 'inorder: left part (cyan) | right part (violet)'),
+        banner: { text: `root ${v}: ${m - lo} node${m - lo === 1 ? '' : 's'} on its left, ${hi - m} on its right`, tone: 'active' },
+        note: 'The next preorder value is the root of the current range; its position in inorder splits the range into left and right subtrees.',
+      });
+      attach(lo, m - 1, id, 'left');
+      attach(m + 1, hi, id, 'right');
+    };
+    attach(0, inorder.length - 1, null, null);
+    frames.push({ tree: paintTree(T, () => 'hit', 'rebuilt tree'), banner: { text: 'tree rebuilt', tone: 'hit' }, note: 'With a value → index map for inorder, each node costs O(1): O(n) total.' });
+    return frames;
+  }
+
+  function maxPathViz({ root }) {
+    const T = treeFrom(root);
+    let best = -Infinity, at = null;
+    return postOrderViz(T, (id, L = 0, R = 0) => {
+      const v = T.nodes[id].val;
+      const gl = Math.max(L, 0), gr = Math.max(R, 0);
+      if (v + gl + gr > best) { best = v + gl + gr; at = id; }
+      return { v: v + Math.max(gl, gr), banner: { text: `${v}: path bending here = ${v} + ${gl} + ${gr} = ${v + gl + gr} (best ${best})`, tone: v + gl + gr === best ? 'hit' : 'active' },
+               note: `A negative branch is dropped (counted as 0). Upward, a path can use only one branch: return ${v} + max(${gl}, ${gr}) = ${v + Math.max(gl, gr)}.` };
+    }, () => 'tree · label = value:gain passed up', (v, g) => `${v}:${g}`,
+    (snap) => snap(null, { text: `maximum path sum ${best}`, tone: 'hit' }, 'One post-order pass: O(n).', new Set(at != null ? [at] : [])));
+  }
+
+  function codecTreeViz({ root }) {
+    const T = treeFrom(root);
+    const tokens = [];
+    const frames = [];
+    const seen = new Set();
+    const ser = id => {
+      if (id == null) { tokens.push('N'); return; }
+      tokens.push(String(T.nodes[id].val));
+      seen.add(id);
+      frames.push({ tree: paintTree(T, x => (x === id ? 'active' : seen.has(x) ? 'hit' : 'idle'), 'serialize: preorder with N for empty children'),
+                    row: row(tokens.map(tk => cell(tk, tk === 'N' ? 'done' : 'inwin')), 'wire string'),
+                    banner: { text: `write ${T.nodes[id].val}`, tone: 'active' }, note: 'Writing an N for every missing child makes the shape recoverable from preorder alone.' });
+      ser(T.nodes[id].left); ser(T.nodes[id].right);
+    };
+    ser(T.root);
+    const R = { nodes: [], root: null };
+    let i = 0;
+    const de = (parent, side) => {
+      const tk = tokens[i++];
+      if (tk === 'N') return;
+      const id = R.nodes.length;
+      R.nodes.push({ id, val: +tk, left: null, right: null });
+      if (parent == null) R.root = id; else R.nodes[parent][side] = id;
+      frames.push({ tree: paintTree(R, x => (x === id ? 'active' : 'hit'), 'deserialize: same preorder, read back'),
+                    row: row(tokens.map((t2, k) => cell(t2, k === i - 1 ? 'active' : k < i - 1 ? 'done' : 'idle')), 'wire string'),
+                    banner: { text: `read ${tk} → new node`, tone: 'active' }, note: 'Consume tokens in the same order they were written; an N ends a branch.' });
+      de(id, 'left'); de(id, 'right');
+    };
+    de(null, null);
+    frames.push({ ...frames[frames.length - 1], banner: { text: 'round trip complete', tone: 'hit' }, note: 'Both directions are O(n).' });
+    return frames;
+  }
+
   return {
     'hashing': hashingPattern,
     'bits': bitsPattern,
@@ -4554,7 +4879,9 @@ const VIZ_PATTERNS = (() => {
     'trie': triePattern,
     'backtrack-tree': backtrackTree,
     'heap': heapPattern,
-    'tree-traversal': treeTraversal,
+    'tree-traversal': withModes(treeTraversal, { invert: invertViz, depth: depthViz, diameter: diameterViz, balanced: balancedViz,
+      same: sameViz, subtree: subtreeViz, lca: lcaViz, good: goodNodesViz, validate: validateViz, kth: kthViz,
+      build: buildTreeViz, maxpath: maxPathViz, codec: codecTreeViz }),
     'linked-list': withModes(linkedList, { merge: mergeTwoViz, reorder: reorderViz, nth: nthViz, random: randomCopyViz,
                                            add: addTwoViz, dup: duplicateViz, lru: lruViz, mergek: mergeKViz, kgroup: kGroupViz }),
     'binary-search': withModes(binarySearch, { matrix: matrixSearchViz, koko: kokoViz, rotated: rotatedSearchViz, timemap: timeMapViz, median: medianViz }),

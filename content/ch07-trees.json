@@ -14,7 +14,7 @@
       "neetcode": "https://neetcode.io/problems/invert-a-binary-tree",
       "neetcode_slug": "invert-a-binary-tree",
       "authored": true,
-      "viz": null,
+      "viz": "tree-traversal",
       "story": {
         "title": "The Mirror Image",
         "brief": "<p>The object in orbit was imaged once, by a telescope that flips its frames left to right. Every structure analysis since has been done on the mirror image.</p><p>The growth record you recovered is a branching structure: every layer spawns at most two layers beneath it. Before anything else, put it back the right way round \u2014 swap every left and right, all the way down.</p>",
@@ -118,7 +118,10 @@
         "time": "O(n)",
         "space": "O(h)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "invert",
+        "root": [4,2,7,1,3,6,9]
+      },
       "limits": {
         "root.nodes": [0,100],
         "root[i]": [-100,100]
@@ -134,7 +137,7 @@
       "neetcode": "https://neetcode.io/problems/depth-of-binary-tree",
       "neetcode_slug": "depth-of-binary-tree",
       "authored": true,
-      "viz": null,
+      "viz": "tree-traversal",
       "story": {
         "title": "How Many Generations",
         "brief": "<p>The growth record is a lineage: each layer grew from the one above it. The first question the spectroscopists ask is the simplest \u2014 how many generations deep does it go? Count the layers on the longest line from the seed to a tip.</p>",
@@ -225,7 +228,10 @@
         "time": "O(n)",
         "space": "O(h)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "depth",
+        "root": [3,9,20,null,null,15,7]
+      },
       "limits": {
         "root.nodes": [0,10000],
         "root[i]": [-100,100]
@@ -241,7 +247,7 @@
       "neetcode": "https://neetcode.io/problems/binary-tree-diameter",
       "neetcode_slug": "binary-tree-diameter",
       "authored": true,
-      "viz": null,
+      "viz": "tree-traversal",
       "story": {
         "title": "The Longest Filament",
         "brief": "<p>Stress analysis needs the longest filament in the structure: the longest path between <em>any</em> two tips, counted in links. It may run up through the seed \u2014 or it may never touch the seed at all, folding through some branch deep inside.</p><p>Measure every subtree's height once. Measuring it again at every ancestor is how the last analyst's job ran over the weekend.</p>",
@@ -336,7 +342,10 @@
         "time": "O(n)",
         "space": "O(h)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "diameter",
+        "root": [1,2,3,4,5,null,null,8,null,null,9]
+      },
       "limits": {
         "root.nodes": [1,10000],
         "root[i]": [-100,100]
@@ -353,7 +362,7 @@
       "neetcode": "https://neetcode.io/problems/balanced-binary-tree",
       "neetcode_slug": "balanced-binary-tree",
       "authored": true,
-      "viz": null,
+      "viz": "tree-traversal",
       "story": {
         "title": "Load Bearing",
         "brief": "<p>A grown structure survives launch only if it is balanced at <em>every</em> branch point: the two sides of each node may differ in height by at most one layer. Balance at the seed alone proves nothing \u2014 a perfectly balanced trunk can carry a lopsided branch that snaps first.</p>",
@@ -456,7 +465,10 @@
         "time": "O(n)",
         "space": "O(h)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "balanced",
+        "root": [1,2,2,3,3,null,null,4,4]
+      },
       "limits": {
         "root.nodes": [0,5000],
         "root[i]": [-10000,10000]
@@ -472,7 +484,7 @@
       "neetcode": "https://neetcode.io/problems/same-binary-tree",
       "neetcode_slug": "same-binary-tree",
       "authored": true,
-      "viz": null,
+      "viz": "tree-traversal",
       "story": {
         "title": "Twins",
         "brief": "<p>A second tracking station has its own growth record of the object. If the two records are the same tree \u2014 same shape, same values at every position \u2014 the object was imaged twice. If not, there are two objects.</p><p>Same values in the same order are not enough. Shape matters.</p>",
@@ -584,7 +596,11 @@
         "time": "O(n)",
         "space": "O(h)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "same",
+        "p": [1,2,3,4],
+        "q": [1,2,3,null,4]
+      },
       "limits": {
         "p.nodes": [0,100],
         "q.nodes": [0,100],
@@ -602,7 +618,7 @@
       "neetcode": "https://neetcode.io/problems/subtree-of-a-binary-tree",
       "neetcode_slug": "subtree-of-a-binary-tree",
       "authored": true,
-      "viz": null,
+      "viz": "tree-traversal",
       "story": {
         "title": "The Graft",
         "brief": "<p>Metallurgy found a pattern inside the object \u2014 a small branching motif \u2014 and wants to know whether it appears anywhere in the full growth record as a complete branch: that node and <em>everything beneath it</em>, exactly.</p><p>The motif's seed value appears more than once in the record. The first match is not necessarily the one.</p>",
@@ -708,7 +724,11 @@
         "time": "O(m * n)",
         "space": "O(h)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "subtree",
+        "root": [3,4,5,1,2],
+        "subRoot": [4,1,2]
+      },
       "limits": {
         "root.nodes": [1,2000],
         "subRoot.nodes": [1,1000],
@@ -726,7 +746,7 @@
       "neetcode": "https://neetcode.io/problems/lowest-common-ancestor-in-binary-search-tree",
       "neetcode_slug": "lowest-common-ancestor-in-binary-search-tree",
       "authored": true,
-      "viz": null,
+      "viz": "tree-traversal",
       "story": {
         "title": "The Common Origin",
         "brief": "<p>The growth record is ordered: every layer grown off a node to its left is smaller in mass, every layer to its right is larger. Two flaw sites have been found. Metallurgy wants the deepest layer that contains both \u2014 the point where whatever went wrong first began.</p><p>You are standing at the seed. The ordering tells you which way to go without looking anywhere else.</p>",
@@ -851,7 +871,12 @@
         "time": "O(h)",
         "space": "O(1)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "lca",
+        "root": [6,2,8,0,4,7,9,null,null,3,5],
+        "p": 3,
+        "q": 5
+      },
       "limits": {
         "root.nodes": [2,100000],
         "root[i]": [-1000000000,1000000000]
@@ -1143,7 +1168,7 @@
       "neetcode": "https://neetcode.io/problems/count-good-nodes-in-binary-tree",
       "neetcode_slug": "count-good-nodes-in-binary-tree",
       "authored": true,
-      "viz": null,
+      "viz": "tree-traversal",
       "story": {
         "title": "Unbroken Growth",
         "brief": "<p>A layer is <em>sound</em> if nothing on the path from the seed down to it was ever denser than it is \u2014 growth that never had to bear more than it could hold. Count the sound layers.</p><p>Comparing a layer with its parent is not enough. It has to hold against the densest layer anywhere above it on its own line of descent.</p>",
@@ -1240,7 +1265,10 @@
         "time": "O(n)",
         "space": "O(h)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "good",
+        "root": [3,1,4,3,null,1,5]
+      },
       "limits": {
         "root.nodes": [1,100000],
         "root[i]": [-10000,10000]
@@ -1256,7 +1284,7 @@
       "neetcode": "https://neetcode.io/problems/valid-binary-search-tree",
       "neetcode_slug": "valid-binary-search-tree",
       "authored": true,
-      "viz": null,
+      "viz": "tree-traversal",
       "story": {
         "title": "Is It Still Ordered",
         "brief": "<p>The original lineage obeyed a strict law: every layer grown to the left of a node, anywhere beneath it, is lighter; everything to the right is heavier. The grafted lineage was meant to respect the same law.</p><p>Check the whole record. A layer that sits correctly beside its parent can still violate an ancestor further up \u2014 and the masses span the full range a 32-bit register can hold.</p>",
@@ -1375,7 +1403,10 @@
         "time": "O(n)",
         "space": "O(h)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "validate",
+        "root": [5,4,6,null,null,3,7]
+      },
       "limits": {
         "root.nodes": [1,10000],
         "root[i]": [-2147483648,2147483647]
@@ -1392,7 +1423,7 @@
       "neetcode": "https://neetcode.io/problems/kth-smallest-integer-in-bst",
       "neetcode_slug": "kth-smallest-integer-in-bst",
       "authored": true,
-      "viz": null,
+      "viz": "tree-traversal",
       "story": {
         "title": "The Kth Layer",
         "brief": "<p>Spectroscopy can only date the layers by mass rank. Hand them the <em>k</em>th lightest layer of the original lineage and they will tell you when it grew.</p><p>The lineage is ordered by mass, so the ranking is already in the structure \u2014 if you read it in the right order, and stop as soon as you reach k.</p>",
@@ -1498,7 +1529,11 @@
         "time": "O(h + k)",
         "space": "O(h)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "kth",
+        "root": [5,3,6,2,4,null,null,1],
+        "k": 3
+      },
       "limits": {
         "root.nodes": [1,10000],
         "root[i]": [0,10000],
@@ -1515,7 +1550,7 @@
       "neetcode": "https://neetcode.io/problems/binary-tree-from-preorder-and-inorder-traversal",
       "neetcode_slug": "binary-tree-from-preorder-and-inorder-traversal",
       "authored": true,
-      "viz": null,
+      "viz": "tree-traversal",
       "story": {
         "title": "Reconstruct the Lineage",
         "brief": "<p>This is the job your director gave you. Two scans of a second object \u2014 found drifting near the first \u2014 survived: a pre-order scan, which lists each layer before everything grown from it, and an in-order scan, which lists everything grown to a layer's left, then the layer, then everything to its right.</p><p>Neither scan alone determines the structure. Together, with every layer's mass unique, they determine it exactly.</p>",
@@ -1622,7 +1657,11 @@
         "time": "O(n)",
         "space": "O(n)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "build",
+        "preorder": [3,9,20,15,7],
+        "inorder": [9,3,15,20,7]
+      },
       "limits": {
         "preorder.length": [1,3000],
         "inorder.length": [1,3000],
@@ -1640,7 +1679,7 @@
       "neetcode": "https://neetcode.io/problems/binary-tree-maximum-path-sum",
       "neetcode_slug": "binary-tree-maximum-path-sum",
       "authored": true,
-      "viz": null,
+      "viz": "tree-traversal",
       "story": {
         "title": "The Strongest Line",
         "brief": "<p>Every layer has a binding energy, positive or negative. A filament through the structure \u2014 any path, between any two layers, never visiting one twice \u2014 carries the sum of the energies along it.</p><p>Find the strongest filament. It need not touch the seed or end at a tip. Some layers carry negative energy and the strongest line will step around them \u2014 and if every layer is negative, the strongest line is a single layer.</p>",
@@ -1749,7 +1788,10 @@
         "time": "O(n)",
         "space": "O(h)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "maxpath",
+        "root": [-10,9,20,null,null,15,7]
+      },
       "limits": {
         "root.nodes": [1,30000],
         "root[i]": [-1000,1000]
@@ -1765,7 +1807,7 @@
       "neetcode": "https://neetcode.io/problems/serialize-and-deserialize-binary-tree",
       "neetcode_slug": "serialize-and-deserialize-binary-tree",
       "authored": true,
-      "viz": null,
+      "viz": "tree-traversal",
       "story": {
         "title": "Send It Home",
         "brief": "<p>The reconstructed lineage has to go to the Council's archive over a link that carries only text. Design the encoding yourself: turn the structure into a string, and turn that string back into an identical structure on the far side.</p><p>The far side shares nothing with you \u2014 not memory, not state, not a single object. Whatever you send is all it gets. And the record you are sending is ten thousand generations deep.</p>",
@@ -1866,7 +1908,10 @@
         "time": "O(n)",
         "space": "O(n)"
       },
-      "viz_input": null,
+      "viz_input": {
+        "mode": "codec",
+        "root": [1,2,3,null,null,4,5]
+      },
       "limits": {
         "root.nodes": [0,10000],
         "root[i]": [-1000,1000]
