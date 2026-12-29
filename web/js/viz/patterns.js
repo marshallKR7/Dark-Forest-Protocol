@@ -2656,7 +2656,340 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ======================================================= 2-D DP (Ch14)
+     Tables drawn as grids with a header row and column; each mode fills its
+     table in dependency order and lights the cells the current one reads. */
+
+  function dp2d(input) {
+    switch (input.mode) {
+      case 'paths': return pathsViz(input);
+      case 'lcs': return lcsViz(input);
+      case 'cooldown': return cooldownViz(input);
+      case 'coin2': return coin2Viz(input);
+      case 'target': return targetViz(input);
+      case 'interleave': return interleaveViz(input);
+      case 'lip': return lipViz(input);
+      case 'distinct': return distinctViz(input);
+      case 'edit': return editViz(input);
+      case 'burst': return burstViz(input);
+      case 'regex': return regexViz(input);
+      default: return [];
+    }
+  }
+
+  /* A labelled table. vals[i][j] may be '' for "not computed yet". */
+  function table(rowLabels, colLabels, vals, stateOf, caption) {
+    const cells = [[cell('', 'done'), ...colLabels.map(c => cell(c, 'note'))]];
+    vals.forEach((rw, i) => cells.push([cell(rowLabels[i], 'note'),
+      ...rw.map((v, j) => cell(v === '' || v == null ? '' : v, stateOf(i, j)))]));
+    return { caption, cells };
+  }
+
+  function tableFill(opts) {
+    /* Generic driver: order = list of [i, j]; compute(i, j) returns {v, from: [[i,j]...], banner, note}. */
+    const { R, C, rowLabels, colLabels, caption, order, compute, intro, outro, side } = opts;
+    const vals = Array.from({ length: R }, () => new Array(C).fill(''));
+    const frames = [];
+    let cur = null, from = [], path = new Set();
+    const snap = (banner, note) => frames.push({
+      grid: table(rowLabels, colLabels, vals, (i, j) => {
+        const k = i * C + j;
+        if (path.has(k)) return 'hit';
+        if (cur && cur[0] === i && cur[1] === j) return 'active';
+        if (from.some(([a, b]) => a === i && b === j)) return 'inwin';
+        return vals[i][j] === '' ? 'idle' : 'done';
+      }, caption),
+      side: side ? side() : undefined,
+      banner, note,
+    });
+    (opts.seed || []).forEach(([i, j, v]) => { vals[i][j] = v; });
+    snap(intro[0], intro[1]);
+    for (const [i, j] of order) {
+      if (frames.length > 80) break;
+      const r = compute(i, j, vals);
+      vals[i][j] = r.v;
+      cur = [i, j];
+      from = r.from || [];
+      snap(r.banner, r.note);
+    }
+    cur = null; from = [];
+    if (opts.trace) path = new Set(opts.trace(vals).map(([i, j]) => i * C + j));
+    snap(outro(vals)[0], outro(vals)[1]);
+    return frames;
+  }
+
+  const rowMajor = (R, C, skip) => {
+    const out = [];
+    for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) if (!skip || !skip(i, j)) out.push([i, j]);
+    return out;
+  };
+
+  function pathsViz({ m, n }) {
+    return tableFill({
+      R: m, C: n, rowLabels: Array.from({ length: m }, (_, i) => i), colLabels: Array.from({ length: n }, (_, j) => j),
+      caption: 'routes to each junction',
+      order: rowMajor(m, n),
+      compute: (i, j, v) => (i === 0 || j === 0
+        ? { v: 1, banner: { text: `(${i},${j}) = 1`, tone: 'idle' }, note: 'On the top row or left column there is only one way: straight along the edge.' }
+        : { v: v[i - 1][j] + v[i][j - 1], from: [[i - 1, j], [i, j - 1]],
+            banner: { text: `(${i},${j}) = ${v[i - 1][j]} + ${v[i][j - 1]} = ${v[i - 1][j] + v[i][j - 1]}`, tone: 'active' },
+            note: 'Every route into this junction arrives from above or from the left — never both — so add the two counts.' }),
+      intro: [{ text: `${m} × ${n} lattice`, tone: 'note' }, 'Count routes to every junction, row by row. Each count needs only its upper and left neighbours.'],
+      outro: v => [{ text: `${v[m - 1][n - 1]} routes to the gate`, tone: 'hit' }, 'm × n cells, two additions each: O(m · n). One row of memory is enough.'],
+    });
+  }
+
+  function lcsViz({ a, b }) {
+    const R = a.length + 1, C = b.length + 1;
+    return tableFill({
+      R, C, rowLabels: ['∅', ...a], colLabels: ['∅', ...b], caption: 'L[i][j] · LCS of a[:i] and b[:j]',
+      seed: [...Array.from({ length: C }, (_, j) => [0, j, 0]), ...Array.from({ length: R }, (_, i) => [i, 0, 0])],
+      order: rowMajor(R, C, (i, j) => i === 0 || j === 0),
+      compute: (i, j, v) => (a[i - 1] === b[j - 1]
+        ? { v: v[i - 1][j - 1] + 1, from: [[i - 1, j - 1]], banner: { text: `'${a[i - 1]}' = '${b[j - 1]}' → diagonal + 1 = ${v[i - 1][j - 1] + 1}`, tone: 'hit' },
+            note: 'Both letters can end the common subsequence, so extend the best answer without either of them.' }
+        : { v: Math.max(v[i - 1][j], v[i][j - 1]), from: [[i - 1, j], [i, j - 1]],
+            banner: { text: `'${a[i - 1]}' ≠ '${b[j - 1]}' → max(${v[i - 1][j]}, ${v[i][j - 1]}) = ${Math.max(v[i - 1][j], v[i][j - 1])}`, tone: 'active' },
+            note: 'The two last letters cannot both be used: drop one of them and keep the better result.' }),
+      intro: [{ text: `"${a}" vs "${b}"`, tone: 'note' }, 'Row 0 and column 0 compare against an empty string, so they are all 0.'],
+      outro: v => [{ text: `longest common subsequence: ${v[R - 1][C - 1]}`, tone: 'hit' }, 'Each cell reads at most three neighbours: O(n · m).'],
+      trace: v => {
+        const p = [];
+        for (let i = R - 1, j = C - 1; i > 0 && j > 0;) {
+          if (a[i - 1] === b[j - 1]) { p.push([i, j]); i--; j--; } else if (v[i - 1][j] >= v[i][j - 1]) i--; else j--;
+        }
+        return p;
+      },
+    });
+  }
+
+  function cooldownViz({ prices }) {
+    const n = prices.length;
+    const vals = [[], [], []];
+    let hold = -Infinity, sold = 0, rest = 0;
+    const frames = [];
+    const show = x => (x === -Infinity ? '−∞' : x);
+    const snap = (d, banner, note) => frames.push({
+      grid: table(['hold', 'sold', 'rest'], prices.map((p, i) => `d${i}:${p}`), vals.map(rw => Array.from({ length: n }, (_, k) => (k < rw.length ? rw[k] : ''))),
+                  (i, j) => (j === d ? 'active' : j === d - 1 ? 'inwin' : j < d ? 'done' : 'idle'), 'best profit at the end of each day, by state'),
+      banner, note,
+    });
+    snap(-1, { text: 'three states per day', tone: 'note' },
+         'hold: own a tank. sold: sold today (so tomorrow is a cooldown). rest: own nothing and free to buy.');
+    prices.forEach((p, d) => {
+      const h = Math.max(hold, rest - p), s = hold + p, r = Math.max(rest, sold);
+      [hold, sold, rest] = [h, s, r];
+      vals[0].push(show(hold)); vals[1].push(show(sold)); vals[2].push(show(rest));
+      snap(d, { text: `day ${d} (price ${p}): hold ${show(hold)}, sold ${show(sold)}, rest ${show(rest)}`, tone: 'active' },
+           'hold = max(keep holding, buy from yesterday\'s REST); sold = yesterday\'s hold + price; rest = max(rest, yesterday\'s sold). Buying from "sold" is what the cooldown forbids.');
+    });
+    snap(n, { text: `best profit: ${Math.max(sold, rest)}`, tone: 'hit' }, 'Three numbers per day: O(n) time, O(1) space.');
+    return frames;
+  }
+
+  function coin2Viz({ coins, amount }) {
+    const R = coins.length + 1, C = amount + 1;
+    return tableFill({
+      R, C, rowLabels: ['none', ...coins.map(c => `+${c}`)], colLabels: Array.from({ length: C }, (_, a) => a),
+      caption: 'ways to make each amount using the coins down to this row',
+      seed: [[0, 0, 1], ...Array.from({ length: amount }, (_, a) => [0, a + 1, 0])],
+      order: rowMajor(R, C, i => i === 0),
+      compute: (i, a, v) => {
+        const c = coins[i - 1];
+        const use = a >= c ? v[i][a - c] : 0;
+        return { v: v[i - 1][a] + use, from: a >= c ? [[i - 1, a], [i, a - c]] : [[i - 1, a]],
+                 banner: { text: `${a} with coins ≤ row ${i}: ${v[i - 1][a]} without ${c}${a >= c ? ` + ${use} using ${c}` : ''} = ${v[i - 1][a] + use}`, tone: 'active' },
+                 note: a >= c ? `Either never use coin ${c} (row above), or use it at least once (same row, ${c} to the left).`
+                              : `Coin ${c} is too big for ${a}; only the combinations without it count.` };
+      },
+      intro: [{ text: 'one coin at a time', tone: 'note' }, 'Row "none": only amount 0 can be made (one way: no coins). Each later row adds one coin type.'],
+      outro: v => [{ text: `${v[R - 1][C - 1]} combinations make ${amount}`, tone: 'hit' }, 'Fixing the coin order is what stops 1 + 2 and 2 + 1 counting twice. O(amount × coins); one row suffices.'],
+    });
+  }
+
+  function targetViz({ nums, target }) {
+    const S = nums.reduce((x, y) => x + y, 0);
+    const sums = Array.from({ length: 2 * S + 1 }, (_, k) => k - S);
+    const rows = [new Map([[0, 1]])];
+    nums.forEach(x => {
+      const prev = rows[rows.length - 1], next = new Map();
+      for (const [s, w] of prev) { next.set(s + x, (next.get(s + x) || 0) + w); next.set(s - x, (next.get(s - x) || 0) + w); }
+      rows.push(next);
+    });
+    const frames = [];
+    for (let shown = 0; shown <= nums.length; shown++) {
+      frames.push({
+        grid: table(['start', ...nums.map((x, i) => `±${x}`)], sums,
+          rows.map((mp, i) => sums.map(s => (i <= shown && mp.get(s) ? mp.get(s) : ''))),
+          (i, j) => (i === shown && rows[i].get(sums[j]) ? (i === nums.length && sums[j] === target ? 'hit' : 'active')
+                     : i < shown && rows[i].get(sums[j]) ? 'done' : 'idle'), 'ways to reach each running total'),
+        banner: shown === 0 ? { text: 'start at total 0', tone: 'note' }
+              : shown === nums.length ? { text: `${rows[shown].get(target) || 0} ways to reach ${target}`, tone: 'hit' }
+              : { text: `after ±${nums[shown - 1]}: ${rows[shown].size} distinct totals`, tone: 'active' },
+        note: shown === 0 ? 'Only the running total matters, not which signs produced it.'
+            : `Every total s from the row above splits into s + ${nums[shown - 1]} and s − ${nums[shown - 1]}; counts that land on the same total add up.`,
+      });
+    }
+    return frames;
+  }
+
+  function interleaveViz({ s1, s2, s3 }) {
+    const R = s1.length + 1, C = s2.length + 1;
+    const show = x => (x ? 'T' : '·');
+    return tableFill({
+      R, C, rowLabels: ['∅', ...s1], colLabels: ['∅', ...s2],
+      caption: `ok[i][j] · s1[:i] and s2[:j] make s3[:i+j] of "${s3}"`,
+      order: rowMajor(R, C),
+      compute: (i, j, v) => {
+        if (i === 0 && j === 0) return { v: 'T', banner: { text: 'ok[0][0] = T', tone: 'idle' }, note: 'Two empty prefixes make the empty prefix of s3.' };
+        const ch = s3[i + j - 1];
+        const a = i > 0 && v[i - 1][j] === 'T' && s1[i - 1] === ch, b = j > 0 && v[i][j - 1] === 'T' && s2[j - 1] === ch;
+        return { v: show(a || b), from: [...(i > 0 ? [[i - 1, j]] : []), ...(j > 0 ? [[i, j - 1]] : [])],
+                 banner: { text: `s3[${i + j - 1}] = '${ch}': ${a ? `from s1 '${s1[i - 1]}'` : b ? `from s2 '${s2[j - 1]}'` : 'no way'} → ${show(a || b)}`, tone: a || b ? 'hit' : 'idle' },
+                 note: 'The last glyph of s3[:i+j] came from s1 (cell above must be T and the glyphs match) or from s2 (cell to the left).' };
+      },
+      intro: [{ text: `${s1.length} + ${s2.length} = ${s3.length} glyphs`, tone: 'note' }, 'After using i glyphs of s1 and j of s2 you are always at position i + j of s3 — so (i, j) is the whole state.'],
+      outro: v => [{ text: v[R - 1][C - 1] === 'T' ? 'true — s3 is an interleaving' : 'false', tone: v[R - 1][C - 1] === 'T' ? 'hit' : 'miss' }, 'O(n · m) cells, each checking two neighbours.'],
+    });
+  }
+
+  function lipViz({ matrix }) {
+    const R = matrix.length, C = matrix[0].length;
+    const order = [];
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) order.push([matrix[r][c], r, c]);
+    order.sort((x, y) => y[0] - x[0]);
+    const best = matrix.map(rw => rw.map(() => 0));
+    const frames = [];
+    let cur = null, path = new Set();
+    const snap = (banner, note) => frames.push({
+      grid: { caption: 'value · cells settle from highest to lowest (green = longest climb)',
+              cells: matrix.map((rw, r) => rw.map((v, c) => cell(best[r][c] ? `${v}·${best[r][c]}` : v,
+                path.has(r * C + c) ? 'hit' : cur && cur[0] === r && cur[1] === c ? 'active' : best[r][c] ? 'done' : 'idle'))) },
+      banner, note,
+    });
+    snap({ text: 'longest climb starting at each cell', tone: 'note' },
+         'A climb only goes uphill, so the answer for a cell depends only on HIGHER cells. Settle cells from highest to lowest (or memoise a DFS). "9·1" means value 9, climb length 1.');
+    for (const [v, r, c] of order) {
+      let b = 1;
+      for (const [dr, dc] of GDIRS) {
+        const nr = r + dr, nc = c + dc;
+        if (inGrid(matrix, nr, nc) && matrix[nr][nc] > v) b = Math.max(b, 1 + best[nr][nc]);
+      }
+      best[r][c] = b;
+      cur = [r, c];
+      snap({ text: `(${r},${c}) value ${v}: climb ${b}`, tone: 'active' },
+           b === 1 ? 'No higher neighbour: the climb is just this cell.' : `1 + the longest climb of its best higher neighbour, already known.`);
+    }
+    cur = null;
+    let at = null, top = 0;
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (best[r][c] > top) { top = best[r][c]; at = [r, c]; }
+    while (at) {
+      path.add(at[0] * C + at[1]);
+      const [r, c] = at;
+      at = null;
+      for (const [dr, dc] of GDIRS) {
+        const nr = r + dr, nc = c + dc;
+        if (inGrid(matrix, nr, nc) && matrix[nr][nc] > matrix[r][c] && best[nr][nc] === best[r][c] - 1) { at = [nr, nc]; break; }
+      }
+    }
+    snap({ text: `longest increasing path: ${top}`, tone: 'hit' }, 'Every cell is settled once: O(m · n) after sorting (or O(m · n) with a memoised DFS).');
+    return frames;
+  }
+
+  function distinctViz({ s, t: tt }) {
+    const R = s.length + 1, C = tt.length + 1;
+    return tableFill({
+      R, C, rowLabels: ['∅', ...s], colLabels: ['∅', ...tt], caption: 'ways t[:j] appears as a subsequence of s[:i]',
+      seed: [...Array.from({ length: R }, (_, i) => [i, 0, 1]), ...Array.from({ length: C - 1 }, (_, j) => [0, j + 1, 0])],
+      order: rowMajor(R, C, (i, j) => i === 0 || j === 0),
+      compute: (i, j, v) => (s[i - 1] === tt[j - 1]
+        ? { v: v[i - 1][j] + v[i - 1][j - 1], from: [[i - 1, j], [i - 1, j - 1]],
+            banner: { text: `'${s[i - 1]}' = '${tt[j - 1]}': skip ${v[i - 1][j]} + use ${v[i - 1][j - 1]} = ${v[i - 1][j] + v[i - 1][j - 1]}`, tone: 'hit' },
+            note: 'This letter of s can be skipped (cell above) or used to match t\'s letter (diagonal).' }
+        : { v: v[i - 1][j], from: [[i - 1, j]], banner: { text: `'${s[i - 1]}' ≠ '${tt[j - 1]}': skip it → ${v[i - 1][j]}`, tone: 'idle' },
+            note: 'A non-matching letter can only be skipped.' }),
+      intro: [{ text: `"${tt}" inside "${s}"`, tone: 'note' }, 'Column ∅ is all 1 (the empty string appears once in anything); row ∅ is 0 past the first cell.'],
+      outro: v => [{ text: `${v[R - 1][C - 1]} distinct readings`, tone: 'hit' }, 'O(|s| · |t|). With one row, sweep j downwards so each letter of s is used at most once per reading.'],
+    });
+  }
+
+  function editViz({ a, b }) {
+    const R = a.length + 1, C = b.length + 1;
+    return tableFill({
+      R, C, rowLabels: ['∅', ...a], colLabels: ['∅', ...b], caption: 'D[i][j] · edits to turn a[:i] into b[:j]',
+      seed: [...Array.from({ length: C }, (_, j) => [0, j, j]), ...Array.from({ length: R }, (_, i) => [i, 0, i])],
+      order: rowMajor(R, C, (i, j) => i === 0 || j === 0),
+      compute: (i, j, v) => {
+        if (a[i - 1] === b[j - 1]) {
+          return { v: v[i - 1][j - 1], from: [[i - 1, j - 1]], banner: { text: `'${a[i - 1]}' = '${b[j - 1]}' → free: ${v[i - 1][j - 1]}`, tone: 'hit' },
+                   note: 'Equal last letters cost nothing: take the diagonal.' };
+        }
+        const rep = v[i - 1][j - 1], del = v[i - 1][j], ins = v[i][j - 1], m = Math.min(rep, del, ins);
+        const what = m === rep ? 'replace' : m === del ? 'delete' : 'insert';
+        return { v: 1 + m, from: [[i - 1, j - 1], [i - 1, j], [i, j - 1]],
+                 banner: { text: `'${a[i - 1]}' ≠ '${b[j - 1]}' → 1 + min(replace ${rep}, delete ${del}, insert ${ins}) = ${1 + m}`, tone: 'active' },
+                 note: `Cheapest here: ${what}. Diagonal = replace, above = delete from a, left = insert into a.` };
+      },
+      intro: [{ text: `"${a}" → "${b}"`, tone: 'note' }, 'Row 0: build b[:j] from nothing (j inserts). Column 0: erase a[:i] (i deletes).'],
+      outro: v => [{ text: `${v[R - 1][C - 1]} edits`, tone: 'hit' }, 'Each cell reads three neighbours: O(n · m).'],
+    });
+  }
+
+  function burstViz({ nums }) {
+    const a = [1, ...nums, 1];
+    const n = a.length;
+    const order = [];
+    for (let gap = 2; gap < n; gap++) for (let lo = 0; lo + gap < n; lo++) order.push([lo, lo + gap]);
+    return tableFill({
+      R: n, C: n, rowLabels: a.map((x, i) => `${i}:${x}`), colLabels: a.map((x, i) => `${i}:${x}`),
+      caption: 'dp[lo][hi] · best coins from the balloons strictly between lo and hi',
+      seed: Array.from({ length: n - 1 }, (_, i) => [i, i + 1, 0]),
+      order,
+      compute: (lo, hi, v) => {
+        let best = -1, bk = -1;
+        for (let k = lo + 1; k < hi; k++) {
+          const val = a[lo] * a[k] * a[hi] + v[lo][k] + v[k][hi];
+          if (val > best) { best = val; bk = k; }
+        }
+        return { v: best, from: [[lo, bk], [bk, hi]],
+                 banner: { text: `(${lo},${hi}): last to burst = ${bk} → ${a[lo]}·${a[bk]}·${a[hi]} + ${v[lo][bk]} + ${v[bk][hi]} = ${best}`, tone: 'active' },
+                 note: `If balloon ${bk} bursts LAST between walls ${lo} and ${hi}, its neighbours at that moment are exactly ${lo} and ${hi}, and the two sides are independent.` };
+      },
+      intro: [{ text: 'pad with 1 at both ends', tone: 'note' }, 'Fill intervals from narrow to wide. For each, try every balloon as the last one to burst inside it.'],
+      outro: v => [{ text: `maximum coins: ${v[0][n - 1]}`, tone: 'hit' }, 'O(n²) intervals × O(n) choices of the last balloon = O(n³).'],
+    });
+  }
+
+  function regexViz({ s, p }) {
+    const R = s.length + 1, C = p.length + 1;
+    const order = [];
+    // A '*' column is never read on its own (it is handled with the letter before it), so skip it.
+    for (let i = R - 1; i >= 0; i--) for (let j = C - 2; j >= 0; j--) if (p[j] !== '*') order.push([i, j]);
+    const show = x => (x ? 'T' : '·');
+    return tableFill({
+      R, C, rowLabels: [...s, '∅'], colLabels: [...p, '∅'], caption: 'ok[i][j] · s[i:] matches p[j:]',
+      seed: [[R - 1, C - 1, 'T'], ...Array.from({ length: R - 1 }, (_, i) => [i, C - 1, '·'])],
+      order,
+      compute: (i, j, v) => {
+        const first = i < s.length && (p[j] === s[i] || p[j] === '.');
+        if (j + 1 < p.length && p[j + 1] === '*') {
+          const zero = v[i][j + 2] === 'T', more = first && v[i + 1][j] === 'T';
+          return { v: show(zero || more), from: [[i, j + 2], ...(i + 1 < R ? [[i + 1, j]] : [])],
+                   banner: { text: `"${p[j]}*" at s[${i}:]: zero copies ${show(zero)}, one more ${show(more)} → ${show(zero || more)}`, tone: zero || more ? 'hit' : 'idle' },
+                   note: 'A star may match nothing (skip "x*") or, if x matches s[i], eat one letter and stay on the same "x*".' };
+        }
+        const ok = first && i + 1 < R && v[i + 1][j + 1] === 'T';
+        return { v: show(ok), from: i + 1 < R ? [[i + 1, j + 1]] : [],
+                 banner: { text: `'${p[j]}' vs ${i < s.length ? `'${s[i]}'` : 'end'} → ${show(ok)}`, tone: ok ? 'hit' : 'idle' },
+                 note: 'A plain letter or dot must match the next letter of s, then both move on (diagonal).' };
+      },
+      intro: [{ text: `"${s}" against "${p}"`, tone: 'note' }, 'Fill from the bottom-right: an empty pattern matches only the empty string.'],
+      outro: v => [{ text: v[0][0] === 'T' ? 'match' : 'no match', tone: v[0][0] === 'T' ? 'hit' : 'miss' }, 'O(|s| · |p|) cells, each O(1).'],
+    });
+  }
+
   return {
+    'dp-2d': dp2d,
     'dp-1d': dp1d,
     'dijkstra': dijkstraPattern,
     'graph-bfs': graphBfs,
