@@ -66,7 +66,8 @@ const VizEngine = (() => {
     const treeDepth = f.tree ? Math.max(0, ...f.tree.nodes.map(n => n.depth)) + 1 : 0;
     const h = 120 + rows * 46 + (treeDepth ? treeDepth * 52 + 10 : 0)
       + (f.grid ? gridLayout(f.grid, mainW - 28).height : 0)
-      + (f.graph ? graphHeight(f.graph) + 10 : 0);
+      + (f.graph ? graphHeight(f.graph) + 10 : 0)
+      + (f.timeline ? timelineHeight(f.timeline) + 10 : 0);
     cv.width = w * dpr;
     cv.height = h * dpr;
     cv.style.width = w + 'px';
@@ -79,6 +80,7 @@ const VizEngine = (() => {
 
     if (f.tree) y = drawTree(f.tree, 14, y, mainW - 28);
     if (f.graph) y = drawGraph(f.graph, 14, y, mainW - 28);
+    if (f.timeline) y = drawTimeline(f.timeline, 14, y, mainW - 28);
     if (f.grid) y = drawGrid(f.grid, 14, y, mainW - 28);
     y = drawRow(f.row, 14, y, mainW - 28, f.pointers, f.window);
     if (f.row2) y = drawRow(f.row2, 14, y + 10, mainW - 28, f.pointers2, null);
@@ -368,6 +370,85 @@ const VizEngine = (() => {
       }
     }
     return top + graphHeight(g);
+  }
+
+  /* Intervals on a number line: one bar per lane (lane defaults to the bar's index),
+     an axis with end labels, and optional vertical marks (queries, a sweep line). */
+  function timelineHeight(tl) {
+    const lanes = Math.max(1, ...(tl.bars || []).map((b, i) => (b.lane ?? i) + 1));
+    return (tl.caption ? 14 : 0) + 12 + lanes * 20 + 22;
+  }
+
+  function drawTimeline(tl, x, y, w) {
+    const top = y;
+    if (tl.caption) {
+      ctx.fillStyle = '#43506b';
+      ctx.font = MONO_SM;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(fit(tl.caption.toUpperCase(), w), x, y);
+      ctx.font = MONO_SM;
+      y += 14;
+    }
+    const lo = tl.lo, hi = tl.hi === tl.lo ? tl.lo + 1 : tl.hi;
+    const X = v => x + 10 + ((v - lo) / (hi - lo)) * (w - 20);
+    const bars = tl.bars || [];
+    const lanes = Math.max(1, ...bars.map((b, i) => (b.lane ?? i) + 1));
+    const laneTop = y + 12;
+    const axisY = laneTop + lanes * 20 + 4;
+
+    for (const m of (tl.marks || [])) {
+      const t = TONE[m.tone] || TONE.note;
+      ctx.strokeStyle = t.stroke;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(X(m.x), y + 2);
+      ctx.lineTo(X(m.x), axisY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = t.text;
+      ctx.font = MONO_SM;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      if (m.label != null) ctx.fillText(String(m.label), X(m.x), y - 1);
+    }
+    bars.forEach((b, i) => {
+      const lane = b.lane ?? i;
+      const t = TONE[b.state] || TONE.idle;
+      const bx = X(b.a), bw = Math.max(4, X(b.b) - X(b.a));
+      const by = laneTop + lane * 20;
+      ctx.fillStyle = t.fill;
+      ctx.strokeStyle = t.stroke;
+      ctx.lineWidth = b.state === 'active' ? 1.8 : 1;
+      rr(bx, by, bw, 14, 3);
+      ctx.fill();
+      ctx.stroke();
+      if (b.label != null) {
+        ctx.fillStyle = t.text;
+        ctx.font = MONO_SM;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        const label = String(b.label);
+        if (ctx.measureText(label).width + 8 < bw) ctx.fillText(label, bx + 4, by + 7.5);
+        else { ctx.textAlign = 'left'; ctx.fillText(label, bx + bw + 4, by + 7.5); }
+      }
+    });
+    ctx.strokeStyle = '#2c3b52';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x + 10, axisY);
+    ctx.lineTo(x + w - 10, axisY);
+    ctx.stroke();
+    ctx.fillStyle = '#43506b';
+    ctx.font = MONO_SM;
+    ctx.textBaseline = 'top';
+    const ticks = tl.ticks || [lo, hi];
+    for (const v of ticks) {
+      ctx.textAlign = 'center';
+      ctx.fillText(String(v), X(v), axisY + 4);
+    }
+    return top + timelineHeight(tl);
   }
 
   function drawSide(side, x, y, w, h) {

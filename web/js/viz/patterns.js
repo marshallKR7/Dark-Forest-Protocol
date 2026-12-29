@@ -3221,7 +3221,202 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ===================================================== intervals (Ch16)
+     Bars on a number line. Each mode sorts (or sweeps) and shows the one
+     comparison that decides every step. */
+
+  function intervalsPattern(input) {
+    switch (input.mode) {
+      case 'insert': return insertViz(input);
+      case 'merge': return mergeViz(input);
+      case 'erase': return eraseViz(input);
+      case 'rooms': return roomsViz(input);
+      case 'rooms2': return rooms2Viz(input);
+      case 'query': return queryViz(input);
+      default: return [];
+    }
+  }
+
+  const span = ivs => {
+    const lo = Math.min(...ivs.map(v => v[0])), hi = Math.max(...ivs.map(v => v[1]));
+    return { lo, hi: hi === lo ? lo + 1 : hi };
+  };
+  const ivLabel = ([a, b]) => `[${a},${b}]`;
+
+  function insertViz({ intervals, new: nw }) {
+    const { lo, hi } = span([...intervals, nw]);
+    let [a, b] = nw;
+    const state = intervals.map(() => 'idle');
+    const out = [];
+    const frames = [];
+    const snap = (banner, note, fin) => frames.push({
+      timeline: { caption: 'schedule (top) · new window (bottom)', lo, hi,
+                  bars: fin ? out.map(iv => ({ a: iv[0], b: iv[1], label: ivLabel(iv), state: 'hit' }))
+                            : [...intervals.map((iv, i) => ({ a: iv[0], b: iv[1], label: ivLabel(iv), state: state[i] })),
+                               { a, b, label: `new ${ivLabel([a, b])}`, state: 'active' }] },
+      banner, note,
+    });
+    snap({ text: `insert ${ivLabel(nw)}`, tone: 'note' }, 'Three runs: windows entirely before the new one, windows overlapping it, windows entirely after.');
+    let i = 0;
+    while (i < intervals.length && intervals[i][1] < a) {
+      state[i] = 'done'; out.push(intervals[i]);
+      snap({ text: `${ivLabel(intervals[i])} ends before ${a} — keep as is`, tone: 'idle' }, 'It ends before the new window starts: copy it.');
+      i++;
+    }
+    while (i < intervals.length && intervals[i][0] <= b) {
+      a = Math.min(a, intervals[i][0]); b = Math.max(b, intervals[i][1]);
+      state[i] = 'miss';
+      snap({ text: `${ivLabel(intervals[i])} overlaps → new window grows to ${ivLabel([a, b])}`, tone: 'active' },
+           'It starts no later than the new window ends (touching counts), so absorb it.');
+      i++;
+    }
+    out.push([a, b]);
+    while (i < intervals.length) {
+      state[i] = 'done'; out.push(intervals[i]);
+      snap({ text: `${ivLabel(intervals[i])} starts after ${b} — keep as is`, tone: 'idle' }, 'Everything from here on is untouched.');
+      i++;
+    }
+    snap({ text: `result: ${out.map(ivLabel).join(' ')}`, tone: 'hit' }, 'One pass, no sorting: the input was already sorted. O(n).', true);
+    return frames;
+  }
+
+  function mergeViz({ intervals }) {
+    const { lo, hi } = span(intervals);
+    const sorted = intervals.map(v => v.slice()).sort((x, y) => x[0] - y[0]);
+    const out = [];
+    const frames = [];
+    const snap = (cur, banner, note, list) => frames.push({
+      timeline: { caption: list === 'raw' ? 'raw predictions' : 'sorted by start (top) · merged (bottom)', lo, hi,
+                  bars: list === 'raw' ? intervals.map(v => ({ a: v[0], b: v[1], label: ivLabel(v), state: 'idle' }))
+                                       : [...sorted.map((v, i) => ({ a: v[0], b: v[1], label: ivLabel(v), state: i === cur ? 'active' : i < cur ? 'done' : 'idle' })),
+                                          ...out.map((v, k) => ({ a: v[0], b: v[1], label: ivLabel(v), state: 'hit', lane: sorted.length + k }))] },
+      banner, note,
+    });
+    snap(-1, { text: `${intervals.length} windows, unsorted`, tone: 'note' }, 'Overlapping windows can be anywhere in the list. Sort by start first.', 'raw');
+    snap(-1, { text: 'sorted by start', tone: 'note' }, 'Now any window that overlaps the current merged block comes right after it.');
+    sorted.forEach((v, i) => {
+      if (out.length && v[0] <= out[out.length - 1][1]) {
+        out[out.length - 1][1] = Math.max(out[out.length - 1][1], v[1]);
+        snap(i, { text: `${ivLabel(v)} overlaps → block ${ivLabel(out[out.length - 1])}`, tone: 'active' }, 'It starts before the current block ends: extend the block.');
+      } else {
+        out.push(v.slice());
+        snap(i, { text: `${ivLabel(v)} starts a new block`, tone: 'inwin' }, 'It starts after the current block ends — no later window can bridge the gap.');
+      }
+    });
+    snap(sorted.length, { text: `${out.length} merged windows`, tone: 'hit' }, 'O(n log n) for the sort, O(n) for the sweep.');
+    return frames;
+  }
+
+  function eraseViz({ intervals }) {
+    const { lo, hi } = span(intervals);
+    const sorted = intervals.map(v => v.slice()).sort((x, y) => x[1] - y[1]);
+    const state = sorted.map(() => 'idle');
+    let end = -Infinity, removed = 0;
+    const frames = [];
+    const snap = (banner, note) => frames.push({
+      timeline: { caption: 'requests sorted by END time', lo, hi,
+                  bars: sorted.map((v, i) => ({ a: v[0], b: v[1], label: ivLabel(v), state: state[i] })),
+                  marks: end > -Infinity ? [{ x: end, label: 'last kept ends', tone: 'hit' }] : [] },
+      side: { title: 'cancelled', entries: [{ k: 'cancelled', v: removed, tone: removed ? 'miss' : 'idle' }] },
+      banner, note,
+    });
+    snap({ text: 'keep whatever ends earliest', tone: 'note' }, 'The request that ends first leaves the most room for the rest — so take it, then repeat.');
+    sorted.forEach((v, i) => {
+      if (v[0] >= end) {
+        state[i] = 'hit'; end = v[1];
+        snap({ text: `keep ${ivLabel(v)}`, tone: 'hit' }, 'It starts at or after the last kept request ends.');
+      } else {
+        state[i] = 'miss'; removed++;
+        snap({ text: `cancel ${ivLabel(v)} — overlaps the last kept`, tone: 'miss' }, 'It ends no earlier than the one we kept, so keeping the earlier-ending one can only be better.');
+      }
+    });
+    snap({ text: `cancel ${removed}`, tone: 'hit' }, 'Sort by end, one sweep: O(n log n).');
+    return frames;
+  }
+
+  function roomsViz({ intervals }) {
+    const { lo, hi } = span(intervals);
+    const sorted = intervals.map(v => v.slice()).sort((x, y) => x[0] - y[0]);
+    const frames = [];
+    const snap = (cur, bad, banner, note) => frames.push({
+      timeline: { caption: 'bookings sorted by start', lo, hi,
+                  bars: sorted.map((v, i) => ({ a: v[0], b: v[1], label: ivLabel(v), state: bad && (i === cur || i === cur - 1) ? 'miss' : i === cur ? 'active' : i < cur ? 'done' : 'idle' })) },
+      banner, note,
+    });
+    snap(-1, false, { text: 'sort by start', tone: 'note' }, 'After sorting, a booking can only clash with the one right before it.');
+    for (let i = 1; i < sorted.length; i++) {
+      if (sorted[i][0] < sorted[i - 1][1]) {
+        snap(i, true, { text: `${ivLabel(sorted[i])} starts before ${ivLabel(sorted[i - 1])} ends → false`, tone: 'miss' }, 'One dish cannot serve both.');
+        return frames;
+      }
+      snap(i, false, { text: `${ivLabel(sorted[i])} starts after the previous ends`, tone: 'idle' }, 'Equal is fine: one ends as the next begins.');
+    }
+    snap(sorted.length, false, { text: 'no clashes → true', tone: 'hit' }, 'O(n log n).');
+    return frames;
+  }
+
+  function rooms2Viz({ intervals }) {
+    const { lo, hi } = span(intervals);
+    const sorted = intervals.map(v => v.slice()).sort((x, y) => x[0] - y[0]);
+    const roomEnd = [];          // end time per room
+    const lane = sorted.map(() => -1);
+    const frames = [];
+    const snap = (cur, banner, note) => frames.push({
+      timeline: { caption: 'one lane per dish', lo, hi,
+                  bars: sorted.map((v, i) => (lane[i] >= 0 ? { a: v[0], b: v[1], label: ivLabel(v), state: i === cur ? 'active' : 'hit', lane: lane[i] } : null)).filter(Boolean),
+                  marks: cur >= 0 && cur < sorted.length ? [{ x: sorted[cur][0], label: `t=${sorted[cur][0]}`, tone: 'active' }] : [] },
+      side: { title: `dishes · ${roomEnd.length}`, entries: roomEnd.map((e, k) => ({ k: `dish ${k + 1}`, v: `free at ${e}`, tone: 'idle' })) },
+      banner, note,
+    });
+    snap(-1, { text: 'process bookings by start time', tone: 'note' }, 'Reuse the dish that frees up soonest, if it is free in time; otherwise build a new one. A min-heap of end times finds that dish.');
+    sorted.forEach((v, i) => {
+      let k = -1, soonest = Infinity;
+      roomEnd.forEach((e, j) => { if (e < soonest) { soonest = e; k = j; } });
+      if (k >= 0 && soonest <= v[0]) {
+        roomEnd[k] = v[1]; lane[i] = k;
+        snap(i, { text: `${ivLabel(v)} reuses dish ${k + 1} (free at ${soonest})`, tone: 'hit' }, 'The soonest-free dish is free by the time this booking starts.');
+      } else {
+        roomEnd.push(v[1]); lane[i] = roomEnd.length - 1;
+        snap(i, { text: `${ivLabel(v)} needs a new dish → ${roomEnd.length}`, tone: 'active' }, k < 0 ? 'No dishes yet.' : `Even the soonest-free dish is busy until ${soonest}.`);
+      }
+    });
+    snap(sorted.length, { text: `${roomEnd.length} dishes`, tone: 'hit' }, 'Sort plus a heap: O(n log n).');
+    return frames;
+  }
+
+  function queryViz({ intervals, queries }) {
+    const { lo, hi } = span([...intervals, ...queries.map(q => [q, q])]);
+    const ivs = intervals.map(v => v.slice()).sort((x, y) => x[0] - y[0]);
+    const order = queries.map((q, j) => j).sort((x, y) => queries[x] - queries[y]);
+    const ans = queries.map(() => null);
+    let heap = [], i = 0;
+    const gone = new Set(), inHeap = new Set();
+    const frames = [];
+    const snap = (q, best, banner, note) => frames.push({
+      timeline: { caption: 'windows sorted by start · dashed line = current query', lo, hi,
+                  bars: ivs.map((v, k) => ({ a: v[0], b: v[1], label: `${ivLabel(v)} w${v[1] - v[0] + 1}`,
+                    state: k === best ? 'hit' : gone.has(k) ? 'done' : inHeap.has(k) ? 'inwin' : 'idle' })),
+                  marks: q != null ? [{ x: q, label: `q=${q}`, tone: 'active' }] : [] },
+      side: { title: 'heap (width, ends)', entries: heap.slice().sort((x, y) => x[0] - y[0]).map(([w, e]) => ({ k: `(${w}, ${e})`, tone: 'idle' })) },
+      row: row(queries.map((qq, j) => cell(ans[j] == null ? '?' : ans[j], ans[j] == null ? 'idle' : ans[j] < 0 ? 'miss' : 'hit')), 'answers in original query order'),
+      banner, note,
+    });
+    snap(null, -1, { text: 'answer queries smallest first', tone: 'note' }, 'Sort windows by start and queries by value, then sweep left to right with a min-heap of started windows keyed by width.');
+    for (const j of order) {
+      const q = queries[j];
+      while (i < ivs.length && ivs[i][0] <= q) { heap.push([ivs[i][1] - ivs[i][0] + 1, ivs[i][1], i]); inHeap.add(i); i++; }
+      heap.sort((x, y) => x[0] - y[0]);
+      while (heap.length && heap[0][1] < q) { gone.add(heap[0][2]); inHeap.delete(heap[0][2]); heap.shift(); }
+      ans[j] = heap.length ? heap[0][0] : -1;
+      snap(q, heap.length ? heap[0][2] : -1, heap.length ? { text: `q=${q}: narrowest open window has width ${heap[0][0]}`, tone: 'hit' } : { text: `q=${q}: no window contains it → -1`, tone: 'miss' },
+           'Windows that started are pushed; windows that ended before q are popped from the top — they can never contain a later query either.');
+    }
+    snap(null, -1, { text: `answers: [${ans.join(', ')}]`, tone: 'hit' }, 'Each window is pushed and popped at most once: O((n + q) log n).');
+    return frames;
+  }
+
   return {
+    'intervals': intervalsPattern,
     'greedy': greedyPattern,
     'dp-2d': dp2d,
     'dp-1d': dp1d,
