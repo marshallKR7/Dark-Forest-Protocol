@@ -3415,7 +3415,224 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ==================================================== math & geometry (Ch17) */
+
+  function geometryPattern(input) {
+    switch (input.mode) {
+      case 'rotate': return rotateViz(input);
+      case 'spiral': return spiralViz(input);
+      case 'zeroes': return zeroesViz(input);
+      case 'happy': return happyViz(input);
+      case 'plusone': return plusOneViz(input);
+      case 'pow': return powViz(input);
+      case 'multiply': return multiplyViz(input);
+      case 'squares': return squaresViz(input);
+      default: return [];
+    }
+  }
+
+  function rotateViz({ matrix }) {
+    const n = matrix.length;
+    const m = matrix.map(r => r.slice());
+    const frames = [];
+    const snap = (hot, banner, note) => frames.push({
+      grid: { caption: 'image buffer (rotated in place)', cells: m.map((r, i) => r.map((v, j) => cell(v, hot.some(([a, b]) => a === i && b === j) ? 'active' : 'idle'))) },
+      banner, note,
+    });
+    snap([], { text: 'clockwise = transpose, then reverse each row', tone: 'note' }, 'Both steps only swap pairs of cells, so no second matrix is needed.');
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      [m[i][j], m[j][i]] = [m[j][i], m[i][j]];
+      snap([[i, j], [j, i]], { text: `transpose: swap (${i},${j}) ↔ (${j},${i})`, tone: 'active' }, 'Mirror across the main diagonal.');
+    }
+    snap([], { text: 'transposed', tone: 'inwin' }, 'Rows have become columns. Now reverse each row.');
+    for (let i = 0; i < n; i++) {
+      m[i].reverse();
+      snap(m[i].map((_, j) => [i, j]), { text: `reverse row ${i}`, tone: 'active' }, 'Reversing rows (not columns) makes the turn clockwise.');
+    }
+    snap([], { text: 'rotated 90° clockwise', tone: 'hit' }, 'O(n²) time, O(1) extra space.');
+    return frames;
+  }
+
+  function spiralViz({ matrix }) {
+    const R = matrix.length, C = matrix[0].length;
+    const order = [];
+    let top = 0, bot = R - 1, left = 0, right = C - 1;
+    while (top <= bot && left <= right) {
+      for (let c = left; c <= right; c++) order.push([top, c]);
+      for (let r = top + 1; r <= bot; r++) order.push([r, right]);
+      if (top < bot) for (let c = right - 1; c >= left; c--) order.push([bot, c]);
+      if (left < right) for (let r = bot - 1; r > top; r--) order.push([r, left]);
+      top++; bot--; left++; right--;
+    }
+    const frames = [];
+    order.forEach((_, k) => {
+      const done = new Set(order.slice(0, k + 1).map(([r, c]) => r * C + c));
+      const [r, c] = order[k];
+      frames.push({
+        grid: { caption: 'readings', cells: matrix.map((rw, i) => rw.map((v, j) => cell(v, i === r && j === c ? 'active' : done.has(i * C + j) ? 'inwin' : 'idle'))) },
+        row: row(order.slice(0, k + 1).map(([i, j]) => cell(matrix[i][j], 'hit')), 'collected'),
+        banner: { text: `step ${k + 1}: (${r},${c})`, tone: 'active' },
+        note: 'Top row → right column → bottom row (only if it is a different row) → left column (only if a different column), then shrink all four boundaries.',
+      });
+    });
+    frames.push({ ...frames[frames.length - 1], banner: { text: `${order.length} readings, each once`, tone: 'hit' }, note: 'O(m · n).' });
+    return frames;
+  }
+
+  function zeroesViz({ matrix }) {
+    const R = matrix.length, C = matrix[0].length;
+    const m = matrix.map(r => r.slice());
+    const rows = new Set(), cols = new Set();
+    const frames = [];
+    const snap = (banner, note, phase) => frames.push({
+      grid: { caption: 'detector grid', cells: m.map((r, i) => r.map((v, j) => cell(v,
+        phase === 'mark' && matrix[i][j] === 0 ? 'miss' : phase === 'mark' && (rows.has(i) || cols.has(j)) ? 'note'
+        : v === 0 ? 'done' : 'idle'))) },
+      side: { title: 'marked', entries: [{ k: 'rows', v: [...rows].sort().join(',') || '—', tone: 'note' }, { k: 'cols', v: [...cols].sort().join(',') || '—', tone: 'note' }] },
+      banner, note,
+    });
+    snap({ text: 'pass 1: record, do not zero yet', tone: 'note' }, 'Zeroing during the scan would make the new zeros look like original ones.', 'mark');
+    for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) if (matrix[i][j] === 0) {
+      rows.add(i); cols.add(j);
+      snap({ text: `zero at (${i},${j}) → mark row ${i}, column ${j}`, tone: 'miss' }, 'Only the marks change in this pass.', 'mark');
+    }
+    for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) if (rows.has(i) || cols.has(j)) m[i][j] = 0;
+    snap({ text: 'pass 2: zero every marked row and column', tone: 'hit' },
+         'O(m · n) time. For O(1) space, keep these marks in the first row and first column themselves.', 'done');
+    return frames;
+  }
+
+  function happyViz({ n }) {
+    const next = v => String(v).split('').reduce((s, d) => s + d * d, 0);
+    const seq = [n];
+    const seen = new Set([n]);
+    const frames = [];
+    const snap = (banner, note, tone) => frames.push({
+      row: row(seq.map((v, i) => cell(v, i === seq.length - 1 ? tone : 'done')), 'sum of squared digits, repeated'),
+      side: { title: 'seen', entries: [...seen].map(k => ({ k, tone: 'idle' })) },
+      banner, note,
+    });
+    snap({ text: `start at ${n}`, tone: 'note' }, 'Keep going until 1 appears or a value repeats — do not stop at a single digit.', 'active');
+    let v = n;
+    while (v !== 1 && seq.length < 30) {
+      const w = next(v);
+      const digits = String(v).split('').map(d => `${d}²`).join(' + ');
+      if (seen.has(w)) {
+        seq.push(w);
+        snap({ text: `${w} seen before → cycle, not happy`, tone: 'miss' }, 'The sequence will repeat forever without reaching 1.', 'miss');
+        return frames;
+      }
+      seq.push(w); seen.add(w); v = w;
+      snap({ text: `${digits} = ${w}`, tone: w === 1 ? 'hit' : 'active' },
+           w < 10 && w !== 1 ? `A single digit that is not 1 — keep going anyway: ${w} is not the end.` : 'A new value: remember it.', w === 1 ? 'hit' : 'active');
+    }
+    snap({ text: `reached 1 → happy`, tone: 'hit' }, 'Each step shrinks large numbers fast, so the sequence is short. Floyd\'s two pointers avoid the set entirely.', 'hit');
+    return frames;
+  }
+
+  function plusOneViz({ digits }) {
+    const d = digits.slice();
+    const frames = [];
+    const snap = (i, banner, note) => frames.push({
+      row: row(d.map((v, k) => cell(v, k === i ? 'active' : k > i ? 'inwin' : 'idle')), 'digits'),
+      pointers: i >= 0 && i < d.length ? [{ i, label: 'i' }] : [],
+      banner, note,
+    });
+    snap(d.length, { text: 'add one at the last digit', tone: 'note' }, 'No conversion to a number: a 100-digit counter does not fit in a long.');
+    for (let i = d.length - 1; i >= 0; i--) {
+      if (d[i] < 9) {
+        d[i]++;
+        snap(i, { text: `digit ${i} becomes ${d[i]} — no carry, done`, tone: 'hit' }, 'Everything to the left is unchanged.');
+        return frames;
+      }
+      d[i] = 0;
+      snap(i, { text: `9 + 1 = 10 → write 0, carry left`, tone: 'active' }, 'The carry moves one digit to the left.');
+    }
+    d.unshift(1);
+    snap(0, { text: 'every digit was 9 → prepend 1', tone: 'hit' }, 'The number grew a digit. O(n).');
+    return frames;
+  }
+
+  function powViz({ x, n }) {
+    const bits = n.toString(2).split('').reverse();
+    let base = x, result = 1, e = n;
+    const frames = [];
+    const snap = (k, banner, note) => frames.push({
+      row: row(bits.map((b, i) => cell(b, i === k ? (b === '1' ? 'hit' : 'active') : i < k ? 'done' : 'idle')), `bits of ${n} (lowest first)`),
+      side: { title: 'state', entries: [{ k: 'x^(2^k)', v: base, tone: 'inwin' }, { k: 'result', v: result, tone: 'hit' }, { k: 'remaining', v: e, tone: 'idle' }] },
+      banner, note,
+    });
+    snap(-1, { text: `${x}^${n} by repeated squaring`, tone: 'note' }, `Write ${n} in binary. Each bit is one squaring; only the 1-bits multiply into the result.`);
+    for (let k = 0; e > 0; k++) {
+      if (e & 1) result *= base;
+      snap(k, (e & 1) ? { text: `bit ${k} is 1: result × ${base} = ${result}`, tone: 'hit' } : { text: `bit ${k} is 0: skip`, tone: 'idle' },
+           `Then square the base: ${base} → ${base * base}.`);
+      base *= base; e = Math.floor(e / 2);
+    }
+    snap(bits.length, { text: `${x}^${n} = ${result}`, tone: 'hit' }, `${bits.length} squarings instead of ${n} multiplications: O(log n). For negative n, use 1/x and |n| (in a long).`);
+    return frames;
+  }
+
+  function multiplyViz({ a, b }) {
+    const res = new Array(a.length + b.length).fill(0);
+    const frames = [];
+    const snap = (hot, banner, note) => frames.push({
+      row: row([...a].map((c, i) => cell(c, hot && hot[0] === i ? 'active' : 'idle')), 'num1'),
+      row2: row(res.map((v, k) => cell(v, hot && (k === hot[0] + hot[1] + 1) ? 'active' : hot && k === hot[0] + hot[1] ? 'inwin' : 'idle')), 'result positions (num2 digit j pairs with num1 digit i at i + j + 1)'),
+      side: { title: 'num2', entries: [...b].map((c, j) => ({ k: `[${j}] ${c}`, tone: hot && hot[1] === j ? 'hit' : 'idle' })) },
+      banner, note,
+    });
+    snap(null, { text: `${a} × ${b}`, tone: 'note' }, `The product has at most ${a.length} + ${b.length} digits. Digit i of num1 times digit j of num2 lands at position i + j + 1, carry at i + j.`);
+    for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) {
+      const p = (+a[i]) * (+b[j]) + res[i + j + 1];
+      res[i + j + 1] = p % 10;
+      res[i + j] += Math.floor(p / 10);
+      snap([i, j], { text: `${a[i]} × ${b[j]} (+ what was there) = ${p} → write ${p % 10}, carry ${Math.floor(p / 10)}`, tone: 'active' }, 'Grade-school multiplication, accumulated in one array.');
+    }
+    const s = res.join('').replace(/^0+/, '') || '0';
+    snap(null, { text: `product: ${s}`, tone: 'hit' }, 'Strip leading zeros — and if nothing is left, the answer is "0". O(len1 · len2).');
+    return frames;
+  }
+
+  function squaresViz({ points, query }) {
+    const all = [...points, query];
+    const maxX = Math.max(...all.map(p => p[0])) + 1, maxY = Math.max(...all.map(p => p[1])) + 1;
+    const cnt = new Map();
+    points.forEach(([x, y]) => cnt.set(`${x},${y}`, (cnt.get(`${x},${y}`) || 0) + 1));
+    const [qx, qy] = query;
+    const frames = [];
+    let total = 0;
+    const snap = (hot, banner, note) => frames.push({
+      grid: { caption: `survey grid (y up) · query at (${qx},${qy})`,
+              cells: Array.from({ length: maxY }, (_, ry) => {
+                const y = maxY - 1 - ry;
+                return Array.from({ length: maxX }, (_, x) => {
+                  const k = `${x},${y}`, c = cnt.get(k) || 0;
+                  const isQ = x === qx && y === qy;
+                  const h = hot.find(p => p[0] === x && p[1] === y);
+                  return cell(isQ ? 'Q' : c ? (c > 1 ? `×${c}` : '●') : '', h ? h[2] : isQ ? 'note' : c ? 'inwin' : 'idle');
+                });
+              }) },
+      side: { title: 'squares found', entries: [{ k: 'total', v: total, tone: 'hit' }] },
+      banner, note,
+    });
+    snap([], { text: 'try every stored point as the diagonal', tone: 'note' }, 'A diagonal corner fixes the whole square; the other two corners are then known exactly.');
+    for (const [key, c] of cnt) {
+      const [px, py] = key.split(',').map(Number);
+      if (Math.abs(px - qx) !== Math.abs(py - qy) || px === qx) continue;
+      const a = cnt.get(`${px},${qy}`) || 0, b = cnt.get(`${qx},${py}`) || 0;
+      total += c * a * b;
+      snap([[px, py, 'active'], [px, qy, a ? 'hit' : 'miss'], [qx, py, b ? 'hit' : 'miss']],
+           a && b ? { text: `diagonal (${px},${py}): ${c} × ${a} × ${b} = ${c * a * b} square${c * a * b === 1 ? '' : 's'}`, tone: 'hit' }
+                  : { text: `diagonal (${px},${py}): a corner is missing`, tone: 'miss' },
+           'Multiply the copies at the three corners — duplicates are different points.');
+    }
+    snap([], { text: `count = ${total}`, tone: 'hit' }, 'One pass over the distinct points: O(n) per count, O(1) per add.');
+    return frames;
+  }
+
   return {
+    'geometry': geometryPattern,
     'intervals': intervalsPattern,
     'greedy': greedyPattern,
     'dp-2d': dp2d,

@@ -36,13 +36,13 @@ with CodeMirror vendored in. The launcher builds the small Java harness on first
 | | |
 |---|---|
 | Chapters | 18, following NeetCode's own topic order |
-| Problems | 150 records, **135 fully authored and playable** (Chapters 1–16) |
-| Test cases | 1663 across the authored problems, including stress cases |
+| Problems | 150 records, **143 fully authored and playable** (Chapters 1–17) |
+| Test cases | 1787 across the authored problems, including stress cases |
 | Languages | Java 17 (default) and Python 3.13 |
 | Dependencies | **none** — Python stdlib + vendored CodeMirror |
 | Network | never needed after setup |
 
-Chapters 17–18 are visible on the map with their story hooks. Their problems are
+Chapter 18 is visible on the map with its story hook. Its problems are
 marked *awaiting transmission* and link out to NeetCode, and they deliberately do
 **not** block progress — clearing the last authored chapter opens what follows regardless.
 
@@ -87,7 +87,9 @@ their centres, LIS patience tails, reachable subset sums), and 2-D dynamic progr
 balloons and regex matching), and greedy sweeps (Kadane's running sum, jump frontiers,
 the gas-station reset, forced groups, the open-count range for '*'), and intervals on a
 timeline (insert, merge, keep-earliest-end, one lane per meeting room, the query sweep
-with its min-heap). Free once you've solved the problem.
+with its min-heap), and math & geometry (in-place rotation, the spiral walk, two-pass
+zeroing, repeated squaring, grade-school multiplication, squares from a diagonal). Free
+once you've solved the problem.
 
 **Earned tracks** — clearing a mission unlocks one curated track, chosen for that
 story beat. Buttons open it in the Spotify desktop app (`spotify:` URI) or on the
