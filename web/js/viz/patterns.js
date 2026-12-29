@@ -2310,7 +2310,354 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ======================================================= 1-D DP (Ch13)
+     Each mode fills its table left to right and shows which earlier cells the
+     current cell was built from. */
+
+  function dp1d(input) {
+    switch (input.mode) {
+      case 'stairs': return stairsViz(input);
+      case 'mincost': return minCostViz(input);
+      case 'rob': return robViz(input.nums, null);
+      case 'rob2': return rob2Viz(input);
+      case 'palindrome': return palViz(input);
+      case 'decode': return decodeViz(input);
+      case 'coins': return coinsViz(input);
+      case 'product': return productViz(input);
+      case 'wordbreak': return wordBreakViz(input);
+      case 'lis': return lisViz(input);
+      case 'partition': return partitionViz(input);
+      default: return [];
+    }
+  }
+
+  function stairsViz({ n }) {
+    const ways = [1, 1];
+    const frames = [];
+    const snap = (i, banner, note) => frames.push({
+      row: row(Array.from({ length: n + 1 }, (_, k) => cell(k < ways.length ? ways[k] : '', k === i ? 'active'
+        : i >= 2 && (k === i - 1 || k === i - 2) ? 'inwin' : k < ways.length ? 'done' : 'idle')), 'ways[i] · ways to stand on step i'),
+      pointers: i >= 2 ? [{ i: i - 2, label: 'i-2', tone: 'cyan' }, { i: i - 1, label: 'i-1', tone: 'cyan' }, { i, label: 'i' }] : [],
+      banner, note,
+    });
+    snap(-1, { text: 'ways[0] = 1, ways[1] = 1', tone: 'note' },
+         'One way to stand on the ground (do nothing) and one way to reach step 1. Every later step is reached '
+         + 'by a final 1-step or a final 2-step.');
+    for (let i = 2; i <= n; i++) {
+      ways.push(ways[i - 1] + ways[i - 2]);
+      snap(i, { text: `ways[${i}] = ${ways[i - 1]} + ${ways[i - 2]} = ${ways[i]}`, tone: 'active' },
+           `Routes to step ${i} end with a 1-step from step ${i - 1} (${ways[i - 1]} of them) or a 2-step from step ${i - 2} (${ways[i - 2]}). The groups never overlap, so add them.`);
+    }
+    snap(n, { text: `${ways[n]} ways to climb ${n} steps`, tone: 'hit' },
+         'Each value is computed once from two neighbours: O(n) time. Only the last two are ever needed, so O(1) space.');
+    return frames;
+  }
+
+  function minCostViz({ cost }) {
+    const n = cost.length;
+    const dp = [0, 0];
+    const from = [-1, -1];
+    const frames = [];
+    const snap = (i, banner, note, path) => frames.push({
+      row: row(cost.map((c, k) => cell(c, path ? (path.has(k) ? 'hit' : 'idle') : i >= 2 && (k === i - 1 || k === i - 2) ? 'inwin' : 'idle')), 'cost[i]'),
+      row2: row(Array.from({ length: n + 1 }, (_, k) => cell(k < dp.length ? dp[k] : '', k === i ? 'active'
+        : k < dp.length ? 'done' : 'idle')), 'dp[i] · cheapest way to stand on i (i = n is the top)'),
+      pointers2: i >= 0 ? [{ i, label: i === n ? 'top' : 'i' }] : [],
+      banner, note,
+    });
+    snap(-1, { text: 'dp[0] = dp[1] = 0 — start on either for free', tone: 'note' },
+         'You pay a step\'s cost when you leave it. The top is one past the last step.');
+    for (let i = 2; i <= n; i++) {
+      const a = dp[i - 1] + cost[i - 1], b = dp[i - 2] + cost[i - 2];
+      dp.push(Math.min(a, b));
+      from.push(a <= b ? i - 1 : i - 2);
+      snap(i, { text: `dp[${i}] = min(${dp[i - 1]} + ${cost[i - 1]}, ${dp[i - 2]} + ${cost[i - 2]}) = ${dp[i]}`, tone: 'active' },
+           `Either leave step ${i - 1} (1 step) or step ${i - 2} (2 steps), paying that step's cost.`);
+    }
+    const path = new Set();
+    for (let k = from[n]; k >= 0; k = from[k]) path.add(k);
+    snap(n, { text: `cheapest climb: ${dp[n]}`, tone: 'hit' },
+         'Green: the steps actually paid for. Note the answer is dp[n], the top — not dp[n - 1], the last step.', path);
+    return frames;
+  }
+
+  function robViz(nums, caption) {
+    const n = nums.length;
+    const best = [];
+    const frames = [];
+    const snap = (i, banner, note, taken) => frames.push({
+      row: row(nums.map((v, k) => cell(v, taken && taken.has(k) ? 'hit' : k === i ? 'active' : k === i - 2 ? 'inwin' : 'idle')), caption || 'nums · money per house'),
+      row2: row(nums.map((_, k) => cell(k < best.length ? best[k] : '', k === i ? 'active' : (k === i - 1 || k === i - 2) && k >= 0 ? 'inwin' : k < best.length ? 'done' : 'idle')), 'best[i] · best total using houses 0..i'),
+      pointers: i >= 0 && i < n ? [{ i, label: 'i' }] : [],
+      banner, note,
+    });
+    snap(-1, { text: 'rob it, or skip it', tone: 'note' },
+         'At each house: skip it and keep best[i - 1], or rob it and add it to best[i - 2] (the house before it is off-limits).');
+    for (let i = 0; i < n; i++) {
+      const skip = i >= 1 ? best[i - 1] : 0, take = (i >= 2 ? best[i - 2] : 0) + nums[i];
+      best.push(Math.max(skip, take));
+      snap(i, { text: `best[${i}] = max(skip ${skip}, rob ${take}) = ${best[i]}`, tone: take > skip ? 'hit' : 'idle' },
+           take > skip ? `Robbing house ${i} wins: ${i >= 2 ? `best[${i - 2}]` : '0'} + ${nums[i]} = ${take}.`
+                       : `Skipping house ${i} is at least as good: best[${i - 1}] = ${skip}.`);
+    }
+    const taken = new Set();
+    for (let i = n - 1; i >= 0;) {
+      if (i === 0 || best[i] !== best[i - 1]) { taken.add(i); i -= 2; } else i--;
+    }
+    snap(n, { text: `best total: ${best[n - 1]}`, tone: 'hit' },
+         'Green: the houses robbed (traced back through the table). Each value used only the two before it: O(n) time, O(1) space.', taken);
+    return frames;
+  }
+
+  function rob2Viz({ nums }) {
+    const n = nums.length;
+    const run = (lo, hi) => { let a = 0, b = 0; for (let i = lo; i <= hi; i++) [a, b] = [b, Math.max(b, a + nums[i])]; return b; };
+    const frames = [];
+    const pass = (lo, hi, label, tone) => {
+      let a = 0, b = 0;
+      for (let i = lo; i <= hi; i++) {
+        [a, b] = [b, Math.max(b, a + nums[i])];
+        frames.push({
+          row: row(nums.map((v, k) => cell(v, k < lo || k > hi ? 'done' : k === i ? 'active' : k < i ? tone : 'idle')), `ring · ${label}`),
+          pointers: [{ i, label: 'i' }],
+          side: { title: label, entries: [{ k: 'best two back', v: a }, { k: 'best so far', v: b, tone: 'hit' }] },
+          banner: { text: `${label}: best so far ${b}`, tone: 'active' },
+          note: `Same rule as a straight street. House ${lo === 0 ? n - 1 : 0} is out of this pass, so the ring's first and last houses can never both be robbed.`,
+        });
+      }
+    };
+    frames.push({
+      row: row(nums.map(v => cell(v, 'idle')), 'ring · first and last houses are neighbours'),
+      banner: { text: 'split the ring into two streets', tone: 'note' },
+      note: 'A ring forbids robbing both house 0 and house n - 1. So solve two straight streets: without the last house, and without the first.',
+    });
+    pass(0, n - 2, 'without the last house', 'inwin');
+    pass(1, n - 1, 'without the first house', 'note');
+    const a = run(0, n - 2), b = run(1, n - 1);
+    frames.push({
+      row: row(nums.map(v => cell(v, 'idle')), 'ring'),
+      side: { title: 'answers', entries: [{ k: 'skip last', v: a, tone: a >= b ? 'hit' : 'idle' }, { k: 'skip first', v: b, tone: b > a ? 'hit' : 'idle' }] },
+      banner: { text: `answer: max(${a}, ${b}) = ${Math.max(a, b)}`, tone: 'hit' },
+      note: 'Two linear passes: O(n). With a single house both streets are empty — that case must return the house itself.',
+    });
+    return frames;
+  }
+
+  function palViz({ s, want }) {
+    const n = s.length;
+    const found = [];
+    let best = [0, 0];
+    const frames = [];
+    const snap = (lo, hi, state, banner, note) => frames.push({
+      // On a mismatch only the two end letters are wrong; the inside is still a palindrome.
+      row: row(s.split('').map((ch, k) => cell(ch, k >= lo && k <= hi ? (state === 'miss' && k !== lo && k !== hi ? 'inwin' : state)
+        : k >= best[0] && k <= best[1] && want === 'longest' ? 'hit' : 'idle')), 's'),
+      window: lo <= hi ? { lo, hi } : null,
+      side: want === 'longest' ? { title: 'longest so far', entries: [{ k: `"${s.slice(best[0], best[1] + 1)}"`, tone: 'hit' }] }
+                               : { title: `palindromes · ${found.length}`, entries: found.slice(-12).map(k => ({ k: `"${k}"`, tone: 'idle' })) },
+      banner, note,
+    });
+    snap(1, 0, 'idle', { text: `${2 * n - 1} centres: ${n} letters + ${n - 1} gaps`, tone: 'note' },
+         'Every palindrome has a centre — a letter (odd length) or the gap between two letters (even length). Expand from each one while the ends match.');
+    for (let c = 0; c < 2 * n - 1 && frames.length < 70; c++) {
+      let lo = Math.floor(c / 2), hi = Math.floor((c + 1) / 2);
+      const kind = lo === hi ? `letter ${lo}` : `gap ${lo}|${hi}`;
+      while (lo >= 0 && hi < n && s[lo] === s[hi]) {
+        found.push(s.slice(lo, hi + 1));
+        if (hi - lo > best[1] - best[0]) best = [lo, hi];
+        snap(lo, hi, 'inwin', { text: `centre ${kind}: "${s.slice(lo, hi + 1)}" is a palindrome`, tone: 'hit' },
+             want === 'longest' ? 'The ends match, so the palindrome grows by one on each side.'
+                                : 'Each successful expansion is one more palindromic substring.');
+        lo--; hi++;
+      }
+      if (lo >= 0 && hi < n) {
+        snap(lo, hi, 'miss', { text: `centre ${kind}: '${s[lo]}' ≠ '${s[hi]}' — stop`, tone: 'miss' },
+             'A mismatch at the ends means no longer palindrome can share this centre.');
+      }
+    }
+    snap(1, 0, 'idle', want === 'longest' ? { text: `longest: "${s.slice(best[0], best[1] + 1)}"`, tone: 'hit' }
+                                          : { text: `${found.length} palindromic substrings`, tone: 'hit' },
+         '2n - 1 centres, each expanding at most n/2 times: O(n²) time and O(1) space.');
+    return frames;
+  }
+
+  function decodeViz({ s }) {
+    const n = s.length;
+    const dp = [1];
+    const frames = [];
+    const snap = (i, win, banner, note) => frames.push({
+      row: row(s.split('').map((ch, k) => cell(ch, win && k >= win.lo && k <= win.hi ? 'active' : k < i ? 'done' : 'idle')), 's'),
+      window: win,
+      row2: row(Array.from({ length: n + 1 }, (_, k) => cell(k < dp.length ? dp[k] : '', k === i ? 'active' : k < dp.length ? 'done' : 'idle')), 'ways[i] · decodings of the first i digits'),
+      banner, note,
+    });
+    snap(0, null, { text: 'ways[0] = 1 — the empty prefix', tone: 'note' },
+         'The last letter of a decoding uses either the last digit alone or the last two digits together.');
+    for (let i = 1; i <= n; i++) {
+      const one = s[i - 1] !== '0' ? dp[i - 1] : 0;
+      const pair = i >= 2 ? s.slice(i - 2, i) : '';
+      const pairOk = i >= 2 && (pair[0] === '1' || (pair[0] === '2' && pair[1] <= '6'));
+      const two = pairOk ? dp[i - 2] : 0;
+      dp.push(one + two);
+      snap(i, { lo: Math.max(0, i - 2), hi: i - 1 }, { text: `ways[${i}] = ${one} + ${two} = ${dp[i]}`, tone: dp[i] ? 'active' : 'miss' },
+           `"${s[i - 1]}" alone ${s[i - 1] === '0' ? 'is not a letter (no code for 0)' : `is a letter, adding ways[${i - 1}]`}`
+           + (i >= 2 ? `; "${pair}" ${pairOk ? `is a letter, adding ways[${i - 2}]` : 'is not a letter (must be 10–26, no leading zero)'}.` : '.'));
+    }
+    snap(n + 1, null, { text: `${dp[n]} decoding${dp[n] === 1 ? '' : 's'}`, tone: dp[n] ? 'hit' : 'miss' },
+         'One pass, two look-backs per digit: O(n) time, O(1) space if you keep only the last two values.');
+    return frames;
+  }
+
+  function coinsViz({ coins, amount }) {
+    const INF = Infinity;
+    const dp = [0];
+    const pick = [null];
+    const frames = [];
+    const snap = (a, used, banner, note) => frames.push({
+      row: row(Array.from({ length: amount + 1 }, (_, k) => cell(k < dp.length ? (dp[k] === INF ? '∞' : dp[k]) : '',
+        k === a ? 'active' : used != null && k === a - used ? 'inwin' : k < dp.length ? 'done' : 'idle')), 'fewest[a] · fewest coins summing to a'),
+      pointers: a >= 0 && a <= amount ? [{ i: a, label: 'a' }, ...(used != null ? [{ i: a - used, label: `a-${used}`, tone: 'cyan' }] : [])] : [],
+      side: { title: 'coins', entries: coins.map(c => ({ k: c, tone: c === used ? 'hit' : 'idle' })) },
+      banner, note,
+    });
+    snap(0, null, { text: 'fewest[0] = 0', tone: 'note' },
+         'Build every amount from 0 up. For amount a, try each coin as the LAST coin: 1 + fewest[a - coin].');
+    for (let a = 1; a <= amount; a++) {
+      let best = INF, used = null;
+      for (const c of coins) if (c <= a && dp[a - c] + 1 < best) { best = dp[a - c] + 1; used = c; }
+      dp.push(best);
+      pick.push(used);
+      snap(a, used, best === INF ? { text: `fewest[${a}] = ∞ — no coin fits`, tone: 'miss' }
+                                 : { text: `fewest[${a}] = 1 + fewest[${a - used}] = ${best} (last coin ${used})`, tone: 'active' },
+           best === INF ? `No coin leads to a reachable smaller amount, so ${a} cannot be made.`
+                        : `Every coin was tried as the last one; ${used} gives the fewest.`);
+    }
+    const parts = [];
+    for (let a = amount; a > 0 && pick[a] != null; a -= pick[a]) parts.push(pick[a]);
+    snap(amount + 1, null, dp[amount] === INF ? { text: `${amount} cannot be made → -1`, tone: 'miss' }
+                                              : { text: `${amount} = ${parts.join(' + ')} → ${dp[amount]} coins`, tone: 'hit' },
+         `Greedy would grab the biggest coin first; the table tries them all. O(amount × coins) time.`);
+    return frames;
+  }
+
+  function productViz({ nums }) {
+    let hi = nums[0], lo = nums[0], best = nums[0];
+    const frames = [];
+    const snap = (i, banner, note) => frames.push({
+      row: row(nums.map((v, k) => cell(v, k === i ? 'active' : k < i ? 'done' : 'idle')), 'nums'),
+      pointers: [{ i, label: 'i' }],
+      side: { title: 'ending at i', entries: [{ k: 'max', v: hi, tone: 'hit' }, { k: 'min', v: lo, tone: 'miss' }, { k: 'best', v: best, tone: 'note' }] },
+      banner, note,
+    });
+    snap(0, { text: `start: max = min = best = ${nums[0]}`, tone: 'note' },
+         'Keep the largest AND the smallest product of a subarray ending here. A negative number turns the smallest into the largest.');
+    for (let i = 1; i < nums.length; i++) {
+      const x = nums[i], a = hi * x, b = lo * x;
+      hi = Math.max(x, a, b);
+      lo = Math.min(x, a, b);
+      best = Math.max(best, hi);
+      snap(i, { text: `x = ${x}: max = ${hi}, min = ${lo}, best = ${best}`, tone: x < 0 ? 'miss' : 'active' },
+           x < 0 ? `${x} is negative: the old minimum × ${x} can become the new maximum, which is why the minimum was kept.`
+           : x === 0 ? 'A zero resets both: any subarray through it has product 0.'
+                     : `Candidates: ${x} alone, old max × ${x}, old min × ${x}.`);
+    }
+    snap(nums.length - 1, { text: `largest product: ${best}`, tone: 'hit' }, 'One pass with two running values: O(n) time, O(1) space.');
+    return frames;
+  }
+
+  function wordBreakViz({ s, words }) {
+    const n = s.length;
+    const ok = [true];
+    const via = [null];
+    const frames = [];
+    const snap = (win, i, banner, note) => frames.push({
+      row: row(s.split('').map((ch, k) => cell(ch, win && k >= win.lo && k <= win.hi ? 'active' : 'idle')), 's'),
+      window: win,
+      row2: row(Array.from({ length: n + 1 }, (_, k) => cell(k < ok.length ? (ok[k] ? 'T' : '·') : '', k === i ? (ok[k] ? 'hit' : 'miss')
+        : k < ok.length && ok[k] ? 'inwin' : 'idle')), 'ok[i] · first i letters can be split'),
+      side: { title: 'dictionary', entries: words.map(w => ({ k: w, tone: win && s.slice(win.lo, win.hi + 1) === w ? 'hit' : 'idle' })) },
+      banner, note,
+    });
+    snap(null, 0, { text: 'ok[0] = true — the empty prefix', tone: 'note' },
+         'ok[i] asks only whether the first i letters can be cut into words — not how. A word ending at i works if ok is true where it starts.');
+    for (let i = 1; i <= n; i++) {
+      const w = words.find(x => x.length <= i && ok[i - x.length] && s.slice(i - x.length, i) === x);
+      ok.push(Boolean(w));
+      via.push(w || null);
+      if (w) {
+        snap({ lo: i - w.length, hi: i - 1 }, i, { text: `ok[${i}]: "${w}" ends here and ok[${i - w.length}] is true`, tone: 'hit' },
+             `The first ${i - w.length} letters can be split, and "${w}" covers the rest of the first ${i}.`);
+      } else if (i === n || frames.length < 30) {
+        snap(null, i, { text: `ok[${i}] = false`, tone: 'idle' }, `No dictionary word ends at ${i} with a splittable prefix before it.`);
+      }
+    }
+    const cut = [];
+    if (ok[n]) for (let i = n; i > 0; i -= via[i].length) cut.unshift(via[i]);
+    snap(null, n, ok[n] ? { text: `true: ${cut.join(' · ')}`, tone: 'hit' } : { text: 'false', tone: 'miss' },
+         'n + 1 positions, each checking the words that could end there: O(n · L²) with a hash set.');
+    return frames;
+  }
+
+  function lisViz({ nums }) {
+    const tails = [];
+    const frames = [];
+    const snap = (i, at, kind, banner, note) => frames.push({
+      row: row(nums.map((v, k) => cell(v, k === i ? 'active' : k < i ? 'done' : 'idle')), 'nums'),
+      pointers: i >= 0 ? [{ i, label: 'x' }] : [],
+      row2: row(tails.length ? tails.map((v, k) => cell(v, k === at ? kind : 'inwin')) : [cell('—', 'idle')], 'tails[k] · smallest end of an increasing run of length k + 1'),
+      banner, note,
+    });
+    snap(-1, -1, 'idle', { text: 'patience: keep the smallest possible tails', tone: 'note' },
+         'tails[k] is the smallest value that can END an increasing subsequence of length k + 1. Smaller tails leave more room to grow.');
+    nums.forEach((x, i) => {
+      let lo = 0, hi = tails.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (tails[m] < x) lo = m + 1; else hi = m; }
+      const append = lo === tails.length;
+      const old = tails[lo];
+      tails[lo] = x;
+      snap(i, lo, append ? 'hit' : 'active',
+           append ? { text: `${x} beats every tail → length ${tails.length}`, tone: 'hit' }
+                  : { text: `${x} replaces ${old} at length ${lo + 1}`, tone: 'active' },
+           append ? `${x} extends the longest run found so far.`
+                  : `Binary search found the first tail ≥ ${x}. A run of length ${lo + 1} can now end at ${x} instead of ${old} — same length, lower tail.`);
+    });
+    snap(nums.length, -1, 'idle', { text: `longest increasing subsequence: ${tails.length}`, tone: 'hit' },
+         'tails is not itself a valid subsequence — only its LENGTH is the answer. n binary searches: O(n log n).');
+    return frames;
+  }
+
+  function partitionViz({ nums }) {
+    const total = nums.reduce((a, b) => a + b, 0);
+    const frames = [];
+    if (total % 2) {
+      frames.push({ row: row(nums.map(v => cell(v, 'idle')), 'nums'), banner: { text: `total ${total} is odd → false`, tone: 'miss' },
+                    note: 'Two equal halves need an even total.' });
+      return frames;
+    }
+    const target = total / 2;
+    let reach = new Set([0]);
+    const snap = (i, fresh, banner, note) => frames.push({
+      row: row(nums.map((v, k) => cell(v, k === i ? 'active' : k < i ? 'done' : 'idle')), 'nums'),
+      row2: row(Array.from({ length: target + 1 }, (_, s) => cell(reach.has(s) ? s : '·', fresh.has(s) ? 'active' : s === target && reach.has(s) ? 'hit' : reach.has(s) ? 'inwin' : 'idle')),
+                `reachable subset sums 0..${target} (target)`),
+      banner, note,
+    });
+    snap(-1, new Set(), { text: `target = ${total} / 2 = ${target}`, tone: 'note' },
+         'One half summing to the target means the rest sums to the target too. Track which sums some subset can reach.');
+    nums.forEach((x, i) => {
+      const fresh = new Set();
+      for (const s of [...reach]) if (s + x <= target && !reach.has(s + x)) fresh.add(s + x);
+      fresh.forEach(s => reach.add(s));
+      snap(i, fresh, reach.has(target) ? { text: `${x}: target ${target} reached`, tone: 'hit' } : { text: `${x}: ${fresh.size} new sum${fresh.size === 1 ? '' : 's'}`, tone: 'active' },
+           `Every sum reachable before ${x} is still reachable (leave ${x} out), and each one + ${x} becomes reachable (put it in).`);
+    });
+    snap(nums.length, new Set(), reach.has(target) ? { text: 'true — the target sum is reachable', tone: 'hit' } : { text: 'false — the target is never reached', tone: 'miss' },
+         `At most ${target + 1} distinct sums, updated once per number: O(n · sum) instead of 2^n subsets.`);
+    return frames;
+  }
+
   return {
+    'dp-1d': dp1d,
     'dijkstra': dijkstraPattern,
     'graph-bfs': graphBfs,
     'trie': triePattern,

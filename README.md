@@ -36,13 +36,13 @@ with CodeMirror vendored in. The launcher builds the small Java harness on first
 | | |
 |---|---|
 | Chapters | 18, following NeetCode's own topic order |
-| Problems | 150 records, **98 fully authored and playable** (Chapters 1–12) |
-| Test cases | 1075 across the authored problems, including stress cases |
+| Problems | 150 records, **110 fully authored and playable** (Chapters 1–13) |
+| Test cases | 1267 across the authored problems, including stress cases |
 | Languages | Java 17 (default) and Python 3.13 |
 | Dependencies | **none** — Python stdlib + vendored CodeMirror |
 | Network | never needed after setup |
 
-Chapters 13–18 are visible on the map with their story hooks. Their problems are
+Chapters 14–18 are visible on the map with their story hooks. Their problems are
 marked *awaiting transmission* and link out to NeetCode, and they deliberately do
 **not** block progress — clearing the last authored chapter opens what follows regardless.
 
@@ -80,8 +80,10 @@ pruned branches marked, or the board itself for Word Search and N-Queens), and t
 trie (inserts, wildcard search, and board-plus-trie for Word Search II), and graphs
 (grid floods, multi-source BFS, clone-with-a-map, topological order, union-find and
 the word-ladder BFS), and weighted graphs (Dijkstra, Hierholzer's itinerary, Prim's
-spanning tree, the min-max swim, the alien alphabet and stop-limited Bellman-Ford).
-Free once you've solved the problem.
+spanning tree, the min-max swim, the alien alphabet and stop-limited Bellman-Ford), and
+1-D dynamic programming (each table filling left to right, palindromes growing from
+their centres, LIS patience tails, reachable subset sums). Free once you've solved the
+problem.
 
 **Earned tracks** — clearing a mission unlocks one curated track, chosen for that
 story beat. Buttons open it in the Spotify desktop app (`spotify:` URI) or on the
