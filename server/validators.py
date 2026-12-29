@@ -17,23 +17,24 @@ def serialize_deserialize_roundtrip(expected, actual, test):
 
 
 def topological_order(expected, actual, test):
-    """Course Schedule II / Alien Dictionary: many orders are correct."""
-    n = test.get("n")
-    edges = test.get("edges") or []
-    if expected == [] and actual == []:
-        return True
+    """Course Schedule II: any order that takes every course after its prerequisites.
+
+    prerequisites[i] = [a, b] means b comes before a. When the courses cannot all be
+    finished the only correct answer is the empty array.
+    """
+    inp = test.get("in", {})
+    n = inp.get("numCourses", 0)
+    pre = inp.get("prerequisites") or []
     if not isinstance(actual, list):
         return False
-    if n is not None:
-        if sorted(actual) != list(range(n)):
-            return False
-    pos = {v: i for i, v in enumerate(actual)}
-    if len(pos) != len(actual):
+    if expected == []:
+        return actual == []
+    if len(actual) != n or not all(isinstance(v, int) for v in actual):
         return False
-    for a, b in edges:
-        if a not in pos or b not in pos or pos[a] >= pos[b]:
-            return False
-    return True
+    if sorted(actual) != list(range(n)):
+        return False
+    pos = {v: i for i, v in enumerate(actual)}
+    return all(pos[b] < pos[a] for a, b in pre)
 
 
 def alien_order(expected, actual, test):

@@ -1453,7 +1453,514 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ============================================================ graphs (Ch11)
+     Grid floods — islands, multi-source BFS, floods from the border — and
+     node-link graphs: clone, topological order, union-find, word ladder. */
+
+  const GDIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const BIG = 2147483647;
+  const inGrid = (g, r, c) => r >= 0 && c >= 0 && r < g.length && c < g[0].length;
+
+  function graphBfs(input) {
+    switch (input.mode) {
+      case 'islands': case 'area': return floodIslands(input);
+      case 'gates': case 'rot': return multiSource(input);
+      case 'oceans': return oceansViz(input);
+      case 'capture': return captureViz(input);
+      case 'clone': return cloneViz(input);
+      case 'topo': return topoViz(input);
+      case 'union': return unionViz(input);
+      case 'ladder': return ladderViz(input);
+      default: return [];
+    }
+  }
+
+  /* Number of Islands / Max Area of Island: scan, and flood each new island. */
+  function floodIslands({ mode, grid }) {
+    const area = mode === 'area';
+    const land = v => v === '1' || v === 1;
+    const R = grid.length, C = grid[0].length;
+    const owner = grid.map(rw => rw.map(() => -1));
+    const sizes = [];
+    let best = -1, cur = null;
+    const frames = [];
+    const snap = (banner, note) => frames.push({
+      grid: {
+        caption: area ? 'grid · cell = island number once flooded' : 'grid · cell = island number once sunk',
+        cells: grid.map((rw, r) => rw.map((v, c) => {
+          if (!land(v)) return cell('·', 'done');
+          const o = owner[r][c];
+          if (cur && cur[0] === r && cur[1] === c) return cell(o + 1, 'active');
+          if (o === -1) return cell('1', 'idle');
+          if (o === sizes.length - 1 && cur) return cell(o + 1, 'inwin');
+          return cell(o + 1, area && o === best ? 'note' : 'hit');
+        })),
+      },
+      side: { title: area ? 'island → area' : `islands · ${sizes.length}`,
+              entries: sizes.map((n, i) => ({ k: `#${i + 1}`, v: `${n} cell${n === 1 ? '' : 's'}`,
+                                              tone: area && i === best ? 'note' : 'idle' })) },
+      banner, note,
+    });
+    snap({ text: 'scan row by row', tone: 'note' },
+         'Walk every cell. A land cell nobody has claimed yet is the first cell of a <b>new</b> island; '
+         + 'flood it at once so none of its other cells is ever counted again.');
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+      if (!land(grid[r][c]) || owner[r][c] !== -1) continue;
+      const k = sizes.length;
+      sizes.push(0);
+      const q = [[r, c]];
+      owner[r][c] = k;
+      cur = [r, c];
+      snap({ text: `new island #${k + 1} at (${r},${c})`, tone: 'active' },
+           `Unclaimed land at (${r},${c}): count it, then flood outward — up, down, left, right, never diagonally.`);
+      while (q.length) {
+        const [cr, cc] = q.shift();
+        sizes[k]++;
+        cur = [cr, cc];
+        if (sizes[k] > 1) {
+          snap({ text: `island #${k + 1}: ${sizes[k]} cell${sizes[k] === 1 ? '' : 's'}`, tone: 'inwin' },
+               `(${cr},${cc}) touches the island along an edge, so it is the same island. Mark it so the scan skips it later.`);
+        }
+        for (const [dr, dc] of GDIRS) {
+          const nr = cr + dr, nc = cc + dc;
+          if (inGrid(grid, nr, nc) && land(grid[nr][nc]) && owner[nr][nc] === -1) {
+            owner[nr][nc] = k;
+            q.push([nr, nc]);
+          }
+        }
+      }
+      cur = null;
+      if (best === -1 || sizes[k] > sizes[best]) best = k;
+      snap({ text: `island #${k + 1} done — ${sizes[k]} cell${sizes[k] === 1 ? '' : 's'}`, tone: 'hit' },
+           area ? `Area ${sizes[k]}. Largest so far: ${sizes[best]}.`
+                : 'Every cell of this island is marked. Back to the scan.');
+    }
+    snap({ text: area ? `largest island: ${best < 0 ? 0 : sizes[best]}` : `${sizes.length} island${sizes.length === 1 ? '' : 's'}`, tone: 'hit' },
+         'Each cell was visited by the scan once and flooded at most once: O(m · n).');
+    return frames;
+  }
+
+  /* Walls and Gates / Rotting Oranges: one BFS seeded with every source at once. */
+  function multiSource({ mode, grid }) {
+    const gates = mode === 'gates';
+    const R = grid.length, C = grid[0].length;
+    const dist = grid.map(rw => rw.map(() => -1));
+    let q = [];
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+      if (grid[r][c] === (gates ? 0 : 2)) { dist[r][c] = 0; q.push([r, c]); }
+    }
+    let level = 0;
+    const log = [];
+    const frames = [];
+    const show = (r, c) => {
+      const v = grid[r][c], d = dist[r][c];
+      if (gates) {
+        if (v === -1) return cell('#', 'done');
+        if (v === 0) return cell('G', 'note');
+        if (d < 0) return cell('∞', 'idle');
+        return cell(d, d === level ? 'active' : 'inwin');
+      }
+      if (v === 0) return cell('·', 'done');
+      if (d < 0) return cell('1', 'idle');
+      return cell(d === 0 ? 'R' : d, d === level && d > 0 ? 'active' : 'miss');
+    };
+    const snap = (banner, note) => frames.push({
+      grid: { caption: gates ? 'rooms · G gate, # wall, number = distance' : 'grid · R rotten at the start, 1 fresh, number = minute it rotted',
+              cells: grid.map((rw, r) => rw.map((_, c) => show(r, c))) },
+      side: { title: gates ? 'wave → rooms' : 'minute → rotted', entries: log.slice() },
+      banner, note,
+    });
+    snap({ text: `${q.length} source${q.length === 1 ? '' : 's'} in the queue at distance 0`, tone: 'note' },
+         gates ? 'Every gate goes into ONE queue before the search starts. Waves then spread from all of them together, '
+                 + 'so the first wave to reach a room comes from its nearest gate.'
+               : 'Every rotten orange goes into the queue first. Each pass over the current queue is one minute.');
+    let fresh = 0;
+    if (!gates) for (const rw of grid) for (const v of rw) if (v === 1) fresh++;
+    while (q.length && (gates || fresh)) {
+      level++;
+      const next = [];
+      for (const [r, c] of q) for (const [dr, dc] of GDIRS) {
+        const nr = r + dr, nc = c + dc;
+        if (!inGrid(grid, nr, nc) || dist[nr][nc] >= 0) continue;
+        if (gates ? grid[nr][nc] !== BIG : grid[nr][nc] !== 1) continue;
+        dist[nr][nc] = level;
+        next.push([nr, nc]);
+      }
+      if (!next.length) { level--; break; }
+      if (!gates) fresh -= next.length;
+      log.push({ k: gates ? `d=${level}` : `minute ${level}`, v: `${next.length}`, tone: 'idle' });
+      log.forEach((e, i) => { e.tone = i === log.length - 1 ? 'hit' : 'idle'; });
+      snap({ text: gates ? `wave ${level}: ${next.length} room${next.length === 1 ? '' : 's'} at distance ${level}`
+                         : `minute ${level}: ${next.length} orange${next.length === 1 ? '' : 's'} rot${fresh ? ` · ${fresh} fresh left` : ''}`,
+             tone: 'active' },
+           gates ? 'Only rooms still at ∞ are filled. A filled room already has its shortest distance and is never touched again.'
+                 : 'Fresh neighbours of last minute\'s rotten oranges rot now and join the queue for the next minute.');
+      q = next;
+    }
+    if (gates) {
+      const left = dist.flat().filter((d, i) => d < 0 && grid[Math.floor(i / C)][i % C] === BIG).length;
+      snap({ text: left ? `done — ${left} room${left === 1 ? '' : 's'} can reach no gate and stay ∞` : 'done — every room has its distance', tone: 'hit' },
+           'Each cell entered the queue at most once: O(m · n), however many gates there are.');
+    } else {
+      snap(fresh ? { text: `stuck — ${fresh} fresh orange${fresh === 1 ? '' : 's'} can never rot: return -1`, tone: 'miss' }
+                 : { text: `no fresh oranges left after ${level} minute${level === 1 ? '' : 's'}`, tone: 'hit' },
+           'Stop as soon as no fresh orange remains, so a last empty round is never counted as a minute.');
+    }
+    return frames;
+  }
+
+  /* Pacific Atlantic: climb from each ocean's edges, keep the cells both reach. */
+  function oceansViz({ grid }) {
+    const R = grid.length, C = grid[0].length;
+    const pac = grid.map(rw => rw.map(() => false));
+    const atl = grid.map(rw => rw.map(() => false));
+    let wave = new Set();
+    const frames = [];
+    const snap = (banner, note, extra) => frames.push({
+      grid: { caption: 'heights · cyan reaches Pacific, violet Atlantic, green both',
+              cells: grid.map((rw, r) => rw.map((v, c) => cell(v,
+                wave.has(r * C + c) ? 'active' : pac[r][c] && atl[r][c] ? 'hit'
+                : pac[r][c] ? 'inwin' : atl[r][c] ? 'note' : 'idle'))) },
+      side: extra, banner, note,
+    });
+    snap({ text: 'reverse the flow', tone: 'note' },
+         'Water runs downhill to an ocean. Run it backwards instead: start on each ocean\'s edge and climb to '
+         + 'neighbours that are <b>equal or higher</b>. Every cell you reach drains into that ocean.');
+    const flood = (seen, seeds, name, tone) => {
+      let front = [];
+      for (const [r, c] of seeds) if (!seen[r][c]) { seen[r][c] = true; front.push([r, c]); }
+      let step = 0;
+      while (front.length) {
+        wave = new Set(front.map(([r, c]) => r * C + c));
+        snap({ text: `${name} climb, step ${step}: ${front.length} cell${front.length === 1 ? '' : 's'}`, tone },
+             step === 0 ? `Every cell on the ${name} edges drains straight into the ${name}.`
+                        : 'These cells are at least as high as a neighbour already known to drain there.');
+        const next = [];
+        for (const [r, c] of front) for (const [dr, dc] of GDIRS) {
+          const nr = r + dr, nc = c + dc;
+          if (inGrid(grid, nr, nc) && !seen[nr][nc] && grid[nr][nc] >= grid[r][c]) {
+            seen[nr][nc] = true;
+            next.push([nr, nc]);
+          }
+        }
+        front = next;
+        step++;
+      }
+      wave = new Set();
+    };
+    const top = [], bottom = [];
+    for (let c = 0; c < C; c++) { top.push([0, c]); bottom.push([R - 1, c]); }
+    for (let r = 0; r < R; r++) { top.push([r, 0]); bottom.push([r, C - 1]); }
+    flood(pac, top, 'Pacific', 'inwin');
+    flood(atl, bottom, 'Atlantic', 'note');
+    const both = [];
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (pac[r][c] && atl[r][c]) both.push(`[${r},${c}]`);
+    snap({ text: `${both.length} cell${both.length === 1 ? '' : 's'} reach both oceans`, tone: 'hit' },
+         'The answer is the overlap. Two floods, each visiting a cell at most once: O(m · n).',
+         { title: 'both', entries: both.map(k => ({ k, tone: 'hit' })) });
+    return frames;
+  }
+
+  /* Surrounded Regions: flood the safe 'O's from the border, capture the rest. */
+  function captureViz({ grid }) {
+    const R = grid.length, C = grid[0].length;
+    const b = grid.map(rw => rw.slice());
+    let cur = null;
+    const frames = [];
+    const snap = (banner, note) => frames.push({
+      grid: { caption: 'board · cyan = safe (reaches the border)',
+              cells: b.map((rw, r) => rw.map((v, c) => {
+                if (cur && cur[0] === r && cur[1] === c) return cell(v === 'S' ? 'O' : v, 'active');
+                if (v === 'S') return cell('O', 'inwin');
+                if (v === 'C') return cell('X', 'miss');
+                if (v === 'K') return cell('O', 'hit');
+                return cell(v, v === 'X' ? 'done' : 'idle');
+              })) },
+      banner, note,
+    });
+    snap({ text: 'which O cells are safe?', tone: 'note' },
+         'Finding the surrounded regions directly is awkward. Find the <b>safe</b> ones instead: an O is safe '
+         + 'exactly when it connects to an O on the border.');
+    const mark = (r, c) => {
+      if (!inGrid(b, r, c) || b[r][c] !== 'O') return;
+      b[r][c] = 'S';
+      cur = [r, c];
+      snap({ text: `(${r},${c}) is safe`, tone: 'inwin' },
+           'Connected to the border through other O cells, so this region can never be captured.');
+      for (const [dr, dc] of GDIRS) mark(r + dr, c + dc);
+    };
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+      if ((r === 0 || c === 0 || r === R - 1 || c === C - 1) && b[r][c] === 'O') mark(r, c);
+    }
+    cur = null;
+    let captured = 0;
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+      if (b[r][c] === 'O') { b[r][c] = 'C'; captured++; } else if (b[r][c] === 'S') b[r][c] = 'K';
+    }
+    snap({ text: captured ? `captured ${captured} cell${captured === 1 ? '' : 's'}` : 'nothing to capture', tone: captured ? 'miss' : 'hit' },
+         'One sweep: every O that was not marked safe is surrounded and becomes X; the safe ones go back to O. O(m · n).');
+    return frames;
+  }
+
+  /* Positions on an ellipse, starting at the top, clockwise. */
+  function ring(n, cx, cy, rx, ry) {
+    return Array.from({ length: n }, (_, i) => {
+      const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
+      return { x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) };
+    });
+  }
+
+  /* Clone Graph: DFS with an original -> copy map. */
+  function cloneViz({ adj }) {
+    const n = adj.length;
+    const left = ring(n, 0.2, 0.5, 0.18, 0.42), right = ring(n, 0.8, 0.5, 0.18, 0.42);
+    const copies = new Map();          // val -> true once copied
+    const cloneEdges = new Map();      // "a-b" (a<b) -> count of directions added
+    const frames = [];
+    let cur = null, curEdge = null;
+    const origEdges = [];
+    adj.forEach((nbs, i) => nbs.forEach(nb => { if (i + 1 < nb) origEdges.push([i + 1, nb]); }));
+    const snap = (banner, note) => frames.push({
+      graph: {
+        caption: 'original (left) · copy (right)', h: 220,
+        nodes: [
+          ...adj.map((_, i) => ({ id: `o${i + 1}`, label: i + 1, ...left[i],
+                                  state: cur === i + 1 ? 'active' : copies.has(i + 1) ? 'inwin' : 'idle' })),
+          ...[...copies.keys()].map(v => ({ id: `c${v}`, label: `${v}′`, ...right[v - 1],
+                                            state: cur === v ? 'active' : 'hit' })),
+        ],
+        edges: [
+          ...origEdges.map(([a, b]) => ({ a: `o${a}`, b: `o${b}`, state: 'idle' })),
+          ...[...cloneEdges.entries()].map(([k, cnt]) => {
+            const [a, b] = k.split('-').map(Number);
+            return { a: `c${a}`, b: `c${b}`, state: curEdge === k ? 'active' : 'hit', dash: cnt < 2 };
+          }),
+        ],
+      },
+      side: { title: 'original → copy', entries: [...copies.keys()].map(v => ({ k: v, v: `${v}′`, tone: v === cur ? 'hit' : 'idle' })) },
+      banner, note,
+    });
+    snap({ text: 'clone(1)', tone: 'note' },
+         'DFS from the given node. The map from original to copy is what makes this work: the graph has cycles, '
+         + 'and every time you meet an original you must hand back the <b>same</b> copy.');
+    const clone = v => {
+      if (frames.length > 70) return;
+      if (copies.has(v)) {
+        cur = v;
+        snap({ text: `${v} is already in the map — reuse ${v}′`, tone: 'inwin' },
+             'Without this check the DFS would walk round the cycle forever, creating copy after copy.');
+        return;
+      }
+      copies.set(v, true);
+      cur = v;
+      snap({ text: `create ${v}′`, tone: 'active' },
+           `Put ${v} → ${v}′ in the map <b>before</b> visiting the neighbours, so a cycle back to ${v} finds it.`);
+      for (const nb of adj[v - 1]) {
+        clone(nb);
+        const k = `${Math.min(v, nb)}-${Math.max(v, nb)}`;
+        cloneEdges.set(k, (cloneEdges.get(k) || 0) + 1);
+        cur = v;
+        curEdge = k;
+        snap({ text: `${v}′.neighbors += ${nb}′`, tone: 'hit' },
+             cloneEdges.get(k) < 2 ? `Dashed: so far only ${v}′ points at ${nb}′. The edge is solid once ${nb}′ points back.`
+                                   : `Both directions now exist between ${Math.min(v, nb)}′ and ${Math.max(v, nb)}′.`);
+        curEdge = null;
+      }
+    };
+    clone(1);
+    cur = null;
+    snap({ text: `done — ${copies.size} new nodes, none shared with the original`, tone: 'hit' },
+         'Every node was created once and every edge copied once in each direction: O(V + E).');
+    return frames;
+  }
+
+  /* Course Schedule I/II: Kahn's algorithm on prerequisite -> course edges. */
+  function topoViz({ n, pre, order: wantOrder }) {
+    const next = Array.from({ length: n }, () => []);
+    const indeg = new Array(n).fill(0);
+    for (const [a, b] of pre) { next[b].push(a); indeg[a]++; }
+    const lvl = new Array(n).fill(0);
+    { // layout: longest prerequisite chain above each course
+      const d = indeg.slice(), q = [];
+      for (let i = 0; i < n; i++) if (!d[i]) q.push(i);
+      while (q.length) { const x = q.shift(); for (const y of next[x]) { lvl[y] = Math.max(lvl[y], lvl[x] + 1); if (!--d[y]) q.push(y); } }
+    }
+    const maxL = Math.max(1, ...lvl);
+    const byL = {};
+    const pos = new Array(n);
+    for (let i = 0; i < n; i++) (byL[lvl[i]] = byL[lvl[i]] || []).push(i);
+    Object.entries(byL).forEach(([L, ids]) => ids.forEach((id, j) => {
+      pos[id] = { x: +L / maxL, y: ids.length === 1 ? 0.5 : j / (ids.length - 1) };
+    }));
+    const deg = indeg.slice();
+    const queued = new Set(), taken = [];
+    let q = [];
+    for (let i = 0; i < n; i++) if (!deg[i]) { q.push(i); queued.add(i); }
+    const frames = [];
+    let cur = -1, hot = null;
+    const snap = (banner, note) => frames.push({
+      graph: { caption: 'arrow b → a: take b before a · number above = prerequisites left', h: 200,
+               nodes: Array.from({ length: n }, (_, i) => ({
+                 id: i, label: i, ...pos[i], badge: deg[i],
+                 state: i === cur ? 'active' : taken.includes(i) ? 'hit' : queued.has(i) ? 'inwin' : 'idle' })),
+               edges: pre.map(([a, b]) => ({ a: b, b: a, dir: true,
+                 state: hot && hot[0] === b && hot[1] === a ? 'active' : taken.includes(b) ? 'hit' : 'idle' })) },
+      row: row(taken.length ? taken.map(v => cell(v, 'hit')) : [cell('—', 'idle')], wantOrder ? 'order' : 'taken'),
+      row2: row(q.length ? q.map(v => cell(v, 'inwin')) : [cell('—', 'idle')], 'queue (no prerequisites left)'),
+      banner, note,
+    });
+    snap({ text: `in-degrees counted · ${q.length} course${q.length === 1 ? '' : 's'} free to start`, tone: 'note' },
+         'Count each course\'s prerequisites. Courses with none can be taken now: they start the queue.');
+    while (q.length && frames.length < 60) {
+      cur = q.shift();
+      taken.push(cur);
+      snap({ text: `take course ${cur}`, tone: 'active' },
+           `Course ${cur} has nothing left to wait for. Taking it removes one prerequisite from each course that needed it.`);
+      for (const d of next[cur]) {
+        deg[d]--;
+        hot = [cur, d];
+        if (!deg[d]) { q.push(d); queued.add(d); }
+        snap({ text: `course ${d}: ${deg[d]} prerequisite${deg[d] === 1 ? '' : 's'} left${deg[d] ? '' : ' → queue'}`, tone: deg[d] ? 'idle' : 'inwin' },
+             deg[d] ? `Course ${d} still waits on ${deg[d]} other course${deg[d] === 1 ? '' : 's'}.`
+                    : `Course ${d}'s last prerequisite is done, so it can be taken.`);
+        hot = null;
+      }
+    }
+    cur = -1;
+    const ok = taken.length === n;
+    snap(ok ? { text: wantOrder ? `order: [${taken.join(',')}]` : `all ${n} courses taken → true`, tone: 'hit' }
+            : { text: `only ${taken.length} of ${n} taken — the rest sit on a cycle`, tone: 'miss' },
+         ok ? 'Every course was taken after all its prerequisites. Each course and each edge was handled once: O(V + E).'
+            : 'Courses on a cycle never reach zero prerequisites, so they never enter the queue.');
+    return frames;
+  }
+
+  /* Graph Valid Tree / Connected Components / Redundant Connection: union-find. */
+  function unionViz({ goal, n, edges }) {
+    const oneBased = goal === 'redundant';
+    const N = oneBased ? edges.length : n;
+    const ids = Array.from({ length: N }, (_, i) => i + (oneBased ? 1 : 0));
+    const at = ring(N, 0.5, 0.5, 0.42, 0.44);
+    const posOf = new Map(ids.map((v, i) => [v, at[i]]));
+    const parent = new Map(ids.map(v => [v, v]));
+    const find = x => { while (parent.get(x) !== x) x = parent.get(x); return x; };
+    const done = new Map();   // edge index -> 'hit' | 'miss'
+    let curEdge = -1, comps = N;
+    const frames = [];
+    const groups = () => {
+      const g = new Map();
+      for (const v of ids) { const r = find(v); (g.get(r) || g.set(r, []).get(r)).push(v); }
+      return [...g.values()];
+    };
+    const snap = (banner, note, focus = []) => {
+      const big = new Set(groups().filter(gr => gr.length > 1).flat());
+      frames.push({
+        graph: { caption: `${goal === 'count' ? 'ships' : 'stations'} · edges in input order`, h: 200,
+                 nodes: ids.map(v => ({ id: v, label: v, ...posOf.get(v),
+                   state: focus.includes(v) ? (done.get(curEdge) === 'miss' ? 'miss' : 'active') : big.has(v) ? 'inwin' : 'idle' })),
+                 edges: edges.map(([a, b], i) => ({ a, b, state: i === curEdge ? (done.get(i) || 'active') : done.get(i) || 'idle',
+                                                    dash: !done.has(i) && i !== curEdge })) },
+        // Index labels under the row are 0-based, so a 1-based graph gets an unused slot 0.
+        row: row([...(oneBased ? [cell('·', 'done')] : []),
+                  ...ids.map(v => cell(parent.get(v), parent.get(v) === v ? 'idle' : 'inwin'))], 'parent[node]'),
+        side: { title: `components · ${comps}`, entries: groups().map(gr => ({ k: `{${gr.join(',')}}`, tone: gr.length > 1 ? 'inwin' : 'idle' })) },
+        banner, note,
+      });
+    };
+    snap(goal === 'tree' && edges.length !== N - 1
+           ? { text: `${edges.length} edges for ${N} nodes — a tree needs exactly ${N - 1}`, tone: 'miss' }
+           : { text: `${N} nodes, each its own component`, tone: 'note' },
+         goal === 'tree' ? 'A tree is connected and has no cycle. The edge count alone already decides this one, '
+                           + 'but watch union-find find the cycle too.'
+         : goal === 'count' ? 'Start with one component per node. Every edge that joins two different components merges them.'
+         : 'Add the links in order. The first link whose ends are already connected closes the loop — and it is the last loop link in the input.');
+    for (let i = 0; i < edges.length; i++) {
+      const [a, b] = edges[i];
+      curEdge = i;
+      const ra = find(a), rb = find(b);
+      if (ra === rb) {
+        done.set(i, 'miss');
+        const verdict = goal === 'tree' ? ' → not a tree' : goal === 'redundant' ? ` → answer [${a},${b}]` : '';
+        snap({ text: `[${a},${b}]: same root ${ra} — cycle${verdict}`, tone: 'miss' },
+             goal === 'count' ? 'This edge lies inside one component: it closes a cycle and merges nothing, so the count stays.'
+             : goal === 'tree' ? 'Both ends already share a root, so this edge closes a cycle. Not a tree.'
+             : `Both ends are already connected, so this link closes the loop. Answer: [${a},${b}].`, [a, b]);
+        if (goal !== 'count') { curEdge = -1; return frames; }
+      } else {
+        parent.set(ra, rb);
+        comps--;
+        done.set(i, 'hit');
+        snap({ text: `[${a},${b}]: union ${ra} → ${rb} · ${comps} component${comps === 1 ? '' : 's'}`, tone: 'hit' },
+             `Different roots (${ra} and ${rb}): point one root at the other. Two components become one.`, [a, b]);
+      }
+    }
+    curEdge = -1;
+    snap(goal === 'count' ? { text: `${comps} connected component${comps === 1 ? '' : 's'}`, tone: 'hit' }
+         : { text: comps === 1 ? 'connected, no cycle — a valid tree' : `${comps} components — not connected, not a tree`,
+             tone: comps === 1 ? 'hit' : 'miss' },
+         'Each find walks up to a root; with path compression that is almost O(1), so the whole pass is about O(n + E).');
+    return frames;
+  }
+
+  /* Word Ladder: BFS level by level over words one letter apart. */
+  function ladderViz({ begin, end, words }) {
+    const all = [begin, ...words.filter(w => w !== begin)];
+    const one = (a, b) => { let d = 0; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d++; return d === 1; };
+    const links = [];
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) if (one(all[i], all[j])) links.push([i, j]);
+    const level = new Map([[0, 1]]);
+    { const q = [0]; while (q.length) { const x = q.shift(); for (const [a, b] of links) { const y = a === x ? b : b === x ? a : -1; if (y >= 0 && !level.has(y)) { level.set(y, level.get(x) + 1); q.push(y); } } } }
+    const maxL = Math.max(...level.values());
+    const cols = {};
+    all.forEach((w, i) => { const L = level.has(i) ? level.get(i) : maxL + 1; (cols[L] = cols[L] || []).push(i); });
+    const span = Math.max(...Object.keys(cols).map(Number)) - 1 || 1;
+    const pos = new Map();
+    Object.entries(cols).forEach(([L, idsL]) => idsL.forEach((id, j) => {
+      pos.set(id, { x: (+L - 1) / span, y: idsL.length === 1 ? 0.5 : j / (idsL.length - 1) });
+    }));
+    const endIdx = all.indexOf(end);
+    const seen = new Map([[0, 1]]), treeEdge = new Set();
+    let front = [0], lv = 1;
+    const frames = [];
+    const snap = (banner, note) => frames.push({
+      graph: { caption: 'words one letter apart are linked', h: 200, r: 18,
+               nodes: all.map((w, i) => ({ id: i, label: w, ...pos.get(i),
+                 state: front.includes(i) ? (i === endIdx ? 'hit' : 'active') : seen.has(i) ? 'inwin' : i === endIdx ? 'note' : 'idle' })),
+               edges: links.map(([a, b]) => ({ a, b, state: treeEdge.has(`${a}-${b}`) ? 'hit' : 'idle' })) },
+      row: row(front.map(i => cell(all[i], 'active')), `frontier · level ${lv}`),
+      side: { title: 'level → words', entries: [...new Set(seen.values())].map(L => ({
+        k: L, v: [...seen].filter(([, x]) => x === L).map(([i]) => all[i]).join(' '), tone: L === lv ? 'hit' : 'idle' })) },
+      banner, note,
+    });
+    if (endIdx < 0) {
+      snap({ text: `"${end}" is not in the word list → 0`, tone: 'miss' }, 'The last word of the chain must come from the list.');
+      return frames;
+    }
+    snap({ text: `start at "${begin}" — level 1`, tone: 'note' },
+         'BFS explores every chain of length 1, then 2, then 3… so the first time it reaches the end word, the chain is as short as possible.');
+    while (front.length && frames.length < 40) {
+      if (front.includes(endIdx)) {
+        snap({ text: `"${end}" reached at level ${lv} → answer ${lv}`, tone: 'hit' },
+             `${lv} words from "${begin}" to "${end}", counting both. A DFS could have found a longer chain first.`);
+        return frames;
+      }
+      const next = [];
+      for (const x of front) for (const [a, b] of links) {
+        const y = a === x ? b : b === x ? a : -1;
+        if (y >= 0 && !seen.has(y)) { seen.set(y, lv + 1); next.push(y); treeEdge.add(`${a}-${b}`); }
+      }
+      lv++;
+      front = next;
+      if (!front.length) break;
+      snap({ text: `level ${lv}: ${front.map(i => all[i]).join(', ')}`, tone: 'active' },
+           'Each word is generated from the previous level by changing one letter, and enters the queue only the first time it is seen.');
+    }
+    snap({ text: `"${end}" is unreachable → 0`, tone: 'miss' }, 'The queue ran dry before reaching the end word.');
+    return frames;
+  }
+
   return {
+    'graph-bfs': graphBfs,
     'trie': triePattern,
     'backtrack-tree': backtrackTree,
     'heap': heapPattern,

@@ -274,6 +274,19 @@ def _args_block(spec, test, indent="            ", spills=None, tid=0):
             lines.append(f"{indent}Node {name} = __buildRandom({src});")
             names.append(name)
             continue
+        if t == "graph" and spec.get("node_class") == "graph":
+            adj = val or []
+            if spills is not None and _cells(adj) + len(adj) > SPILL_THRESHOLD:
+                fname = f"bulk_{tid}_{name}.txt"
+                # Count-prefixed: a node with no neighbours is a blank line, which
+                # intGrid's strip() would drop at either end.
+                spills[fname] = f"{len(adj)}\n" + "\n".join(",".join(str(x) for x in r) for r in adj)
+                src = f'Bulk.intRows("{fname}")'
+            else:
+                src = lit("int[][]", adj)
+            lines.append(f"{indent}Node {name} = __buildGraph({src});")
+            names.append(name)
+            continue
         if t == "linked_cyclic" and spills is not None and len(val.get("vals", [])) > SPILL_THRESHOLD:
             fname = f"bulk_{tid}_{name}.txt"
             spills[fname] = ",".join(str(x) for x in val["vals"])
@@ -376,12 +389,16 @@ def _test_method(spec, test, i, spills=None):
             target = order[spec.get('alias_probe_arg', 0)] if probe else None
             if probe == "random_list" and spec.get("node_class") == "random":
                 body.append(f"            __poisonRandom({target});")
+            elif probe == "graph" and spec.get("node_class") == "graph":
+                body.append(f"            __poisonGraph({target});")
             elif probe:
                 cls = {"graph": "GraphNode", "random_list": "RandomNode"}[probe]
                 body.append(f"            {cls}.poison({target});")
             body.append("            double __dfMs = (System.nanoTime() - __dfT) / 1e6;")
             if spec.get("ret") == "random_list" and spec.get("node_class") == "random":
                 result = "__serRandom(__dfR)"
+            elif spec.get("ret") == "graph" and spec.get("node_class") == "graph":
+                result = "__serGraph(__dfR)"
             elif spec.get("ret") == "tree_val":
                 # A node returned from inside the input tree (e.g. an LCA) is
                 # reported by value, as LeetCode prints it — not as a subtree.
@@ -460,11 +477,84 @@ RANDOM_NODE_HELPERS = """
 """
 
 
+# Clone Graph's node, exactly as LeetCode defines it (same reason as above).
+GRAPH_NODE_JAVA = """import java.util.*;
+
+class Node {
+    public int val;
+    public List<Node> neighbors;
+    public Node() {
+        val = 0;
+        neighbors = new ArrayList<Node>();
+    }
+    public Node(int _val) {
+        val = _val;
+        neighbors = new ArrayList<Node>();
+    }
+    public Node(int _val, ArrayList<Node> _neighbors) {
+        val = _val;
+        neighbors = _neighbors;
+    }
+}
+"""
+
+GRAPH_NODE_HELPERS = """
+    /** adj[i] holds the 1-based neighbours of node i+1. */
+    static Node __buildGraph(int[][] adj) {
+        if (adj.length == 0) return null;
+        Node[] ns = new Node[adj.length + 1];
+        for (int i = 1; i <= adj.length; i++) ns[i] = new Node(i);
+        for (int i = 1; i <= adj.length; i++)
+            for (int nb : adj[i - 1]) ns[i].neighbors.add(ns[nb]);
+        return ns[1];
+    }
+
+    /** Adjacency list ordered by val, mirroring harness.ser_graph. */
+    static List<List<Integer>> __serGraph(Node start) {
+        if (start == null) return null;
+        Map<Integer, List<Integer>> adj = new TreeMap<>();
+        Set<Node> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        Deque<Node> q = new ArrayDeque<>();
+        q.add(start);
+        seen.add(start);
+        while (!q.isEmpty()) {
+            Node c = q.poll();
+            List<Integer> nb = new ArrayList<>();
+            for (Node x : c.neighbors) {
+                nb.add(x.val);
+                if (seen.add(x)) q.add(x);
+            }
+            Collections.sort(nb);
+            adj.put(c.val, nb);
+        }
+        return new ArrayList<>(adj.values());
+    }
+
+    /** Negates every original node, so a "clone" that kept any of them serialises wrong. */
+    static void __poisonGraph(Node start) {
+        if (start == null) return;
+        Set<Node> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        Deque<Node> q = new ArrayDeque<>();
+        q.add(start);
+        seen.add(start);
+        while (!q.isEmpty()) {
+            Node c = q.poll();
+            c.val = -c.val;
+            for (Node nb : c.neighbors) if (seen.add(nb)) q.add(nb);
+        }
+    }
+"""
+
+NODE_CLASSES = {
+    "random": ("Node.java", RANDOM_NODE_JAVA, RANDOM_NODE_HELPERS),
+    "graph": ("Node.java", GRAPH_NODE_JAVA, GRAPH_NODE_HELPERS),
+}
+
+
 def extra_sources(spec):
     """Generated source files to compile alongside Solution.java and Main.java."""
-    if spec.get("node_class") == "random":
-        return {"Node.java": RANDOM_NODE_JAVA}
-    return {}
+    nc = NODE_CLASSES.get(spec.get("node_class"))
+    return {nc[0]: nc[1]} if nc else {}
 
 
 def generate_main(spec, tests, spills=None):
@@ -490,7 +580,7 @@ public class Main {{
         System.out.flush();
     }}
 
-{RANDOM_NODE_HELPERS if spec.get("node_class") == "random" else ""}
+{NODE_CLASSES[spec["node_class"]][2] if spec.get("node_class") in NODE_CLASSES else ""}
 {chr(10).join(methods)}
 }}
 """

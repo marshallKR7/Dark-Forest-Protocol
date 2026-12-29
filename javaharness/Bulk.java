@@ -134,6 +134,20 @@ public final class Bulk {
         }
     }
 
+    /** int[][] whose rows may be empty (a graph's adjacency list): the first line
+     *  is the row count, then one comma-separated line per row. */
+    public static int[][] intRows(String name) {
+        String[] lines = read(name).split("\n", -1);
+        int k = Integer.parseInt(lines[0].strip());
+        int[][] out = new int[k][];
+        for (int i = 0; i < k; i++) {
+            String[] parts = split(lines[i + 1]);
+            out[i] = new int[parts.length];
+            for (int j = 0; j < parts.length; j++) out[i][j] = Integer.parseInt(parts[j].strip());
+        }
+        return out;
+    }
+
     /**
      * An array of linked lists: first line is the list count, then one
      * comma-separated line per list. The explicit count matters — empty lists at

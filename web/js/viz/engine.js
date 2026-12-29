@@ -65,7 +65,8 @@ const VizEngine = (() => {
     const rows = (f.row ? 1 : 0) + (f.row2 ? 1 : 0);
     const treeDepth = f.tree ? Math.max(0, ...f.tree.nodes.map(n => n.depth)) + 1 : 0;
     const h = 120 + rows * 46 + (treeDepth ? treeDepth * 52 + 10 : 0)
-      + (f.grid ? gridLayout(f.grid, mainW - 28).height : 0);
+      + (f.grid ? gridLayout(f.grid, mainW - 28).height : 0)
+      + (f.graph ? graphHeight(f.graph) + 10 : 0);
     cv.width = w * dpr;
     cv.height = h * dpr;
     cv.style.width = w + 'px';
@@ -77,6 +78,7 @@ const VizEngine = (() => {
     if (f.banner) { drawBanner(f.banner, 14, y, mainW - 28); y += 30; }
 
     if (f.tree) y = drawTree(f.tree, 14, y, mainW - 28);
+    if (f.graph) y = drawGraph(f.graph, 14, y, mainW - 28);
     if (f.grid) y = drawGrid(f.grid, 14, y, mainW - 28);
     y = drawRow(f.row, 14, y, mainW - 28, f.pointers, f.window);
     if (f.row2) y = drawRow(f.row2, 14, y + 10, mainW - 28, f.pointers2, null);
@@ -99,7 +101,7 @@ const VizEngine = (() => {
     ctx.font = MONO;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(b.text, x + 10, y + 12);
+    ctx.fillText(fit(b.text, w - 20), x + 10, y + 12);
   }
 
   /* Returns the y below the row it drew. */
@@ -273,6 +275,81 @@ const VizEngine = (() => {
     }
     const maxDepth = Math.max(...nodes.map(nd => nd.depth));
     return y + (maxDepth + 1) * 52 + 6;
+  }
+
+  /* A general graph: nodes carry normalised positions (x, y in 0..1) chosen by
+     the pattern, edges are {a, b, state, dir}. dir draws an arrowhead at b.
+     Returns the y below it. */
+  function graphHeight(g) {
+    return (g.caption ? 14 : 0) + (g.h || 200);
+  }
+
+  function drawGraph(g, x, y, w) {
+    const top = y;
+    if (g.caption) {
+      ctx.fillStyle = '#43506b';
+      ctx.font = MONO_SM;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(g.caption.toUpperCase(), x, y);
+      y += 14;
+    }
+    const H = g.h || 200;
+    const r = g.r || 15;
+    const pad = (g.nodes || []).some(nd => nd.badge != null) ? 14 : 0;  // room for badges
+    const pos = new Map((g.nodes || []).map(nd => [nd.id, {
+      cx: x + r + 2 + nd.x * (w - 2 * r - 4),
+      cy: y + pad + r + 2 + nd.y * (H - pad - 2 * r - 4),
+    }]));
+
+    for (const e of (g.edges || [])) {
+      const a = pos.get(e.a), b = pos.get(e.b);
+      if (!a || !b) continue;
+      const t = TONE[e.state];
+      ctx.strokeStyle = !t || e.state === 'idle' ? '#2c3b52' : t.stroke;
+      ctx.lineWidth = e.state === 'active' || e.state === 'miss' ? 2 : 1;
+      if (e.dash) ctx.setLineDash([4, 3]);
+      const dx = b.cx - a.cx, dy = b.cy - a.cy, len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const sx = a.cx + ux * r, sy = a.cy + uy * r;
+      const ex = b.cx - ux * (r + (e.dir ? 2 : 0)), ey = b.cy - uy * (r + (e.dir ? 2 : 0));
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (e.dir) {
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex - ux * 8 - uy * 4, ey - uy * 8 + ux * 4);
+        ctx.lineTo(ex - ux * 8 + uy * 4, ey - uy * 8 - ux * 4);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    for (const nd of (g.nodes || [])) {
+      const { cx, cy } = pos.get(nd.id);
+      const t = TONE[nd.state] || TONE.idle;
+      ctx.fillStyle = t.fill;
+      ctx.strokeStyle = t.stroke;
+      ctx.lineWidth = nd.state === 'active' ? 2 : 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = t.text;
+      ctx.font = String(nd.label).length > 2 || r < 13 ? MONO_SM : MONO;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(nd.label), cx, cy + 1);
+      if (nd.badge != null) {
+        ctx.fillStyle = '#43506b';
+        ctx.font = MONO_SM;
+        ctx.fillText(String(nd.badge), cx, cy - r - 7);
+      }
+    }
+    return top + graphHeight(g);
   }
 
   function drawSide(side, x, y, w, h) {
