@@ -1,5 +1,5 @@
 {
-  "_note": "Curated picks opened via Spotify SEARCH links, not hardcoded track ids - a wrong id would 404, a search always lands you somewhere useful. 'problems' keys win; 'chapters' is the fallback for anything not individually scored.",
+  "_note": "Curated picks opened via Spotify SEARCH links, not hardcoded track ids - a wrong id would 404, a search always lands you somewhere useful. Every mission has its own pick in 'problems'; 'chapters' is the fallback for any mission added later without one.",
   "problems": {
     "contains-duplicate": {
       "artist": "Brian Eno",
@@ -122,6 +122,801 @@
       "title": "S.T.A.Y.",
       "album": "Interstellar (Original Motion Picture Soundtrack)",
       "why": "Organ, held tension, and grief underneath the machinery. The lifeboat was full and you already knew."
+    },
+
+    "valid-parentheses": {
+      "artist": "Explosions in the Sky",
+      "title": "Your Hand in Mine",
+      "album": "The Earth Is Not a Cold Dead Place",
+      "why": "Stage after stage, each one built on the last and shed in reverse. The chapter's theme, earned on the stage that would have torn it apart."
+    },
+    "min-stack": {
+      "artist": "Mogwai",
+      "title": "Auto Rock",
+      "album": "Mr Beast",
+      "why": "One figure, pressed a little harder on every pass, waiting for the weakest part on the stand to give."
+    },
+    "evaluate-reverse-polish-notation": {
+      "artist": "Jean-Michel Jarre",
+      "title": "Oxygène, Pt. 4",
+      "album": "Oxygène",
+      "why": "Analogue machines from before the program existed, still keeping perfect time. Operands first, operator after, and no arguing with it."
+    },
+    "daily-temperatures": {
+      "artist": "Tycho",
+      "title": "Awake",
+      "album": "Awake",
+      "why": "Waiting for the morning that is finally warm enough. Every hour on the pad is a question about the sun."
+    },
+    "car-fleet": {
+      "artist": "Hans Zimmer",
+      "title": "Supermarine",
+      "album": "Dunkirk (Original Motion Picture Soundtrack)",
+      "why": "A ticking clock under a convoy that cannot overtake. Whoever catches the slow boat ahead arrives with it."
+    },
+    "largest-rectangle-in-histogram": {
+      "artist": "This Will Destroy You",
+      "title": "The Mighty Rio Grande",
+      "album": "This Will Destroy You",
+      "why": "One unbroken wall of sound that keeps rising. The widest span it can hold without a seam is the sail."
+    },
+
+    "binary-search": {
+      "artist": "Vangelis",
+      "title": "Main Titles",
+      "album": "Blade Runner (Original Soundtrack)",
+      "why": "Vast, slow, and searching for the exact boundary between one era and the next. Four centuries of catalogue, halved until one entry is left."
+    },
+    "search-a-2d-matrix": {
+      "artist": "Sigur Rós",
+      "title": "Starálfur",
+      "album": "Ágætis byrjun",
+      "why": "The title means 'star-elf'. Plates of the night sky, stacked so they read end to end as one list."
+    },
+    "koko-eating-bananas": {
+      "artist": "Brian Eno",
+      "title": "Thursday Afternoon",
+      "album": "Thursday Afternoon",
+      "why": "An hour of music that moves at exactly the pace it needs and not a beat faster. The slowest rate that still finishes is the answer."
+    },
+    "find-minimum-in-rotated-sorted-array": {
+      "artist": "William Basinski",
+      "title": "dlp 1.1",
+      "album": "The Disintegration Loops",
+      "why": "A tape loop wearing away as it plays, the oldest part going first. A ring buffer you can hear, and somewhere in it is where the record begins."
+    },
+    "search-in-rotated-sorted-array": {
+      "artist": "Max Richter",
+      "title": "The Departure",
+      "album": "The Leftovers (Music from the HBO Series)",
+      "why": "One entry in four centuries, flagged with the symbol for 'no'. Richter wrote the sound of someone who left and is not coming back."
+    },
+    "time-based-key-value-store": {
+      "artist": "Harold Budd & Brian Eno",
+      "title": "First Light",
+      "album": "Ambient 2: The Plateaux of Mirror",
+      "why": "Each chord stands until the next one replaces it, the way a sun's state holds until the catalogue logs a change."
+    },
+    "median-of-two-sorted-arrays": {
+      "artist": "Ludovico Einaudi",
+      "title": "Due Tramonti",
+      "album": "Eden Roc",
+      "why": "'Two sunsets': one in each calendar. The answer sits exactly between them, and you find it without merging either."
+    },
+
+    "reverse-linked-list": {
+      "artist": "Ludwig Göransson",
+      "title": "Rainy Night in Tallinn",
+      "album": "Tenet (Original Motion Picture Soundtrack)",
+      "why": "Music for a film where everything runs backwards. Walk the chain the wrong way and turn every link around as you go."
+    },
+    "merge-two-sorted-lists": {
+      "artist": "Ólafur Arnalds",
+      "title": "Saman",
+      "album": "re:member",
+      "why": "Icelandic for 'together'. Two logs, each already in order, spliced into one timeline without a new node made."
+    },
+    "linked-list-cycle": {
+      "artist": "Tangerine Dream",
+      "title": "Love on a Real Train",
+      "album": "Risky Business (Original Motion Picture Soundtrack)",
+      "why": "A sequencer pattern that keeps coming back round. Somewhere the chain forwards to itself, and the train passes the same point forever."
+    },
+    "reorder-list": {
+      "artist": "Alberto Iglesias",
+      "title": "George Smiley",
+      "album": "Tinker Tailor Soldier Spy (Original Motion Picture Soundtrack)",
+      "why": "Counter-intelligence the patient way: every link checked by the one farthest from it, and nobody verifies their own work."
+    },
+    "remove-nth-node-from-end-of-list": {
+      "artist": "Trent Reznor & Atticus Ross",
+      "title": "In Motion",
+      "album": "The Social Network (Original Motion Picture Soundtrack)",
+      "why": "A chain of links, each one knowing only the next, accelerating. One pass, two pointers, and the compromised relay is gone before anyone notices the walk."
+    },
+    "copy-list-with-random-pointer": {
+      "artist": "Clint Mansell",
+      "title": "Memories (Someone We'll Never Know)",
+      "album": "Moon (Original Motion Picture Soundtrack)",
+      "why": "From a film about copies who find out what they are. Every pointer in the duplicate has to lead to another copy, never back to an original."
+    },
+    "add-two-numbers": {
+      "artist": "Kraftwerk",
+      "title": "Numbers",
+      "album": "Computer World",
+      "why": "Digits counted out in a machine voice, one at a time, least significant first, carrying as they go."
+    },
+    "find-the-duplicate-number": {
+      "artist": "Radiohead",
+      "title": "Everything in Its Right Place",
+      "album": "Kid A",
+      "why": "Everything in its right place, except one identity that turns up in two."
+    },
+    "lru-cache": {
+      "artist": "The Caretaker",
+      "title": "It's Just a Burning Memory",
+      "album": "Everywhere at the End of Time - Stage 1",
+      "why": "A memory with a fixed number of slots, and whatever was touched least recently fades first. The Caretaker built a whole project on that loss."
+    },
+    "merge-k-sorted-lists": {
+      "artist": "Godspeed You! Black Emperor",
+      "title": "Storm",
+      "album": "Lift Your Skinny Fists Like Antennas to Heaven",
+      "why": "Dozens of voices, each on its own line, converging into one rising timeline. Every log at once, in order."
+    },
+    "reverse-nodes-in-k-group": {
+      "artist": "Alexandre Desplat",
+      "title": "The Imitation Game",
+      "album": "The Imitation Game (Original Motion Picture Soundtrack)",
+      "why": "Codebreaker music. The paragraph was cut into blocks and each block turned around; undo it and the message reads again."
+    },
+
+    "invert-binary-tree": {
+      "artist": "Brian Eno",
+      "title": "Reflection",
+      "album": "Reflection",
+      "why": "Every analysis so far was done on a mirror image. Eno's long generative piece, named for exactly what the telescope did."
+    },
+    "maximum-depth-of-binary-tree": {
+      "artist": "Ólafur Arnalds",
+      "title": "Lag fyrir ömmu",
+      "album": "Living Room Songs",
+      "why": "'A song for grandma'. Generations, counted from the seed down to the youngest tip."
+    },
+    "diameter-of-binary-tree": {
+      "artist": "Eluvium",
+      "title": "Radio Ballet",
+      "album": "Copia",
+      "why": "One long filament of sound, stretched as far as it will go. The longest one need not pass through the seed."
+    },
+    "balanced-binary-tree": {
+      "artist": "Penguin Cafe Orchestra",
+      "title": "Perpetuum Mobile",
+      "album": "Signs of Life",
+      "why": "A small machine that never tips over, each side answered by the other at every level."
+    },
+    "same-tree": {
+      "artist": "Angelo Badalamenti",
+      "title": "Twin Peaks Theme",
+      "album": "Soundtrack from Twin Peaks",
+      "why": "Two records of one object, or two objects. Compare every position before you say which."
+    },
+    "subtree-of-another-tree": {
+      "artist": "Biosphere",
+      "title": "Poa Alpina",
+      "album": "Substrata",
+      "why": "Named for an alpine grass. A small motif, repeated until you hear it growing whole inside the larger structure."
+    },
+    "lowest-common-ancestor-of-a-binary-search-tree": {
+      "artist": "Nils Frahm",
+      "title": "Familiar",
+      "album": "Felt",
+      "why": "Two flaw sites, one family. Walk down from the seed until they stop going the same way."
+    },
+    "binary-tree-level-order-traversal": {
+      "artist": "Mono",
+      "title": "Ashes in the Snow",
+      "album": "Hymn to the Immortal Wind",
+      "why": "It arrives in strata, each layer complete before the next begins. Generation by generation, outward from the seed."
+    },
+    "binary-tree-right-side-view": {
+      "artist": "Floating Points",
+      "title": "Silhouettes (I, II & III)",
+      "album": "Elaenia",
+      "why": "Only the outline survives: the outermost thing at every depth, whichever branch it grew on."
+    },
+    "count-good-nodes-in-binary-tree": {
+      "artist": "Jónsi",
+      "title": "Grow Till Tall",
+      "album": "Go",
+      "why": "Growth that never had to bear more than it could hold, all the way down from the seed."
+    },
+    "validate-binary-search-tree": {
+      "artist": "Arvo Pärt",
+      "title": "Fratres",
+      "album": "Tabula Rasa",
+      "why": "Every variation obeys a rule set at the very top. One layer breaking it anywhere breaks the whole lineage."
+    },
+    "kth-smallest-element-in-a-bst": {
+      "artist": "Philip Glass",
+      "title": "Knee Play 1",
+      "album": "Einstein on the Beach",
+      "why": "A choir counting, in order, out loud. Walk the lineage lightest first and stop at the one you need."
+    },
+    "construct-binary-tree-from-preorder-and-inorder-traversal": {
+      "artist": "Sigur Rós",
+      "title": "Svefn-g-englar",
+      "album": "Ágætis byrjun",
+      "why": "Something grown rather than built, unfolding branch by branch. The job your director gave you, and the chapter's theme with it."
+    },
+    "binary-tree-maximum-path-sum": {
+      "artist": "65daysofstatic",
+      "title": "Radio Protector",
+      "album": "One Time for All Time",
+      "why": "Starts low and climbs to the strongest line you can draw through the whole structure. Drop the branches that drag you down."
+    },
+    "serialize-and-deserialize-binary-tree": {
+      "artist": "Jóhann Jóhannsson",
+      "title": "IBM 1402 Card Read-Punch",
+      "album": "IBM 1401, A User's Manual",
+      "why": "Built from recordings of an old mainframe. A structure punched into a line of text, and read back identical on the far side."
+    },
+
+    "kth-largest-element-in-a-stream": {
+      "artist": "Hildur Guðnadóttir",
+      "title": "Bridge of Death",
+      "album": "Chernobyl (Music from the Original TV Series)",
+      "why": "Made from sounds recorded inside a real power plant. A stream of readings that never ends, and the one that matters is not the worst."
+    },
+    "last-stone-weight": {
+      "artist": "Hans Zimmer",
+      "title": "Journey to the Line",
+      "album": "The Thin Red Line (Original Motion Picture Soundtrack)",
+      "why": "Attrition, slowly. The two strongest meet, and one walks away lighter by the difference."
+    },
+    "k-closest-points-to-origin": {
+      "artist": "Mica Levi",
+      "title": "Love",
+      "album": "Under the Skin (Original Motion Picture Soundtrack)",
+      "why": "Something nearby that hears you first and could reach you first. In a dark forest, the neighbours are the danger."
+    },
+    "kth-largest-element-in-an-array": {
+      "artist": "Tim Hecker",
+      "title": "In the Fog I",
+      "album": "Ravedeath, 1972",
+      "why": "A signal buried in deliberate noise. You want the one loud enough to be heard and quiet enough not to be traced."
+    },
+    "task-scheduler": {
+      "artist": "Jóhann Jóhannsson",
+      "title": "Flight from the City",
+      "album": "Orphée",
+      "why": "For choosing which system to broadcast to first, knowing what that choice does. One transmitter, and every target class has to wait its turn."
+    },
+    "design-twitter": {
+      "artist": "Boards of Canada",
+      "title": "Telephasic Workshop",
+      "album": "Music Has the Right to Children",
+      "why": "Voices pulled off broadcasts and stitched into a feed. The back channel, newest first."
+    },
+    "find-median-from-data-stream": {
+      "artist": "Ryuichi Sakamoto",
+      "title": "The Revenant Main Theme",
+      "album": "The Revenant (Original Motion Picture Soundtrack)",
+      "why": "Endurance held at one level for as long as it takes. The deterrence index cannot waver, and neither can the Swordholder."
+    },
+
+    "subsets": {
+      "artist": "Steve Reich",
+      "title": "Electric Counterpoint",
+      "album": "Different Trains / Electric Counterpoint",
+      "why": "Enumerating every configuration and abandoning the ones that collapse. Literally the algorithm, starting with the widest sweep of all."
+    },
+    "combination-sum": {
+      "artist": "Vangelis",
+      "title": "Pulstar",
+      "album": "Albedo 0.39",
+      "why": "Pulses of fixed size, repeated and summed until the orbit is reached."
+    },
+    "combination-sum-ii": {
+      "artist": "Ben Frost",
+      "title": "Theory of Machines",
+      "album": "Theory of Machines",
+      "why": "Industrial, salvaged, and nothing fires twice. A rack of single-use charges and every distinct way to spend them."
+    },
+    "permutations": {
+      "artist": "Nils Frahm",
+      "title": "Sunson",
+      "album": "All Melody",
+      "why": "Three suns, and the order they rise in decides whether the day is survivable. Every order, once."
+    },
+    "subsets-ii": {
+      "artist": "Sigur Rós",
+      "title": "Untitled #1 (Vaka)",
+      "album": "( )",
+      "why": "From an album where every track is untitled. Identical units can only be told apart by where they sit, never by name."
+    },
+    "generate-parentheses": {
+      "artist": "Max Richter",
+      "title": "Spring 1",
+      "album": "Recomposed by Max Richter: Vivaldi, The Four Seasons",
+      "why": "A calendar recomposed: Vivaldi's seasons cut into loops that open and close inside one another, Stable inside Chaotic."
+    },
+    "word-search": {
+      "artist": "Clint Mansell",
+      "title": "Xibalba",
+      "album": "The Fountain (Original Motion Picture Soundtrack)",
+      "why": "Named for an underworld written in glyphs. Trace a word across the hull, one neighbouring mark at a time, never touching the same one twice."
+    },
+    "palindrome-partitioning": {
+      "artist": "Ludwig Göransson",
+      "title": "Posterity",
+      "album": "Tenet (Original Motion Picture Soundtrack)",
+      "why": "From the film whose title reads the same backwards. Every unit in the pulse train survives being read in reverse."
+    },
+    "letter-combinations-of-a-phone-number": {
+      "artist": "Kraftwerk",
+      "title": "The Telephone Call",
+      "album": "Techno Pop",
+      "why": "A telephone exchange, digits and dial tones. Each number on the old keypad hiding three or four letters."
+    },
+    "n-queens": {
+      "artist": "Jóhann Jóhannsson",
+      "title": "A Model of the Universe",
+      "album": "The Theory of Everything (Original Motion Picture Soundtrack)",
+      "why": "The last simulation: a model of the universe where nothing pulls on anything else. Place every body and let it hold still."
+    },
+
+    "implement-trie-prefix-tree": {
+      "artist": "Jóhann Jóhannsson",
+      "title": "Sapir-Whorf",
+      "album": "Arrival (Original Motion Picture Soundtrack)",
+      "why": "The definitive score for decoding an alien language one shared prefix at a time."
+    },
+    "design-add-and-search-words-data-structure": {
+      "artist": "Jóhann Jóhannsson",
+      "title": "Decyphering",
+      "album": "Arrival (Original Motion Picture Soundtrack)",
+      "why": "Forty light-years of dust have eaten some of the glyphs. Read what is left, and let every dot stand for anything."
+    },
+    "word-search-ii": {
+      "artist": "Ben Salisbury & Geoff Barrow",
+      "title": "Approaching the Shimmer",
+      "album": "Annihilation (Original Motion Picture Soundtrack)",
+      "why": "Inside the Shimmer, words grow on the walls. The whole inscription now: every word on the hull, running in every direction and sharing glyphs where they cross."
+    },
+
+    "number-of-islands": {
+      "artist": "Sigur Rós",
+      "title": "Hoppípolla",
+      "album": "Takk...",
+      "why": "'Hopping into puddles'. Every scarred sector you can reach in one step belongs to the same scar."
+    },
+    "max-area-of-island": {
+      "artist": "Mogwai",
+      "title": "Mogwai Fear Satan",
+      "album": "Young Team",
+      "why": "Quiet, then enormous. A scout leaves a hairline; something heavy tears a wake this wide."
+    },
+    "clone-graph": {
+      "artist": "Kenji Kawai",
+      "title": "Making of Cyborg",
+      "album": "Ghost in the Shell (Original Soundtrack)",
+      "why": "A body assembled node by node into a perfect copy, with nothing left pointing at the original."
+    },
+    "walls-and-gates": {
+      "artist": "Hildur Guðnadóttir",
+      "title": "Corridor",
+      "album": "Chernobyl (Music from the Original TV Series)",
+      "why": "How far every room is from cover, measured one corridor at a time, with the debris you cannot cross in between."
+    },
+    "rotting-oranges": {
+      "artist": "Cliff Martinez",
+      "title": "Contagion",
+      "album": "Contagion (Music from the Motion Picture)",
+      "why": "One minute per hop. A pulse that spreads to every clean neighbour, and the only question is how long until it has reached them all."
+    },
+    "pacific-atlantic-water-flow": {
+      "artist": "Max Richter",
+      "title": "Europe, After the Rain",
+      "album": "Memoryhouse",
+      "why": "Rain on high ground, and it runs downhill to one coast or the other. You want the cells that can reach both."
+    },
+    "surrounded-regions": {
+      "artist": "Mica Levi",
+      "title": "Lipstick to Void",
+      "album": "Under the Skin (Original Motion Picture Soundtrack)",
+      "why": "A dark pocket that takes everything in and lets nothing signal out. Mark the black domains solid."
+    },
+    "course-schedule": {
+      "artist": "Max Cooper",
+      "title": "Order from Chaos",
+      "album": "Emergence",
+      "why": "A research plan arrives as a tangle of dependencies. Either an order falls out of it, or there is a loop and the drive is never built."
+    },
+    "course-schedule-ii": {
+      "artist": "Steve Reich",
+      "title": "Music for 18 Musicians: Pulses",
+      "album": "Music for 18 Musicians",
+      "why": "Eighteen players, and nobody moves to the next section until the cue it waits on has sounded. The build order, played."
+    },
+    "graph-valid-tree": {
+      "artist": "Alvin Lucier",
+      "title": "I Am Sitting in a Room",
+      "album": "I Am Sitting in a Room",
+      "why": "A voice played back into a room again and again until the room's own resonance swallows it. That is what a loop does to a broadcast."
+    },
+    "number-of-connected-components-in-an-undirected-graph": {
+      "artist": "Jon Hopkins",
+      "title": "Immunity",
+      "album": "Immunity",
+      "why": "A network resolving itself slowly out of noise. Ships that can hear each other, and how many separate groups the fleet has become."
+    },
+    "redundant-connection": {
+      "artist": "Kiasmos",
+      "title": "Looped",
+      "album": "Kiasmos",
+      "why": "One link too many and the signal starts circling. Find the link that closed the loop and cut it."
+    },
+    "word-ladder": {
+      "artist": "John Murphy",
+      "title": "Adagio in D Minor",
+      "album": "Sunshine (Music from the Motion Picture)",
+      "why": "Scored for a journey whose last step is the Sun. The wake that ends here, one glyph changed at a time."
+    },
+
+    "network-delay-time": {
+      "artist": "Hans Zimmer",
+      "title": "Mombasa",
+      "album": "Inception (Music from the Motion Picture)",
+      "why": "Shortest-path music. Relentless, and it never stops to consider an alternative route. The warning has to outrun the photoid."
+    },
+    "reconstruct-itinerary": {
+      "artist": "Kraftwerk",
+      "title": "Trans-Europe Express",
+      "album": "Trans-Europe Express",
+      "why": "Station to station along a fixed line. Every hop used once, in the only order the log allows."
+    },
+    "min-cost-to-connect-all-points": {
+      "artist": "Clint Mansell",
+      "title": "Welcome to Lunar Industries",
+      "album": "Moon (Original Motion Picture Soundtrack)",
+      "why": "A lonely base on the Moon. Wire every shelter into one network with the least cable you can get away with."
+    },
+    "swim-in-rising-water": {
+      "artist": "Explosions in the Sky",
+      "title": "The Birth and Death of the Day",
+      "album": "All of a Sudden I Miss Everyone",
+      "why": "Hour by hour the shields come up. Wait for the earliest hour that opens a path from one corner of the yards to the other."
+    },
+    "alien-dictionary": {
+      "artist": "Jóhann Jóhannsson",
+      "title": "Heptapod B",
+      "album": "Arrival (Original Motion Picture Soundtrack)",
+      "why": "An alphabet nobody has seen, recovered only from the order the words were filed in."
+    },
+    "cheapest-flights-within-k-stops": {
+      "artist": "Steven Price",
+      "title": "Shenzou",
+      "album": "Gravity (Original Motion Picture Soundtrack)",
+      "why": "Station to station on whatever fuel is left, with only so many restarts. The cheapest route that still gets there."
+    },
+
+    "climbing-stairs": {
+      "artist": "65daysofstatic",
+      "title": "Debutante",
+      "album": "We Were Exploding Anyway",
+      "why": "Building acceleration in stages, each detonation timed to the last, and every stage the sum of the two before it."
+    },
+    "min-cost-climbing-stairs": {
+      "artist": "Ludovico Einaudi",
+      "title": "Experience",
+      "album": "In a Time Lapse",
+      "why": "A climb built one step at a time. Every ignition costs something; pay the least you can and still reach the top."
+    },
+    "house-robber": {
+      "artist": "David Holmes",
+      "title": "The Plan",
+      "album": "Ocean's Eleven (Music from the Motion Picture)",
+      "why": "Heist music for a harvest with one rule: never take two neighbours, or the shock fronts overlap."
+    },
+    "house-robber-ii": {
+      "artist": "Brian Eno",
+      "title": "2/1",
+      "album": "Ambient 1: Music for Airports",
+      "why": "Built from tape loops, where the end joins the start. On a ring, the first charge and the last are neighbours too."
+    },
+    "longest-palindromic-substring": {
+      "artist": "Philip Glass",
+      "title": "Metamorphosis Two",
+      "album": "Solo Piano",
+      "why": "Phrases that turn and come back the way they went. Find the longest stretch of telemetry that does the same."
+    },
+    "palindromic-substrings": {
+      "artist": "Ryuichi Sakamoto",
+      "title": "aqua",
+      "album": "BTTB",
+      "why": "A short, symmetric piano piece. Count every mirrored stretch in it, of any length."
+    },
+    "decode-ways": {
+      "artist": "Boards of Canada",
+      "title": "Aquarius",
+      "album": "Music Has the Right to Children",
+      "why": "Voices reading out numbers over a broken-down groove. A bare string of digits, and every way it could spell a schedule."
+    },
+    "coin-change": {
+      "artist": "Arvo Pärt",
+      "title": "Für Alina",
+      "album": "Alina",
+      "why": "Written with almost nothing: the fewest notes that still add up to the whole piece. The fewest charges that add up to the impulse."
+    },
+    "maximum-product-subarray": {
+      "artist": "Rival Consoles",
+      "title": "Persona",
+      "album": "Persona",
+      "why": "Synth lines pushed through stage after stage of gain, some of them inverted. Tap the chain where the signal is strongest."
+    },
+    "word-break": {
+      "artist": "Aphex Twin",
+      "title": "Vordhosbn",
+      "album": "Drukqs",
+      "why": "A title that looks like noise until you find where the words break. Commands run together with no separators."
+    },
+    "longest-increasing-subsequence": {
+      "artist": "Explosions in the Sky",
+      "title": "The Only Moment We Were Alone",
+      "album": "The Earth Is Not a Cold Dead Place",
+      "why": "Noise and jitter on the stand, and underneath it a line that only ever climbs."
+    },
+    "partition-equal-subset-sum": {
+      "artist": "Philip Glass",
+      "title": "Facades",
+      "album": "Glassworks",
+      "why": "Two voices carrying equal weight, port and starboard. Any imbalance and the sail starts to tumble."
+    },
+
+    "unique-paths": {
+      "artist": "Philip Glass",
+      "title": "The Grid",
+      "album": "Koyaanisqatsi",
+      "why": "A city seen from above at speed, all corridors and junctions. Every route from the top-left to the gate, counted."
+    },
+    "longest-common-subsequence": {
+      "artist": "Jóhann Jóhannsson",
+      "title": "The Sun's Gone Dim and the Sky's Turned Black",
+      "album": "IBM 1401, A User's Manual",
+      "why": "Two damaged copies of one station's last broadcast. What they still share is what survived the fold."
+    },
+    "best-time-to-buy-and-sell-stock-with-cooldown": {
+      "artist": "Ennio Morricone",
+      "title": "The Ecstasy of Gold",
+      "album": "The Good, the Bad and the Ugly (Original Motion Picture Soundtrack)",
+      "why": "A gold rush at the end of the world. Buy, sell, and sit out the day after every sale."
+    },
+    "coin-change-ii": {
+      "artist": "Michael Nyman",
+      "title": "The Heart Asks Pleasure First",
+      "album": "The Piano",
+      "why": "A piano carried ashore by boat and, at the end, pushed overboard. Every way the weights can add up before anyone chooses."
+    },
+    "target-sum": {
+      "artist": "Hans Zimmer",
+      "title": "No Time for Caution",
+      "album": "Interstellar (Original Motion Picture Soundtrack)",
+      "why": "The docking scene. Every thruster fires once, forward or back, and the sum has to be exactly right."
+    },
+    "interleaving-string": {
+      "artist": "Moderat",
+      "title": "A New Error",
+      "album": "Moderat",
+      "why": "Two acts sharing one channel, each keeping its own parts in order while the relay takes from either."
+    },
+    "longest-increasing-path-in-a-matrix": {
+      "artist": "M83",
+      "title": "Outro",
+      "album": "Hurry Up, We're Dreaming",
+      "why": "A climb that only goes up. Out of the sag one strictly higher cell at a time, as far as it will carry you."
+    },
+    "distinct-subsequences": {
+      "artist": "Harold Budd & Brian Eno",
+      "title": "An Echo of Night",
+      "album": "The Pearl",
+      "why": "A call sign smeared across a broadcast like an echo. Count every way its glyphs can still be picked out in order."
+    },
+    "edit-distance": {
+      "artist": "Ólafur Arnalds",
+      "title": "re:member",
+      "album": "re:member",
+      "why": "Putting an original back together from what came through the fold. The fewest repairs that make it whole."
+    },
+    "burst-balloons": {
+      "artist": "Explosions in the Sky",
+      "title": "Catastrophe and the Cure",
+      "album": "All of a Sudden I Miss Everyone",
+      "why": "Each dome vented in turn, its energy set by whatever still stands beside it. Choose the order, and save the last one for last."
+    },
+    "regular-expression-matching": {
+      "artist": "Clint Mansell",
+      "title": "Lux Aeterna",
+      "album": "Requiem for a Dream (Music from the Motion Picture)",
+      "why": "Collapse as an inevitability you can hear coming from the first bar. The last filter decides who leaves on the light-speed ship."
+    },
+
+    "maximum-subarray": {
+      "artist": "Arvo Pärt",
+      "title": "Spiegel im Spiegel",
+      "album": "Alina",
+      "why": "Every note final, nothing taken back. The Great Ravine has no second chances: carry the running stretch or drop it, day by day."
+    },
+    "jump-game": {
+      "artist": "Gustavo Santaolalla",
+      "title": "The Last of Us",
+      "album": "The Last of Us (Video Game Soundtrack)",
+      "why": "Survival logistics on a dying world. Can the crawler reach the last depot at all?"
+    },
+    "jump-game-ii": {
+      "artist": "Junkie XL",
+      "title": "Brothers in Arms",
+      "album": "Mad Max: Fury Road (Original Motion Picture Soundtrack)",
+      "why": "A war rig crossing a wasteland on the fewest stops it can survive. Every refuel burns something you cannot replace."
+    },
+    "gas-station": {
+      "artist": "Boards of Canada",
+      "title": "Dayvan Cowboy",
+      "album": "The Campfire Headphase",
+      "why": "A long drive with the windows down, all the way round the rim and back to where you started."
+    },
+    "hand-of-straights": {
+      "artist": "Penguin Cafe Orchestra",
+      "title": "Music for a Found Harmonium",
+      "album": "Broadcasting from Home",
+      "why": "A tune for people working in sequence, each crew one level after the next, with nobody left over."
+    },
+    "merge-triplets-to-form-target-triplet": {
+      "artist": "Benjamin Wallfisch & Hans Zimmer",
+      "title": "Mesa",
+      "album": "Blade Runner 2049 (Original Motion Picture Soundtrack)",
+      "why": "A scrapyard world. Fuse what you salvage until it matches what you need, and never take anything that overshoots."
+    },
+    "partition-labels": {
+      "artist": "John Murphy",
+      "title": "In the House - In a Heartbeat",
+      "album": "28 Days Later: The Soundtrack Album",
+      "why": "Infection music. Seal every family's habitats inside one zone, and make the zones as small as the fever allows."
+    },
+    "valid-parenthesis-string": {
+      "artist": "Steven Price",
+      "title": "Airlock",
+      "album": "Gravity (Original Motion Picture Soundtrack)",
+      "why": "Out through one hatch and back in through the same one. The log has to balance, corrupted entries and all."
+    },
+
+    "insert-interval": {
+      "artist": "Ólafur Arnalds",
+      "title": "Tomorrow's Song",
+      "album": "Living Room Songs",
+      "why": "A window predicted for tomorrow, slotted into a schedule that was already in order."
+    },
+    "merge-intervals": {
+      "artist": "Steve Reich",
+      "title": "Different Trains",
+      "album": "Different Trains / Electric Counterpoint",
+      "why": "Overlapping windows that have to be scheduled against each other or lost. Three observatories' predictions, merged into one timetable."
+    },
+    "non-overlapping-intervals": {
+      "artist": "Max Richter",
+      "title": "Infra 5",
+      "album": "Infra",
+      "why": "A piece made to sit between other things. Cancel the fewest bookings so the rest never touch."
+    },
+    "meeting-rooms": {
+      "artist": "Brian Eno",
+      "title": "Signals",
+      "album": "Apollo: Atmospheres and Soundtracks",
+      "why": "One dish listening to one star. Either the bookings fit on it one after another, or they do not."
+    },
+    "meeting-rooms-ii": {
+      "artist": "Biosphere",
+      "title": "Antennaria",
+      "album": "Substrata",
+      "why": "Named for a plant, and it sounds like a field of antennas. How many dishes does the moon need?"
+    },
+    "minimum-interval-to-include-each-query": {
+      "artist": "Max Richter",
+      "title": "Written on the Sky",
+      "album": "The Blue Notebooks",
+      "why": "The message goes out piece by piece, each through the narrowest window that holds it. Written on the sky."
+    },
+
+    "rotate-image": {
+      "artist": "Johann Strauss II",
+      "title": "The Blue Danube",
+      "album": "2001: A Space Odyssey (Original Motion Picture Soundtrack)",
+      "why": "Kubrick's station, turning in waltz time. Rotate the plate a quarter turn, in place."
+    },
+    "spiral-matrix": {
+      "artist": "Vangelis",
+      "title": "Spiral",
+      "album": "Spiral",
+      "why": "Round the edge and inward, ring by ring, until every cell has been passed over once."
+    },
+    "set-matrix-zeroes": {
+      "artist": "Philip Glass",
+      "title": "Koyaanisqatsi",
+      "album": "Koyaanisqatsi (Life Out of Balance)",
+      "why": "Geometry as dread. A world losing a dimension, set to organ. A detector touched the flat region, and its row and column go dark with it."
+    },
+    "happy-number": {
+      "artist": "Boards of Canada",
+      "title": "Happy Cycling",
+      "album": "Music Has the Right to Children",
+      "why": "Square the digits, add them up, go round again. A happy code settles at 1; an unhappy one cycles forever."
+    },
+    "plus-one": {
+      "artist": "Hans Zimmer",
+      "title": "Time",
+      "album": "Inception (Music from the Motion Picture)",
+      "why": "Another day added to the counter, one bar built on top of the last, carrying when it has to."
+    },
+    "powx-n": {
+      "artist": "Sigur Rós",
+      "title": "Glósóli",
+      "album": "Takk...",
+      "why": "Starts as almost nothing and keeps squaring itself until it fills the sky. The fold, compounding by the hour."
+    },
+    "multiply-strings": {
+      "artist": "Kraftwerk",
+      "title": "Pocket Calculator",
+      "album": "Computer World",
+      "why": "Arithmetic on a tiny machine with no big-number library, one digit against another, by hand."
+    },
+    "detect-squares": {
+      "artist": "Squarepusher",
+      "title": "Tommib",
+      "album": "Go Plastic",
+      "why": "Squarepusher, obviously. A brief, calm piece while you count the squares the beacons make."
+    },
+
+    "single-number": {
+      "artist": "Aphex Twin",
+      "title": "Avril 14th",
+      "album": "Drukqs",
+      "why": "A few quiet bars, nothing doubled. Every other packet came in pairs; one travelled alone."
+    },
+    "number-of-1-bits": {
+      "artist": "Ryoji Ikeda",
+      "title": "data.matrix",
+      "album": "dataplex",
+      "why": "Data turned straight into pulses and silence. Every 1 bit costs the laser a flash."
+    },
+    "counting-bits": {
+      "artist": "Laurie Spiegel",
+      "title": "Patchwork",
+      "album": "The Expanding Universe",
+      "why": "Algorithmic music from a Bell Labs computer, each pattern derived from the ones before it. The whole table, built from smaller entries."
+    },
+    "reverse-bits": {
+      "artist": "Aphex Twin",
+      "title": "aisatsana",
+      "album": "Syro",
+      "why": "The title is a name written backwards. A word sent so that it arrives the right way round when read from the other end."
+    },
+    "missing-number": {
+      "artist": "Max Richter",
+      "title": "Shadow Journal",
+      "album": "The Blue Notebooks",
+      "why": "Everything accounted for except one frame, and the only way to see the gap is to add up all the rest."
+    },
+    "sum-of-two-integers": {
+      "artist": "Kraftwerk",
+      "title": "Computer World",
+      "album": "Computer World",
+      "why": "Logic gates, shift registers, and a machine that still has to add. XOR for the sum, AND for the carry."
+    },
+    "reverse-integer": {
+      "artist": "Vangelis",
+      "title": "Tears in Rain",
+      "album": "Blade Runner (Original Soundtrack)",
+      "why": "The last mission is compressing everything you were into the fewest bits that still count as a message, and then sending it. There was only ever one possible track."
     }
   },
 
@@ -154,7 +949,7 @@
             "album": "Inception (Music from the Motion Picture)",
             "why": "Shortest-path music. Relentless, and it never stops to consider an alternative route." },
     "13": { "artist": "65daysofstatic", "title": "Debutante",
-            "album": "No Man's Sky: Music for an Infinite Universe",
+            "album": "We Were Exploding Anyway",
             "why": "Building acceleration in stages, each detonation timed to the last." },
     "14": { "artist": "Clint Mansell", "title": "Lux Aeterna",
             "album": "Requiem for a Dream (Music from the Motion Picture)",

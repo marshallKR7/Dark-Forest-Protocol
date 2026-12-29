@@ -93,9 +93,9 @@ addition, overflow-checked digit reversal). Free once you've solved the problem.
 
 **Earned tracks** — clearing a mission unlocks one curated track, chosen for that
 story beat. Buttons open it in the Spotify desktop app (`spotify:` URI) or on the
-web, or copy `Artist — Title`. The whole campaign is scored: 20 individually
-picked for the authored missions, plus a fallback per remaining chapter, and the
-archive lives at `/soundtrack`.
+web, or copy `Artist — Title`. All 150 missions have their own track (each
+chapter also keeps a fallback for any mission added later), and the archive lives
+at `/soundtrack`.
 
 These are **search links, not hardcoded track ids** — a stale id 404s, a search
 always lands you somewhere useful. Unearned picks are withheld by the API itself,
