@@ -2988,7 +2988,241 @@ const VIZ_PATTERNS = (() => {
     });
   }
 
+  /* ======================================================= greedy (Ch15)
+     One left-to-right pass each; the frame shows the single number (or two)
+     the greedy keeps, and why it never needs to look back. */
+
+  function greedyPattern(input) {
+    switch (input.mode) {
+      case 'kadane': return kadaneViz(input);
+      case 'jump': return jumpViz(input);
+      case 'jump2': return jump2Viz(input);
+      case 'gas': return gasViz(input);
+      case 'hand': return handViz(input);
+      case 'triplets': return tripletsViz(input);
+      case 'labels': return labelsViz(input);
+      case 'parens': return parensViz(input);
+      default: return [];
+    }
+  }
+
+  function kadaneViz({ nums }) {
+    let cur = nums[0], best = nums[0], lo = 0, bestLo = 0, bestHi = 0;
+    const frames = [];
+    const snap = (i, banner, note) => frames.push({
+      row: row(nums.map((v, k) => cell(v, k >= bestLo && k <= bestHi && i >= nums.length ? 'hit' : k === i ? 'active' : k >= lo && k < i ? 'inwin' : 'idle')), 'daily balance'),
+      window: i < nums.length ? { lo, hi: i } : { lo: bestLo, hi: bestHi },
+      pointers: i < nums.length ? [{ i, label: 'i' }] : [],
+      side: { title: 'running', entries: [{ k: 'best ending here', v: cur, tone: 'inwin' }, { k: 'best overall', v: best, tone: 'hit' }] },
+      banner, note,
+    });
+    snap(0, { text: `start: ${nums[0]}`, tone: 'note' }, 'The window is the best stretch ENDING at i. Best overall is kept separately.');
+    for (let i = 1; i < nums.length; i++) {
+      const x = nums[i];
+      if (cur + x < x) { cur = x; lo = i; } else cur += x;
+      if (cur > best) { best = cur; bestLo = lo; bestHi = i; }
+      snap(i, cur === x && lo === i ? { text: `${x}: start over here (old run was negative)`, tone: 'miss' }
+                                     : { text: `${x}: extend → ${cur}`, tone: 'active' },
+           lo === i ? 'Everything before had a negative total — carrying it would only lower whatever comes next. Drop it.'
+                    : `Best stretch ending here: ${cur}. Best anywhere so far: ${best}.`);
+    }
+    snap(nums.length, { text: `best stretch: ${best}`, tone: 'hit' }, 'One pass, two numbers: O(n) time, O(1) space.');
+    return frames;
+  }
+
+  function jumpViz({ nums }) {
+    let reach = 0;
+    const frames = [];
+    const snap = (i, banner, note) => frames.push({
+      row: row(nums.map((v, k) => cell(v, k === i ? 'active' : k <= reach ? 'inwin' : 'idle')), 'max hop from each depot'),
+      window: { lo: 0, hi: Math.min(reach, nums.length - 1) },
+      pointers: [{ i: Math.min(i, nums.length - 1), label: 'i' }, ...(reach < nums.length ? [{ i: reach, label: 'reach', tone: 'cyan' }] : [])],
+      banner, note,
+    });
+    snap(0, { text: 'frontier = depot 0', tone: 'note' }, 'Track only the farthest depot reachable so far. Every depot inside the frontier is reachable somehow.');
+    for (let i = 0; i < nums.length; i++) {
+      if (i > reach) {
+        snap(i, { text: `depot ${i} is beyond the frontier → false`, tone: 'miss' }, 'Nothing reachable can hop this far.');
+        return frames;
+      }
+      const old = reach;
+      reach = Math.max(reach, i + nums[i]);
+      snap(i, reach > old ? { text: `depot ${i}: frontier ${old} → ${reach}`, tone: 'active' } : { text: `depot ${i}: frontier stays ${reach}`, tone: 'idle' },
+           nums[i] === 0 ? 'A dry depot — harmless as long as the frontier is already past it.' : `From here the crawler can reach ${i + nums[i]}.`);
+      if (reach >= nums.length - 1) {
+        snap(i, { text: 'last depot inside the frontier → true', tone: 'hit' }, 'O(n), one pass; no route is ever reconstructed.');
+        return frames;
+      }
+    }
+    return frames;
+  }
+
+  function jump2Viz({ nums }) {
+    const frames = [];
+    let l = 0, r = 0, jumps = 0;
+    const snap = (banner, note, far) => frames.push({
+      row: row(nums.map((v, k) => cell(v, k >= l && k <= r ? 'inwin' : far != null && k > r && k <= far ? 'note' : k < l ? 'done' : 'idle')), 'max hop'),
+      window: { lo: l, hi: Math.min(r, nums.length - 1) },
+      side: { title: 'hops', entries: [{ k: 'hops so far', v: jumps, tone: 'hit' }] },
+      banner, note,
+    });
+    snap({ text: 'hop 0 covers depot 0', tone: 'note' }, 'BFS without a queue: every depot reachable in k hops forms one contiguous window.');
+    while (r < nums.length - 1) {
+      let far = r;
+      for (let i = l; i <= r; i++) far = Math.max(far, i + nums[i]);
+      snap({ text: `from window [${l}, ${r}] the next hop can reach ${far}`, tone: 'active' }, 'The farthest i + nums[i] over the whole window is where the next window ends.', far);
+      l = r + 1; r = far; jumps++;
+      snap({ text: `hop ${jumps}: window [${l}, ${Math.min(r, nums.length - 1)}]`, tone: 'inwin' }, `Every depot in this window can be reached in exactly ${jumps} hop${jumps === 1 ? '' : 's'}.`);
+    }
+    snap({ text: `last depot reached in ${jumps} hops`, tone: 'hit' }, 'Each depot is scanned once: O(n).');
+    return frames;
+  }
+
+  function gasViz({ gas, cost }) {
+    const n = gas.length;
+    const total = gas.reduce((a, b) => a + b, 0) - cost.reduce((a, b) => a + b, 0);
+    let tank = 0, start = 0;
+    const frames = [];
+    const snap = (i, banner, note) => frames.push({
+      row: row(gas.map((g, k) => cell(g, k === i ? 'active' : k >= start && k < i ? 'inwin' : k < start ? 'done' : 'idle')), 'oxygen at habitat'),
+      row2: row(cost.map((c, k) => cell(c, k === i ? 'active' : 'idle')), 'cost to the next habitat'),
+      pointers: [{ i: Math.min(start, n - 1), label: 'start', tone: 'cyan' }],
+      side: { title: 'tank', entries: [{ k: 'tank', v: tank, tone: tank < 0 ? 'miss' : 'inwin' }, { k: 'total surplus', v: total, tone: total < 0 ? 'miss' : 'hit' }] },
+      banner, note,
+    });
+    snap(-1, total < 0 ? { text: `total ${total} < 0 → no start works`, tone: 'miss' } : { text: `total surplus ${total} ≥ 0 — some start works`, tone: 'note' },
+         'If the whole ring holds less oxygen than it burns, nobody can loop. Otherwise exactly one start works.');
+    if (total < 0) return frames;
+    for (let i = 0; i < n; i++) {
+      tank += gas[i] - cost[i];
+      if (tank < 0) {
+        snap(i, { text: `ran dry leaving ${i} → next candidate ${i + 1}`, tone: 'miss' },
+             start === i ? `Starting at ${i} itself runs dry on the first drive.`
+                         : `Every habitat from ${start} to ${i} reaches ${i} with no more oxygen than this run had, so none of them can start the loop either.`);
+        start = i + 1; tank = 0;
+      } else {
+        snap(i, { text: `habitat ${i}: tank ${tank}`, tone: 'active' }, `+${gas[i]} − ${cost[i]}.`);
+      }
+    }
+    snap(n, { text: `start at habitat ${start}`, tone: 'hit' }, 'One pass. The total check covers the wrap-around part of the loop: O(n), O(1) space.');
+    return frames;
+  }
+
+  function handViz({ hand, k }) {
+    const counts = new Map();
+    hand.forEach(h => counts.set(h, (counts.get(h) || 0) + 1));
+    const keys = [...counts.keys()].sort((a, b) => a - b);
+    const groups = [];
+    const frames = [];
+    const snap = (focus, banner, note) => frames.push({
+      row: row(keys.map(v => cell(`${v}×${counts.get(v)}`, focus.includes(v) ? 'active' : counts.get(v) === 0 ? 'done' : 'idle')), 'value × copies left'),
+      side: { title: `crews · ${groups.length}`, entries: groups.map(g => ({ k: `[${g.join(',')}]`, tone: 'hit' })) },
+      banner, note,
+    });
+    snap([], { text: `${hand.length} cards, groups of ${k}`, tone: 'note' }, 'The smallest card left can only START a group — nothing smaller remains to come before it.');
+    for (const v of keys) {
+      while (counts.get(v) > 0) {
+        const run = Array.from({ length: k }, (_, i) => v + i);
+        const missing = run.find(w => !(counts.get(w) > 0));
+        if (missing !== undefined) {
+          snap(run, { text: `group from ${v} needs ${missing} — none left → false`, tone: 'miss' }, 'The forced group cannot be completed.');
+          return frames;
+        }
+        run.forEach(w => counts.set(w, counts.get(w) - 1));
+        groups.push(run);
+        snap(run, { text: `crew [${run.join(', ')}]`, tone: 'hit' }, `${v} is the smallest card left, so its group is forced: ${run.join(', ')}.`);
+      }
+    }
+    snap([], { text: `all cards grouped → true`, tone: 'hit' }, 'Sorted distinct values, each handled once with its count: O(n log n).');
+    return frames;
+  }
+
+  function tripletsViz({ triplets, target }) {
+    const found = [false, false, false];
+    const frames = [];
+    const verdict = [];
+    const snap = (i, banner, note) => frames.push({
+      grid: { caption: `triplets · target [${target.join(', ')}]`,
+              cells: triplets.map((tr, r) => tr.map((v, c) => cell(v, r === i ? (verdict[r] === 'bad' && v > target[c] ? 'miss' : 'active')
+                : verdict[r] === 'bad' ? 'done' : verdict[r] === 'ok' && v === target[c] ? 'hit' : 'idle'))) },
+      row: row(target.map((v, c) => cell(v, found[c] ? 'hit' : 'idle')), 'target positions covered'),
+      banner, note,
+    });
+    snap(-1, { text: 'merging only ever raises values', tone: 'note' }, 'So a triplet that overshoots the target anywhere can never be used.');
+    triplets.forEach((tr, i) => {
+      if (tr.some((v, c) => v > target[c])) {
+        verdict[i] = 'bad';
+        snap(i, { text: `[${tr.join(',')}] overshoots — discard`, tone: 'miss' }, 'Merging it in would leave a value above the target that nothing can lower.');
+      } else {
+        verdict[i] = 'ok';
+        tr.forEach((v, c) => { if (v === target[c]) found[c] = true; });
+        snap(i, { text: `[${tr.join(',')}] is safe — merge it`, tone: 'hit' }, 'Every value is ≤ the target; matching positions are now covered.');
+      }
+    });
+    const ok = found.every(Boolean);
+    snap(-1, ok ? { text: 'all three positions covered → true', tone: 'hit' } : { text: 'some position never reached → false', tone: 'miss' }, 'One pass over the triplets: O(n).');
+    return frames;
+  }
+
+  function labelsViz({ s }) {
+    const last = {};
+    [...s].forEach((c, i) => { last[c] = i; });
+    const parts = [];
+    let start = 0, end = 0;
+    const frames = [];
+    const snap = (i, banner, note) => frames.push({
+      row: row([...s].map((c, k) => cell(c, k === i ? 'active' : k >= start && k <= end && i >= 0 ? 'inwin' : k < start ? 'done' : 'idle')), 'corridor'),
+      window: i >= 0 ? { lo: start, hi: end } : null,
+      pointers: i >= 0 ? [{ i, label: 'i' }, { i: end, label: 'end', tone: 'cyan' }] : [],
+      side: { title: 'zones', entries: parts.map(p => ({ k: p, tone: 'hit' })) },
+      banner, note,
+    });
+    snap(-1, { text: 'last position of each family recorded', tone: 'note' }, 'A zone can close only when every family in it has had its last habitat.');
+    [...s].forEach((c, i) => {
+      const old = end;
+      end = Math.max(end, last[c]);
+      if (i === end) {
+        parts.push(end - start + 1);
+        snap(i, { text: `close a zone of ${end - start + 1}`, tone: 'hit' }, 'Every family seen in this zone ends by here.');
+        start = i + 1;
+      } else {
+        snap(i, end > old ? { text: `'${c}' last appears at ${last[c]} → zone extends to ${end}`, tone: 'active' } : { text: `'${c}': zone still ends at ${end}`, tone: 'idle' },
+             'The zone must reach the farthest last-position of any family inside it.');
+      }
+    });
+    snap(-1, { text: `zones: [${parts.join(', ')}]`, tone: 'hit' }, 'Two passes over the string: O(n).');
+    return frames;
+  }
+
+  function parensViz({ s }) {
+    let lo = 0, hi = 0;
+    const frames = [];
+    const snap = (i, banner, note) => frames.push({
+      row: row([...s].map((c, k) => cell(c, k === i ? 'active' : k < i ? 'done' : 'idle')), 'airlock log'),
+      pointers: i >= 0 && i < s.length ? [{ i, label: 'i' }] : [],
+      side: { title: 'people outside', entries: [{ k: 'fewest possible', v: lo, tone: 'inwin' }, { k: 'most possible', v: hi, tone: 'note' }] },
+      banner, note,
+    });
+    snap(-1, { text: 'track the range of possible counts', tone: 'note' }, "lo treats each '*' as an entry back in where it can; hi treats it as an exit.");
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (c === '(') { lo++; hi++; } else if (c === ')') { lo--; hi--; } else { lo--; hi++; }
+      if (hi < 0) {
+        snap(i, { text: 'more returns than could possibly have gone out → false', tone: 'miss' }, 'Even reading every * as an exit cannot cover this return.');
+        return frames;
+      }
+      const clamped = lo < 0;
+      lo = Math.max(lo, 0);
+      snap(i, { text: `'${c}': between ${lo} and ${hi} outside`, tone: 'active' },
+           clamped ? 'lo went negative — a negative count is not a real option, so clamp it to 0.' : c === '*' ? 'A * widens the range both ways.' : 'A plain entry moves both bounds together.');
+    }
+    snap(s.length, lo === 0 ? { text: 'zero is possible at the end → consistent', tone: 'hit' } : { text: `at least ${lo} never came back → inconsistent`, tone: 'miss' },
+         'One pass, two counters: O(n) time, O(1) space.');
+    return frames;
+  }
+
   return {
+    'greedy': greedyPattern,
     'dp-2d': dp2d,
     'dp-1d': dp1d,
     'dijkstra': dijkstraPattern,
