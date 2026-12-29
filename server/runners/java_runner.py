@@ -159,10 +159,12 @@ def lit(type_name, v):
         return _arraylist(", ".join(str(x) for x in v))
     if type_name == "List<String>":
         return _arraylist(", ".join(jstr(x) for x in v))
+    # Nested lists go through an array literal: javac's generic inference over a few
+    # hundred nested List.of(...) calls took ~6 s to compile (Reconstruct Itinerary).
     if type_name == "List<List<Integer>>":
-        return _arraylist(", ".join(_arraylist(", ".join(str(x) for x in r)) for r in v))
+        return "Bulk.intLists(new int[][]{" + ",".join(_flat(r, str) for r in v) + "})"
     if type_name == "List<List<String>>":
-        return _arraylist(", ".join(_arraylist(", ".join(jstr(x) for x in r)) for r in v))
+        return "Bulk.stringLists(new String[][]{" + ",".join(_flat(r, jstr) for r in v) + "})"
 
     if type_name == "linked":
         return "ListNode.build(new int[]" + _flat(v, str) + ")"

@@ -134,6 +134,24 @@ public final class Bulk {
         }
     }
 
+    /** Mutable List<List<String>> from an array literal (cheap for javac to compile). */
+    public static List<List<String>> stringLists(String[][] rows) {
+        List<List<String>> out = new ArrayList<>(rows.length);
+        for (String[] r : rows) out.add(new ArrayList<>(Arrays.asList(r)));
+        return out;
+    }
+
+    /** Mutable List<List<Integer>> from an array literal. */
+    public static List<List<Integer>> intLists(int[][] rows) {
+        List<List<Integer>> out = new ArrayList<>(rows.length);
+        for (int[] r : rows) {
+            List<Integer> row = new ArrayList<>(r.length);
+            for (int x : r) row.add(x);
+            out.add(row);
+        }
+        return out;
+    }
+
     /** int[][] whose rows may be empty (a graph's adjacency list): the first line
      *  is the row count, then one comma-separated line per row. */
     public static int[][] intRows(String name) {

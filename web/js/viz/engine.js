@@ -291,7 +291,9 @@ const VizEngine = (() => {
       ctx.font = MONO_SM;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText(g.caption.toUpperCase(), x, y);
+      const cap = fit(g.caption.toUpperCase(), w);
+      ctx.font = MONO_SM;
+      ctx.fillText(cap, x, y);
       y += 14;
     }
     const H = g.h || 200;
@@ -311,13 +313,29 @@ const VizEngine = (() => {
       if (e.dash) ctx.setLineDash([4, 3]);
       const dx = b.cx - a.cx, dy = b.cy - a.cy, len = Math.hypot(dx, dy) || 1;
       const ux = dx / len, uy = dy / len;
-      const sx = a.cx + ux * r, sy = a.cy + uy * r;
-      const ex = b.cx - ux * (r + (e.dir ? 2 : 0)), ey = b.cy - uy * (r + (e.dir ? 2 : 0));
+      // e.off shifts the edge sideways, so a -> b and b -> a do not overlap.
+      const nx = -uy * (e.off || 0), ny = ux * (e.off || 0);
+      const sx = a.cx + ux * r + nx, sy = a.cy + uy * r + ny;
+      const ex = b.cx - ux * (r + (e.dir ? 2 : 0)) + nx, ey = b.cy - uy * (r + (e.dir ? 2 : 0)) + ny;
       ctx.beginPath();
       ctx.moveTo(sx, sy);
       ctx.lineTo(ex, ey);
       ctx.stroke();
       ctx.setLineDash([]);
+      if (e.label != null) {
+        const side = e.off ? Math.sign(e.off) : 1;
+        // 42% of the way along, so labels of two edges crossing at their midpoints do not collide.
+        const lx = sx + (ex - sx) * 0.42 - uy * 9 * side, ly = sy + (ey - sy) * 0.42 + ux * 9 * side;
+        ctx.font = MONO_SM;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#05070b';
+        ctx.strokeText(String(e.label), lx, ly);
+        ctx.fillStyle = !t || e.state === 'idle' ? '#5d6b84' : t.text;
+        ctx.fillText(String(e.label), lx, ly);
+        ctx.strokeStyle = !t || e.state === 'idle' ? '#2c3b52' : t.stroke;
+      }
       if (e.dir) {
         ctx.fillStyle = ctx.strokeStyle;
         ctx.beginPath();

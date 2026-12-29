@@ -1959,7 +1959,359 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ===================================================== advanced graphs (Ch12)
+     Weighted shortest paths, Eulerian paths, spanning trees, min-max paths,
+     topological order from words, and stop-limited Bellman-Ford. */
+
+  function dijkstraPattern(input) {
+    switch (input.mode) {
+      case 'delay': return delayViz(input);
+      case 'itinerary': return itineraryViz(input);
+      case 'prim': return primViz(input);
+      case 'swim': return swimViz(input);
+      case 'alien': return alienViz(input);
+      case 'flights': return flightsViz(input);
+      default: return [];
+    }
+  }
+
+  /* Directed edges, offset sideways when the reverse edge also exists. */
+  function dirEdges(list, stateOf) {
+    const has = new Set(list.map(([a, b]) => `${a}>${b}`));
+    return list.map((e, i) => ({ a: e[0], b: e[1], dir: true, label: e[2],
+                                 off: has.has(`${e[1]}>${e[0]}`) ? 5 : 0, state: stateOf(e, i) }));
+  }
+
+  const showInf = d => (d === Infinity ? '∞' : d);
+
+  /* Network Delay Time: Dijkstra with a min-heap of (time, node). */
+  function delayViz({ n, k, times }) {
+    const ids = Array.from({ length: n }, (_, i) => i + 1);
+    const at = ring(n, 0.5, 0.5, 0.42, 0.42);
+    const pos = new Map(ids.map((v, i) => [v, at[i]]));
+    const dist = new Map(ids.map(v => [v, Infinity]));
+    const done = new Set();
+    dist.set(k, 0);
+    let heap = [[0, k]];
+    let cur = null, hot = -1, hotTone = 'active';
+    const frames = [];
+    const snap = (banner, note) => frames.push({
+      graph: { caption: 'relays · number above = best arrival time so far', h: 210,
+               nodes: ids.map(v => ({ id: v, label: v, ...pos.get(v), badge: showInf(dist.get(v)),
+                 state: v === cur ? 'active' : done.has(v) ? 'hit' : heap.some(h => h[1] === v) ? 'inwin' : 'idle' })),
+               edges: dirEdges(times, (e, i) => i === hot ? hotTone : done.has(e[0]) ? 'hit' : 'idle') },
+      side: { title: 'min-heap (time, relay)', entries: heap.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1])
+                .map(([d, v]) => ({ k: `(${d}, ${v})`, tone: done.has(v) ? 'done' : 'idle' })) },
+      banner, note,
+    });
+    snap({ text: `start at relay ${k}: time 0`, tone: 'note' },
+         'Edges have different weights, so the relay reached in the fewest hops is not necessarily the earliest. '
+         + 'Dijkstra always expands the earliest-arriving relay next.');
+    while (heap.length && frames.length < 70) {
+      heap.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const [d, u] = heap.shift();
+      if (done.has(u)) {
+        cur = null;
+        snap({ text: `pop (${d}, ${u}) — stale, relay ${u} is already final`, tone: 'idle' },
+             'A relay can sit in the heap more than once. Only its first pop counts; later, dearer entries are skipped.');
+        continue;
+      }
+      done.add(u);
+      cur = u;
+      snap({ text: `pop (${d}, ${u}) — relay ${u} is final at ${d}`, tone: 'hit' },
+           'Nothing left in the heap is earlier, and weights are never negative, so no later route can beat this time.');
+      times.forEach((e, i) => {
+        if (e[0] !== u || done.has(e[1])) return;
+        const nd = d + e[2];
+        hot = i;
+        if (nd < dist.get(e[1])) {
+          const old = dist.get(e[1]);
+          dist.set(e[1], nd);
+          heap.push([nd, e[1]]);
+          hotTone = 'active';
+          snap({ text: `${u} → ${e[1]}: ${d} + ${e[2]} = ${nd} < ${showInf(old)} — improve`, tone: 'active' },
+               `A faster way to reach relay ${e[1]}. Record it and push (${nd}, ${e[1]}).`);
+        } else {
+          hotTone = 'miss';
+          snap({ text: `${u} → ${e[1]}: ${d} + ${e[2]} = ${nd} ≥ ${dist.get(e[1])} — no better`, tone: 'idle' },
+               `Relay ${e[1]} can already be reached by time ${dist.get(e[1])}.`);
+        }
+        hot = -1;
+      });
+    }
+    cur = null;
+    const worst = Math.max(...dist.values());
+    snap(worst === Infinity ? { text: 'some relay is unreachable → -1', tone: 'miss' }
+                            : { text: `every relay is reached by time ${worst}`, tone: 'hit' },
+         'The answer is the LATEST of the earliest arrival times. Each edge is relaxed once and each heap '
+         + 'operation is O(log E): O(E log V).');
+    return frames;
+  }
+
+  /* Reconstruct Itinerary: Hierholzer with a stack. */
+  function itineraryViz({ tickets }) {
+    const airports = [...new Set(tickets.flat())].sort();
+    const at = ring(airports.length, 0.5, 0.5, 0.42, 0.42);
+    const pos = new Map(airports.map((a, i) => [a, at[i]]));
+    const out = new Map(airports.map(a => [a, []]));
+    tickets.forEach(([a, b], i) => out.get(a).push([b, i]));
+    for (const lst of out.values()) lst.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
+    const used = new Set();
+    const stack = ['JFK'];
+    const route = [];
+    let hot = -1;
+    const frames = [];
+    const snap = (banner, note) => frames.push({
+      graph: { caption: 'tickets · used ones turn green', h: 210, r: 18,
+               nodes: airports.map(a => ({ id: a, label: a, ...pos.get(a),
+                 state: a === stack[stack.length - 1] ? 'active' : route.includes(a) ? 'hit' : stack.includes(a) ? 'inwin' : 'idle' })),
+               edges: dirEdges(tickets, (e, i) => (i === hot ? 'active' : used.has(i) ? 'hit' : 'idle')) },
+      row: row(stack.length ? stack.map(a => cell(a, 'inwin')) : [cell('—', 'idle')], 'stack (current walk)'),
+      row2: row(route.length ? route.slice().reverse().map(a => cell(a, 'hit')) : [cell('—', 'idle')], 'itinerary, built from the end'),
+      banner, note,
+    });
+    snap({ text: 'start at JFK', tone: 'note' },
+         'Walk greedily: always take the alphabetically smallest unused ticket. Never undo a step — when you get stuck, '
+         + 'the airport you are stuck at goes at the END of the itinerary.');
+    while (stack.length && frames.length < 60) {
+      const a = stack[stack.length - 1];
+      const nxt = out.get(a).find(([, i]) => !used.has(i));
+      if (nxt) {
+        used.add(nxt[1]);
+        hot = nxt[1];
+        stack.push(nxt[0]);
+        snap({ text: `${a} → ${nxt[0]} (smallest unused ticket from ${a})`, tone: 'active' },
+             'Push the destination and keep walking from it.');
+        hot = -1;
+      } else {
+        stack.pop();
+        route.push(a);
+        snap({ text: `stuck at ${a} — it goes at the front of what is left of the route`, tone: 'hit' },
+             route.length === 1
+               ? `${a} has no unused tickets out, so the trip must END here. Pop it; the walk resumes from the airport below it.`
+               : `Every ticket out of ${a} is used. Pop it onto the itinerary and resume from the airport below.`);
+      }
+    }
+    snap({ text: `itinerary: ${route.slice().reverse().join(' → ')}`, tone: 'hit' },
+         'Popped airports come out in reverse order, so the itinerary is the pop order reversed. Every ticket is used '
+         + 'exactly once and nothing is ever undone: O(E log E) for the sorting.');
+    return frames;
+  }
+
+  /* Min Cost to Connect All Points: array Prim. */
+  function primViz({ points }) {
+    const n = points.length;
+    const xs = points.map(p => p[0]), ys = points.map(p => p[1]);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const pos = points.map(([x, y]) => ({ x: (x - x0) / ((x1 - x0) || 1), y: 1 - (y - y0) / ((y1 - y0) || 1) }));
+    const md = (i, j) => Math.abs(points[i][0] - points[j][0]) + Math.abs(points[i][1] - points[j][1]);
+    const best = new Array(n).fill(Infinity), from = new Array(n).fill(-1), used = new Array(n).fill(false);
+    best[0] = 0;
+    const tree = [];
+    let total = 0, cur = -1;
+    const frames = [];
+    const snap = (banner, note) => frames.push({
+      graph: { caption: 'shelters by coordinates · number = cheapest cable in', h: 210,
+               nodes: points.map((p, i) => ({ id: i, label: i, ...pos[i], badge: used[i] ? '' : showInf(best[i]),
+                 state: i === cur ? 'active' : used[i] ? 'hit' : best[i] < Infinity ? 'inwin' : 'idle' })),
+               edges: [
+                 ...tree.map(([a, b]) => ({ a, b, state: 'hit', label: md(a, b) })),
+                 ...points.map((_, v) => (!used[v] && from[v] >= 0 ? { a: from[v], b: v, state: 'inwin', dash: true, label: best[v] } : null)).filter(Boolean),
+               ] },
+      side: { title: `cables · total ${total}`, entries: tree.map(([a, b]) => ({ k: `${a}–${b}`, v: md(a, b), tone: 'hit' })) },
+      banner, note,
+    });
+    snap({ text: 'grow the network from shelter 0', tone: 'note' },
+         'Prim\'s algorithm: every round, add the cheapest cable from the network to a shelter not yet in it. '
+         + 'Dashed lines are each outside shelter\'s cheapest known cable.');
+    for (let round = 0; round < n && frames.length < 60; round++) {
+      let u = -1;
+      for (let v = 0; v < n; v++) if (!used[v] && (u < 0 || best[v] < best[u])) u = v;
+      used[u] = true;
+      cur = u;
+      total += best[u];
+      if (from[u] >= 0) tree.push([from[u], u]);
+      snap(round === 0 ? { text: 'shelter 0 joins first (cost 0)', tone: 'hit' }
+                       : { text: `add cable ${from[u]}–${u} (${best[u]}) · total ${total}`, tone: 'hit' },
+           round === 0 ? 'Any shelter can start the tree.'
+                       : `Shelter ${u} had the cheapest cable of all the outside shelters. It may hang off any shelter already connected, not just the newest one.`);
+      let changed = 0;
+      for (let v = 0; v < n; v++) {
+        if (used[v]) continue;
+        const d = md(u, v);
+        if (d < best[v]) { best[v] = d; from[v] = u; changed++; }
+      }
+      if (changed && round < n - 1) {
+        snap({ text: `update from ${u}: ${changed} shelter${changed === 1 ? '' : 's'} now closer`, tone: 'inwin' },
+             `Only distances from the newcomer ${u} can improve anything, so one O(n) pass keeps every best[] current.`);
+      }
+    }
+    cur = -1;
+    snap({ text: `all ${n} shelters connected · total ${total}`, tone: 'hit' },
+         `${n - 1} cables, no loops. n rounds of an O(n) scan: O(n²), which suits a graph where every pair is an edge.`);
+    return frames;
+  }
+
+  /* Swim in Rising Water: Dijkstra where a route costs its maximum. */
+  function swimViz({ grid }) {
+    const n = grid.length;
+    const best = grid.map(r => r.map(() => Infinity));
+    const par = grid.map(r => r.map(() => null));
+    const popped = grid.map(r => r.map(() => false));
+    best[0][0] = grid[0][0];
+    let heap = [[grid[0][0], 0, 0]];
+    let cur = null, path = new Set();
+    const frames = [];
+    const snap = (banner, note) => frames.push({
+      grid: { caption: 'shield hour per sector · cyan = settled, violet = waiting in the heap',
+              cells: grid.map((r, i) => r.map((v, j) => cell(v,
+                path.has(i * n + j) ? 'hit' : cur && cur[0] === i && cur[1] === j ? 'active'
+                : popped[i][j] ? 'inwin' : best[i][j] < Infinity ? 'note' : 'idle'))) },
+      side: { title: 'heap (time, cell)', entries: heap.slice().sort((a, b) => a[0] - b[0]).slice(0, 9)
+                .map(([t, r, c]) => ({ k: `(${t}, ${r},${c})`, tone: 'idle' })) },
+      banner, note,
+    });
+    snap({ text: `start at (0,0): time ${grid[0][0]}`, tone: 'note' },
+         'A route needs as long as its HIGHEST sector. Dijkstra works with that cost: always settle the waiting '
+         + 'sector with the smallest time, where stepping in costs max(time so far, its hour).');
+    while (heap.length && frames.length < 70) {
+      heap.sort((a, b) => a[0] - b[0]);
+      const [t, r, c] = heap.shift();
+      if (popped[r][c]) continue;
+      popped[r][c] = true;
+      cur = [r, c];
+      if (r === n - 1 && c === n - 1) {
+        for (let p = [r, c]; p; p = par[p[0]][p[1]]) path.add(p[0] * n + p[1]);
+        cur = null;
+        snap({ text: `corner reached — answer ${t}`, tone: 'hit' },
+             'The first time the target is settled its time is final. The green route never rises above it — even though it winds away from the corner.');
+        return frames;
+      }
+      let pushed = 0;
+      for (const [dr, dc] of GDIRS) {
+        const nr = r + dr, nc = c + dc;
+        if (!inGrid(grid, nr, nc) || popped[nr][nc]) continue;
+        const nt = Math.max(t, grid[nr][nc]);
+        if (nt < best[nr][nc]) { best[nr][nc] = nt; par[nr][nc] = [r, c]; heap.push([nt, nr, nc]); pushed++; }
+      }
+      snap({ text: `settle (${r},${c}) at time ${t}`, tone: 'active' },
+           pushed ? `Its unsettled neighbours wait in the heap at max(${t}, their own hour).`
+                  : 'No neighbour improves; the heap decides what comes next.');
+    }
+    return frames;
+  }
+
+  /* Alien Dictionary: edges from adjacent words, then Kahn's algorithm. */
+  function alienViz({ words }) {
+    const letters = [...new Set(words.join(''))].sort();
+    const at = ring(letters.length, 0.5, 0.5, 0.4, 0.42);
+    const pos = new Map(letters.map((c, i) => [c, at[i]]));
+    const edges = [];
+    const frames = [];
+    let pairRow = null, pairRow2 = null, hotEdge = -1, deg = null, order = [], queue = [], cur = null;
+    const snap = (banner, note) => frames.push({
+      graph: { caption: 'letters · arrow x → y means x sorts before y', h: 200,
+               nodes: letters.map(c => ({ id: c, label: c, ...pos.get(c), badge: deg ? deg.get(c) : null,
+                 state: c === cur ? 'active' : order.includes(c) ? 'hit' : queue.includes(c) ? 'inwin' : 'idle' })),
+               edges: edges.map(([a, b], i) => ({ a, b, dir: true, state: i === hotEdge ? 'active' : order.includes(a) ? 'hit' : 'idle' })) },
+      row: pairRow || row(order.length ? order.map(c => cell(c, 'hit')) : [cell('—', 'idle')], 'alphabet so far'),
+      row2: pairRow2 || row(queue.length ? queue.map(c => cell(c, 'inwin')) : [cell('—', 'idle')], 'queue (nothing left before them)'),
+      banner, note,
+    });
+    snap({ text: `${words.length} sorted words, ${letters.length} letters`, tone: 'note' },
+         'Only neighbouring words carry information, and only at the first position where they differ.');
+    for (let i = 0; i + 1 < words.length; i++) {
+      const a = words[i], b = words[i + 1];
+      let j = 0;
+      while (j < Math.min(a.length, b.length) && a[j] === b[j]) j++;
+      const mark = (w, other) => row(w.split('').map((ch, x) => cell(ch, x < j ? 'done' : x === j && j < other.length ? 'active' : 'idle')),
+                                     w === a ? `words[${i}]` : `words[${i + 1}]`);
+      pairRow = mark(a, b);
+      pairRow2 = mark(b, a);
+      if (j === Math.min(a.length, b.length)) {
+        if (a.length > b.length) {
+          snap({ text: `"${b}" is a prefix of "${a}" but comes after it → ""`, tone: 'miss' },
+               'No alphabet puts a word after its own extension. The list is invalid.');
+          return frames;
+        }
+        snap({ text: `"${a}" is a prefix of "${b}" — no information`, tone: 'idle' }, 'A shorter prefix always sorts first, whatever the alphabet.');
+        continue;
+      }
+      const x = a[j], y = b[j];
+      if (!edges.some(([p, q]) => p === x && q === y)) edges.push([x, y]);
+      hotEdge = edges.findIndex(([p, q]) => p === x && q === y);
+      snap({ text: `first difference at position ${j}: ${x} before ${y}`, tone: 'active' },
+           `Everything before position ${j} matched, so ${x} vs ${y} decides the order of these two words. Letters after it say nothing.`);
+      hotEdge = -1;
+    }
+    pairRow = pairRow2 = null;
+    deg = new Map(letters.map(c => [c, 0]));
+    for (const [, y] of edges) deg.set(y, deg.get(y) + 1);
+    queue = letters.filter(c => deg.get(c) === 0);
+    snap({ text: `${edges.length} rules found — now a topological sort`, tone: 'note' },
+         'The number above each letter counts the letters that must come before it. Letters at 0 can go next.');
+    while (queue.length && frames.length < 60) {
+      cur = queue.shift();
+      order.push(cur);
+      for (const [p, q] of edges) if (p === cur) { deg.set(q, deg.get(q) - 1); if (deg.get(q) === 0) queue.push(q); }
+      snap({ text: `place ${cur}`, tone: 'hit' }, `Nothing still unplaced must come before ${cur}.`);
+    }
+    cur = null;
+    snap(order.length === letters.length ? { text: `alphabet: "${order.join('')}"`, tone: 'hit' }
+                                         : { text: 'letters left on a cycle → ""', tone: 'miss' },
+         order.length === letters.length ? 'Any order that respects every arrow is accepted. Building the rules touches each character once: O(total characters).'
+                                         : 'Letters on a cycle never reach zero, so no alphabet exists.');
+    return frames;
+  }
+
+  /* Cheapest Flights Within K Stops: k + 1 rounds of Bellman-Ford over a copy. */
+  function flightsViz({ n, flights, src, dst, k }) {
+    const ids = Array.from({ length: n }, (_, i) => i);
+    const at = ring(n, 0.5, 0.5, 0.42, 0.42);
+    let price = ids.map(v => (v === src ? 0 : Infinity));
+    let next = price.slice();
+    let hot = -1, hotTone = 'active', round = 0;
+    const frames = [];
+    const snap = (banner, note) => frames.push({
+      graph: { caption: `cities · ${src} → ${dst} with at most ${k} stop${k === 1 ? '' : 's'}`, h: 200,
+               nodes: ids.map(v => ({ id: v, label: v, ...at[v], badge: showInf(next[v]),
+                 state: v === dst ? 'note' : v === src ? 'hit' : next[v] < Infinity ? 'inwin' : 'idle' })),
+               edges: dirEdges(flights, (e, i) => (i === hot ? hotTone : 'idle')) },
+      row: row(price.map(v => cell(showInf(v), 'idle')), `price after ${round} round${round === 1 ? '' : 's'} (read)`),
+      row2: row(next.map((v, i) => cell(showInf(v), v !== price[i] ? 'active' : 'idle')), `next (written this round)`),
+      banner, note,
+    });
+    snap({ text: `${k} stop${k === 1 ? '' : 's'} = at most ${k + 1} flight${k ? 's' : ''} → ${k + 1} rounds`, tone: 'note' },
+         'After round i, price[v] is the cheapest cost using at most i flights. Each round reads LAST round\'s prices and writes a copy.');
+    for (round = 0; round <= k; round++) {
+      next = price.slice();
+      flights.forEach(([a, b, p], i) => {
+        if (frames.length > 70) return;
+        hot = i;
+        if (price[a] !== Infinity && price[a] + p < next[b]) {
+          next[b] = price[a] + p;
+          hotTone = 'active';
+          snap({ text: `round ${round + 1}: ${a} → ${b} gives ${price[a]} + ${p} = ${next[b]}`, tone: 'active' },
+               `Uses price[${a}] from the previous round, never a value written earlier in this one.`);
+        } else {
+          hotTone = 'miss';
+          snap({ text: `round ${round + 1}: ${a} → ${b} — ${price[a] === Infinity ? `${a} not reached yet` : 'no improvement'}`, tone: 'idle' },
+               price[a] === Infinity ? `City ${a} could not be reached with ${round} flight${round === 1 ? '' : 's'}, so its outgoing flight cannot be used this round.`
+                                     : `${price[a]} + ${p} is not cheaper than ${next[b]}.`);
+        }
+        hot = -1;
+      });
+      price = next;
+    }
+    round = k + 1;
+    snap(price[dst] === Infinity ? { text: `no route within ${k} stops → -1`, tone: 'miss' }
+                                 : { text: `cheapest with at most ${k} stop${k === 1 ? '' : 's'}: ${price[dst]}`, tone: 'hit' },
+         `${k + 1} rounds over every flight: O(k · E). Relaxing in place would have let one round chain several flights.`);
+    return frames;
+  }
+
   return {
+    'dijkstra': dijkstraPattern,
     'graph-bfs': graphBfs,
     'trie': triePattern,
     'backtrack-tree': backtrackTree,

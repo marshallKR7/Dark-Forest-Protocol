@@ -87,6 +87,12 @@ def apply(chapter_no, missions, cinematic=None):
             d.mkdir(parents=True, exist_ok=True)
             (d / f"{m['id']}.java").write_text(slow.strip() + "\n", encoding="utf-8")
             by_id[m["id"]]["slow_note"] = m["slow"].get("note", "")
+        else:
+            # A mission that drops its slow fixture must not keep the stale note.
+            by_id[m["id"]].pop("slow_note", None)
+            stale = REF / "slow" / "java" / f"{m['id']}.java"
+            if stale.exists():
+                stale.unlink()
 
     if cinematic:
         data["cinematic"] = cinematic
