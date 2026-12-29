@@ -3631,7 +3631,161 @@ const VIZ_PATTERNS = (() => {
     return frames;
   }
 
+  /* ======================================================= bits (Ch18) */
+
+  function bitsPattern(input) {
+    switch (input.mode) {
+      case 'xor': return xorViz(input);
+      case 'popcount': return popcountViz(input);
+      case 'countbits': return countBitsViz(input);
+      case 'reverse': return reverseBitsViz(input);
+      case 'missing': return missingViz(input);
+      case 'sum': return sumViz(input);
+      case 'revint': return revIntViz(input);
+      default: return [];
+    }
+  }
+
+  const bin = (v, width) => (v >>> 0).toString(2).padStart(width, '0').slice(-width).split('');
+  const bitRow = (v, width, caption, stateOf) => row(bin(v, width).map((b, i) => cell(b, stateOf ? stateOf(i, b) : (b === '1' ? 'inwin' : 'idle'))), caption);
+
+  function xorViz({ nums }) {
+    const W = Math.max(4, ...nums.map(v => Math.abs(v).toString(2).length));
+    let x = 0;
+    const frames = [];
+    const snap = (i, banner, note) => frames.push({
+      row: row(nums.map((v, k) => cell(v, k === i ? 'active' : k < i ? 'done' : 'idle')), 'packets'),
+      row2: bitRow(x, W, `running XOR = ${x}`),
+      banner, note,
+    });
+    snap(-1, { text: 'x = 0', tone: 'note' }, 'a ^ a = 0 and a ^ 0 = a, in any order — so every pair cancels out.');
+    nums.forEach((v, i) => {
+      x ^= v;
+      snap(i, { text: `x ^= ${v} → ${x}`, tone: 'active' }, 'A value seen twice flips the same bits on and then off again.');
+    });
+    snap(nums.length, { text: `the unpaired packet is ${x}`, tone: 'hit' }, 'One pass, one integer of memory: O(n) time, O(1) space.');
+    return frames;
+  }
+
+  function popcountViz({ n }) {
+    const W = Math.max(8, n.toString(2).length);
+    let v = n, c = 0;
+    const frames = [];
+    const snap = (banner, note) => frames.push({
+      row: bitRow(v, W, `n = ${v}`, (i, b) => (b === '1' && i === W - 1 - Math.log2(v & -v) ? 'active' : b === '1' ? 'inwin' : 'idle')),
+      side: { title: 'set bits counted', entries: [{ k: 'count', v: c, tone: 'hit' }] },
+      banner, note,
+    });
+    snap({ text: `count the 1 bits of ${n}`, tone: 'note' }, 'n & (n - 1) clears exactly the lowest set bit (highlighted). Count how many times that is possible.');
+    while (v) {
+      const before = v;
+      v &= v - 1; c++;
+      snap({ text: `${before} & ${before - 1} = ${v}`, tone: 'active' }, 'Subtracting 1 flips the lowest 1 and every 0 below it; AND keeps only the bits above.');
+    }
+    snap({ text: `${n} has ${c} set bit${c === 1 ? '' : 's'}`, tone: 'hit' }, 'One loop iteration per set bit.');
+    return frames;
+  }
+
+  function countBitsViz({ n }) {
+    const dp = [0];
+    const frames = [];
+    const snap = (i, banner, note) => frames.push({
+      row: row(Array.from({ length: n + 1 }, (_, k) => cell(k < dp.length ? dp[k] : '', k === i ? 'active' : i > 0 && k === (i >> 1) ? 'inwin' : k < dp.length ? 'done' : 'idle')), 'bits[i]'),
+      row2: i >= 0 ? bitRow(i, 4, `i = ${i}  (i >> 1 = ${i >> 1}, i & 1 = ${i & 1})`) : null,
+      banner, note,
+    });
+    snap(0, { text: 'bits[0] = 0', tone: 'note' }, 'Every number is a smaller number (itself shifted right) plus at most one bit.');
+    for (let i = 1; i <= n; i++) {
+      dp.push(dp[i >> 1] + (i & 1));
+      snap(i, { text: `bits[${i}] = bits[${i >> 1}] + ${i & 1} = ${dp[i]}`, tone: 'active' }, 'Shifting right drops the lowest bit; add it back only if i is odd.');
+    }
+    snap(n, { text: `[${dp.join(', ')}]`, tone: 'hit' }, 'Each entry reuses one earlier entry: O(n).');
+    return frames;
+  }
+
+  function reverseBitsViz({ n }) {
+    let src = n >>> 0, out = 0;
+    const frames = [];
+    const snap = (k, banner, note) => frames.push({
+      row: bitRow(src, 32, 'n (shifting right)', (i, b) => (i === 31 && k >= 0 ? 'active' : b === '1' ? 'inwin' : 'idle')),
+      row2: bitRow(out, 32, 'result (shifting left)', (i, b) => (i === 31 && k >= 0 ? 'hit' : b === '1' ? 'inwin' : 'idle')),
+      banner, note,
+    });
+    snap(-1, { text: 'all 32 positions, leading zeros included', tone: 'note' }, 'Take n\'s lowest bit, push it onto the result from the right, shift n right — 32 times.');
+    for (let k = 0; k < 32; k++) {
+      const bit = src & 1;
+      out = ((out << 1) | bit) >>> 0;
+      src >>>= 1;
+      if (k < 6 || k > 28 || bit) snap(k, { text: `round ${k + 1}: moved a ${bit}`, tone: bit ? 'active' : 'idle' }, 'Bit k of n becomes bit 31 - k of the result.');
+    }
+    snap(32, { text: `reversed: ${out}`, tone: 'hit' }, 'Always exactly 32 rounds: O(1).');
+    return frames;
+  }
+
+  function missingViz({ nums }) {
+    const n = nums.length;
+    let x = n;
+    const frames = [];
+    const snap = (i, banner, note) => frames.push({
+      row: row(nums.map((v, k) => cell(v, k === i ? 'active' : k < i ? 'done' : 'idle')), 'frames sent (value)'),
+      row2: bitRow(x, 4, `running XOR = ${x}`),
+      banner, note,
+    });
+    snap(-1, { text: `x = n = ${n}`, tone: 'note' }, 'XOR together every index 0..n and every value: each present number cancels against its index.');
+    nums.forEach((v, i) => {
+      x ^= i ^ v;
+      snap(i, { text: `x ^= index ${i} ^ value ${v} → ${x}`, tone: 'active' }, 'Indices and values pair up regardless of order.');
+    });
+    snap(n, { text: `missing frame: ${x}`, tone: 'hit' }, 'Only the number with no partner survives. O(n) time, O(1) space.');
+    return frames;
+  }
+
+  function sumViz({ a, b }) {
+    const W = 8;
+    let x = a, y = b;
+    const frames = [];
+    const snap = (banner, note) => frames.push({
+      row: bitRow(x, W, `a = ${x}`),
+      row2: bitRow(y, W, `carry = ${y}`, (i, bit) => (bit === '1' ? 'active' : 'idle')),
+      banner, note,
+    });
+    snap({ text: `${a} + ${b} with gates only`, tone: 'note' }, 'a ^ b adds without carrying; (a & b) << 1 is exactly the carry. Repeat until the carry is gone.');
+    while (y !== 0) {
+      const carry = (x & y) << 1;
+      x ^= y; y = carry;
+      snap({ text: `sum without carry ${x}, carry ${y}`, tone: y ? 'active' : 'hit' }, 'Each round the carry moves at least one place left, so it dies out within 32 rounds.');
+    }
+    snap({ text: `${a} + ${b} = ${x}`, tone: 'hit' }, 'Two\'s complement makes negatives work unchanged in Java. In Python, mask to 32 bits.');
+    return frames;
+  }
+
+  function revIntViz({ x }) {
+    const MAX = 2147483647, MIN = -2147483648;
+    let v = x, res = 0;
+    const frames = [];
+    const snap = (banner, note, tone) => frames.push({
+      row: row(String(Math.abs(v)).split('').map(d => cell(d, 'idle')), 'digits left in x'),
+      row2: row(String(Math.abs(res)).split('').map(d => cell(d, tone || 'inwin')), `result (sign ${x < 0 ? '−' : '+'})`),
+      side: { title: 'guard', entries: [{ k: 'MAX / 10', v: Math.trunc(MAX / 10), tone: 'note' }] },
+      banner, note,
+    });
+    snap({ text: `reverse ${x}`, tone: 'note' }, 'Pop the last digit, push it onto the result — but check for overflow BEFORE pushing.');
+    while (v !== 0) {
+      const d = v % 10;
+      v = Math.trunc(v / 10);
+      if (res > Math.trunc(MAX / 10) || (res === Math.trunc(MAX / 10) && d > 7) || res < Math.trunc(MIN / 10) || (res === Math.trunc(MIN / 10) && d < -8)) {
+        snap({ text: `${res} × 10 + ${d} would overflow → 0`, tone: 'miss' }, 'The result already exceeds MAX / 10 (or equals it with a digit above 7), so the next push cannot fit in 32 bits.', 'miss');
+        return frames;
+      }
+      res = res * 10 + d;
+      snap({ text: `pop ${Math.abs(d)} → result ${res}`, tone: 'active' }, 'Safe: the result is still within MAX / 10.');
+    }
+    snap({ text: `reversed: ${res}`, tone: 'hit' }, 'O(number of digits).');
+    return frames;
+  }
+
   return {
+    'bits': bitsPattern,
     'geometry': geometryPattern,
     'intervals': intervalsPattern,
     'greedy': greedyPattern,

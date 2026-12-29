@@ -27,14 +27,19 @@ function renderHero(s) {
 function renderDirective(d, state) {
   const host = document.getElementById('directive-host');
   if (!d.next && !d.echoes.length) {
+    const t = state.totals || {};
+    const everything = t.authored === t.problems && t.solved >= t.problems;
     host.innerHTML = `
       <div class="directive">
         <div class="directive-hd"><span>◆ Daily directive</span></div>
         <div class="directive-body">
           <div class="directive-main">
-            <h2>No orders outstanding</h2>
-            <div class="story">Every authored mission is cleared. New sectors are being
-              written — check back, or push ahead on NeetCode directly.</div>
+            <h2>${everything ? 'The protocol is complete' : 'No orders outstanding'}</h2>
+            <div class="story">${everything
+              ? `All ${t.problems} missions are cleared. Echo reviews will keep arriving on
+                 schedule — answer them to keep every pattern sharp for the interview.`
+              : `Every authored mission is cleared. New sectors are being written — check back,
+                 or push ahead on NeetCode directly.`}</div>
           </div>
         </div>
       </div>`;

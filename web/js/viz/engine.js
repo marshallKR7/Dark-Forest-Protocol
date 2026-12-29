@@ -111,8 +111,9 @@ const VizEngine = (() => {
     if (!row) return y;
     const items = row.items || [];
     const n = Math.max(1, items.length);
-    const gap = 5;
-    const cw = Math.max(20, Math.min(56, (w - gap * (n - 1)) / n));
+    // Long rows (a 32-bit word) get narrow cells and gaps so they still fit the panel.
+    const gap = n > 20 ? 2 : 5;
+    const cw = Math.max(n > 20 ? 12 : 20, Math.min(56, (w - gap * (n - 1)) / n));
     const ch = 34;
 
     if (row.caption) {
